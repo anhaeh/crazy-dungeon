@@ -24,7 +24,7 @@ export function isFogged(s: GameState, p: Pos): boolean {
 /** Floor, walls, wall decorations and portal, plus the animated fog and passive hint letters. */
 export class MapLayer {
   private cells = new Map<string, Phaser.GameObjects.Image[]>()
-  private hints: Phaser.GameObjects.Text[] = []
+  private hints = new Map<string, Phaser.GameObjects.Text>() // cell key -> letter
   private fog?: Phaser.GameObjects.TileSprite
 
   constructor(private scene: Phaser.Scene) {}
@@ -48,29 +48,32 @@ export class MapLayer {
       const visible = !isFogged(s, { r, c })
       for (const img of imgs) img.setVisible(visible)
     }
-    for (const t of this.hints) t.destroy()
-    this.hints = []
+    const wanted = new Map<string, string>()
     s.dungeon.tiles.forEach((row, r) => row.forEach((_t, c) => {
       const letter = passiveHint(s, { r, c })
-      if (!letter) return
-      this.hints.push(this.scene.add
+      if (letter) wanted.set(key({ r, c }), letter)
+    }))
+    for (const [k, t] of this.hints) if (!wanted.has(k)) { t.destroy(); this.hints.delete(k) }
+    for (const [k, letter] of wanted) {
+      const existing = this.hints.get(k)
+      if (existing) { existing.setText(letter); continue }
+      const [r, c] = k.split('_').map(Number)
+      this.hints.set(k, this.scene.add
         .text(c * TILE + TILE / 2, r * TILE + TILE / 2, letter, { fontFamily: PIXEL_FONT, fontSize: '16px', color: HINT_COLOR })
         .setOrigin(0.5)
         .setDepth(DEPTH.hint))
-    }))
+    }
   }
 
   private buildCell(d: Dungeon, r: number, c: number, tile: Tile): Phaser.GameObjects.Image[] {
     const x = c * TILE
     const y = r * TILE
     const theme = d.theme
-    const img = (k: string, ix = x, iy = y) => this.scene.add.image(ix, iy, k).setOrigin(0).setDepth(DEPTH.map)
-    if (tile === 'P') {
-      // Portal (24×24) centred over a plain floor tile.
-      return [img(terrainKey(theme, terrains[0].image)), img(PORTAL_KEY, x + TILE / 2, y + TILE / 2).setOrigin(0.5)]
-    }
+    const img = (k: string) => this.scene.add.image(x, y, k).setOrigin(0).setDepth(DEPTH.map)
+    // Main cell image fills the tile (some sources aren't 20×20, e.g. cave/base_b is 16×16, Portal is 24×24).
+    if (tile === 'P') return [img(PORTAL_KEY).setDisplaySize(TILE, TILE)]
     const ws = d.wallSprites[key({ r, c })]
-    const out = [img(terrainKey(theme, terrains[tile].image + (ws?.imageWall ?? '')))]
+    const out = [img(terrainKey(theme, terrains[tile].image + (ws?.imageWall ?? ''))).setDisplaySize(TILE, TILE)]
     if (!ws) return out
     for (const dir of ['e', 'w'] as const) {
       if (!ws.diagonalClass.includes(dir)) continue
@@ -90,8 +93,8 @@ export class MapLayer {
   private clear(): void {
     for (const imgs of this.cells.values()) for (const img of imgs) img.destroy()
     this.cells.clear()
-    for (const t of this.hints) t.destroy()
-    this.hints = []
+    for (const t of this.hints.values()) t.destroy()
+    this.hints.clear()
     this.fog?.destroy()
     this.fog = undefined
   }
