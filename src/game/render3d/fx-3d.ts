@@ -106,7 +106,8 @@ export class Fx3D {
     // A hair closer along the line of sight: in front of the sprite, at the same place on screen.
     const off = cameraOffset(this.world.width, this.world.height)
     const step = 0.03 / Math.hypot(off.y, off.z)
-    white.setFrame(body.frame.name).setSizeToFrame(body.unitsPerPixel).setScale(1, STRETCH, 1)
+    // The sheet too: a killing blow switches the sprite to its death animation mid-flash.
+    white.setTexture(this.silhouette(body.texture), body.frame.name).setSizeToFrame(body.unitsPerPixel).setScale(1, STRETCH, 1)
       .setPosition(body.x, body.y + off.y * step, body.z + off.z * step).setVisible(body.visible)
   }
 

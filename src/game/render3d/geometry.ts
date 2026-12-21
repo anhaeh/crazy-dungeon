@@ -20,5 +20,8 @@ export function cameraOffset(width: number, height: number): { y: number; z: num
   return { y: distance * Math.sin(PITCH), z: distance * Math.cos(PITCH) }
 }
 
+/** How far south to move something raised by `y` so the camera sees it over the floor of its own cell. */
+export const inLineWithFloor = (y: number) => y / Math.tan(PITCH)
+
 /** Atlas frame of a wall's roof: its open sides and the dots on its inner north corners. */
 export const roofKey = (ws?: WallSprite) => `top${ws?.imageWall ?? ''}|${ws?.dotClass ?? ''}`

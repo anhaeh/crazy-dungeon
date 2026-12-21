@@ -6,7 +6,7 @@ import { terrains } from '../../data'
 import { isFogged } from '../render/map-layer'
 import { PIXEL_FONT, PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { roofKey, WALL_H } from './geometry'
+import { inLineWithFloor, roofKey, WALL_H } from './geometry'
 
 type Mesh = Phaser.GameObjects.Mesh3D
 
@@ -14,6 +14,7 @@ const FOG_KEY = 'terrains/Fog'
 const FOG_TINT = 0x808080
 const FOG_PAD = 40 // tiles of fog around the map, so the view never shows black
 const FOG_TILES = 96 / TILE // the fog image keeps the scale of the terrain
+const HINT_Y = WALL_H + 0.02 // over the walls, so none hides it
 const HINT_COLOR = '#bfa561'
 /** In the wall art, rows from here down are the south face; the rows just above are the roof's lip. */
 const FACE_ROW = 12
@@ -57,7 +58,7 @@ export class MapLayer3D {
       const old = this.hints.get(k)
       if (letter && old) old.setTexture(this.letterTexture(letter))
       else if (letter) {
-        this.hints.set(k, this.world.addPlane(c, WALL_H + 0.02, r, 0.8, 0.8, this.letterTexture(letter)).setLighting(false).setTransparent())
+        this.hints.set(k, this.world.addPlane(c, HINT_Y, r + inLineWithFloor(HINT_Y), 0.8, 0.8, this.letterTexture(letter)).setLighting(false).setTransparent())
       } else if (old) { this.world.remove(old); this.hints.delete(k) }
     }
   }

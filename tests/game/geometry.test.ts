@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cameraOffset, FOV, PITCH, roofKey, TILES_ACROSS, WALL_H } from '../../src/game/render3d/geometry'
+import { cameraOffset, FOV, inLineWithFloor, PITCH, roofKey, TILES_ACROSS, WALL_H } from '../../src/game/render3d/geometry'
 
 describe('3D view geometry', () => {
   it.each([[412, 860], [412, 780], [768, 1024]])('shows 8 tiles across at %ix%i, from a 50° pitch', (w, h) => {
@@ -11,6 +11,11 @@ describe('3D view geometry', () => {
   })
   it('keeps walls too low to hide the feet of someone in the cell behind', () => {
     expect(WALL_H).toBeLessThanOrEqual(0.5 * Math.tan(PITCH))
+  })
+  it('moves something raised so the camera sees it over the middle of its own cell', () => {
+    const { y, z } = cameraOffset(412, 860) // from the centre of the cell to the camera
+    const h = 0.62
+    expect(inLineWithFloor(h) / h).toBeCloseTo(z / y)
   })
   it('names a roof by its open sides and corner dots', () => {
     expect(roofKey()).toBe('top|')

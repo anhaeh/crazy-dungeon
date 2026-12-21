@@ -29,6 +29,7 @@ El prototipo (`729d6da`, `?3d`) mostró que funciona; esto lo vuelve definitivo.
 
 - Objetivo: 60 fps, y nunca menos de 30, en el teléfono de Andres.
 - **Se mide primero**, con el prototipo. Si no llega: sombras a 512 px, después sin sombras, después menor resolución interna. Si aun así no llega a 30, se frena y se vuelve a decidir.
+- **Resultado:** Andres lo probó en su teléfono y los números dan bien con la calidad completa (sombras a 1024 px). No quedaron anotados el modelo ni los fps.
 
 ## Fuera de alcance
 
