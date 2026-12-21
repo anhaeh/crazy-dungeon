@@ -2,7 +2,7 @@ import './ui/overlay.css'
 import { createBus, type Bus } from './bridge/bus'
 import { createController } from './bridge/controller'
 import { createRng } from './core/rng'
-import { SaveError, decodeSave, type SaveData } from './core/save'
+import { SaveError, areaOf, decodeSave, type SaveData } from './core/save'
 import { enterDungeon, loadGame, newGame } from './core/state'
 import { stats } from './core/stats'
 import type { GameEvent, GameState } from './core/types'
@@ -157,9 +157,11 @@ if (import.meta.env.DEV) {
       },
       /** The live run state (read it or tweak it before `goto`). */
       state: () => run?.state,
-      /** Jumps to dungeon `n` with a fresh seed. */
+      /** Jumps to dungeon `n` with a fresh seed, fixing the area first so a save made there stays valid. */
       goto(n: number) {
-        if (run?.state.phase === 'playing') emitAll(run, enterDungeon(run.state, n, Date.now()))
+        if (run?.state.phase !== 'playing') return
+        run.state.player.area = areaOf(n)
+        emitAll(run, enterDungeon(run.state, n, Date.now()))
       },
       /** Ends the run as if boss_7 had just died. */
       win() {
