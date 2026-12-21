@@ -20,6 +20,11 @@ export const itemKey = (id: string) => `item:${id}`
 export const PORTAL_KEY = 'portal'
 export const PIXEL_FONT = 'PixelFont'
 
+/** Manifest entries rendered by Phaser; `ui/*` sheets belong to the DOM screens (shown as GIFs). */
+function gameSheets(manifest: Record<string, SheetInfo>): Record<string, SheetInfo> {
+  return Object.fromEntries(Object.entries(manifest).filter(([k]) => !k.startsWith('ui/')))
+}
+
 /** Game event emitted once every asset is loaded and every animation exists. */
 export const ASSETS_READY = 'assets-ready'
 
@@ -36,14 +41,14 @@ export class BootScene extends Phaser.Scene {
     this.load.font(PIXEL_FONT, 'font/OpenSansPXBold.ttf', 'truetype')
     this.load.json('manifest', 'sprites/manifest.json')
     this.load.once('filecomplete-json-manifest', (_k: string, _t: string, manifest: Record<string, SheetInfo>) => {
-      for (const [key, s] of Object.entries(manifest))
+      for (const [key, s] of Object.entries(gameSheets(manifest)))
         this.load.spritesheet(key, s.url.replace(/^assets\//, ''), { frameWidth: s.frameWidth, frameHeight: s.frameHeight })
     })
   }
 
   create() {
     const manifest = this.cache.json.get('manifest') as Record<string, SheetInfo>
-    for (const [key, s] of Object.entries(manifest)) {
+    for (const [key, s] of Object.entries(gameSheets(manifest))) {
       this.anims.create({
         key,
         frameRate: s.frameRate, // per-frame durations below take precedence
