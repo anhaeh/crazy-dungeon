@@ -4,8 +4,15 @@ import { Dungeon3DScene } from './scenes/Dungeon3DScene'
 import { DungeonScene } from './scenes/DungeonScene'
 import { viewMode } from './view-mode'
 
+/** Asks the browser directly: Phaser's own check isn't in its type definitions. */
+function hasWebGL(): boolean {
+  const gl = document.createElement('canvas').getContext('webgl')
+  gl?.getExtension('WEBGL_lose_context')?.loseContext() // browsers allow only a few live contexts
+  return gl !== null
+}
+
 export function createGame(parent: HTMLElement): Phaser.Game {
-  const view = viewMode(location.search, Phaser.Device.Features.webGL)
+  const view = viewMode(location.search, hasWebGL())
   return new Phaser.Game({
     type: Phaser.AUTO,
     parent,
