@@ -8,6 +8,9 @@ import { ASSETS_READY } from './game/scenes/BootScene'
 import { mountDpad } from './ui/dpad'
 import { mountHud } from './ui/hud'
 import { bindKeyboard } from './ui/keyboard'
+import { openMenu } from './ui/panels/menu'
+import { mountMerchant } from './ui/panels/merchant'
+import { mountNpcDialogs } from './ui/panels/npc-dialog'
 import { mountRotateNotice } from './ui/rotate-notice'
 import { mountSkillsBar } from './ui/skills-bar'
 import { mountTargetCard } from './ui/target-card'
@@ -24,11 +27,18 @@ game.events.once(ASSETS_READY, () => game.scene.start('dungeon', { controller, b
 
 const ui = document.getElementById('ui')!
 ui.addEventListener('contextmenu', (e) => e.preventDefault())
-mountHud(ui, controller, bus, { onMenu: () => {} }) // Task 13 opens the menu panel
+const panels = { root: ui, ctrl: controller, bus }
+// Task 14 sends Retreat back to the main menu; until then a reload starts a new run.
+mountHud(ui, controller, bus, { onMenu: () => openMenu(panels, { onRetreat: () => location.reload() }) })
 mountTargetCard(ui, controller, bus)
 const toasts = createToasts(ui)
 bus.on('toast', (e) => toasts.push(e.text))
 mountSkillsBar(ui, controller, bus)
 mountDpad(ui, controller, bus)
+mountNpcDialogs(panels)
+mountMerchant(panels)
 mountRotateNotice(ui)
 bindKeyboard(controller)
+
+// Dev-only handle for manual/Playwright checks (stripped from production builds).
+if (import.meta.env.DEV) Object.assign(window, { __game: { state, controller, bus } })

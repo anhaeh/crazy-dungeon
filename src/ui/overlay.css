@@ -228,3 +228,117 @@ body { overscroll-behavior: none; }
   font-size: 24px;
 }
 .rotate-notice[hidden] { display: none; }
+
+/* ---------- Sheets (bottom panels, src/ui/panels) ---------- */
+.toasts { z-index: 30; } /* toasts stay readable over an open sheet… */
+body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 72px); } /* …above it, not over its text */
+.sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, .45);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.sheet__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  max-height: 70vh;
+  box-sizing: border-box;
+  background: #130b03 url('/assets/ui/dungeonUI__menuBg.png') top left / 336px 120px repeat;
+  /* old bottomDialog frame (1 px brown border art), 3× */
+  border: 9px solid #3b2910;
+  border-bottom: 0;
+  border-image: url('/assets/ui/bottomDialog__message.png') 3 / 9px 9px 0 9px stretch;
+  image-rendering: pixelated;
+  animation: sheet-in 140ms ease-out;
+}
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+.sheet__header { display: flex; align-items: center; padding-left: 8px; }
+.sheet__title { flex: 1; font-size: 22px; color: var(--ui-gold); }
+#ui .sheet__close { width: var(--ui-min-btn); height: var(--ui-min-btn); font-size: 24px; }
+#ui .sheet__close:active { background: rgba(255, 255, 255, .15); }
+.sheet__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px calc(var(--safe-bottom) + 12px);
+  touch-action: pan-y;
+}
+#ui .sheet__btn, #ui .dialog__option {
+  min-height: var(--ui-min-btn);
+  padding: 0 16px;
+  font-size: 18px;
+  border: 6px solid #382010;
+  border-image: url('/assets/ui/bottomDialog__actionsBtn.png') 2 fill / 6px stretch;
+  image-rendering: pixelated;
+}
+#ui .sheet__btn:active, #ui .dialog__option:active { transform: translateY(3px); opacity: .7; }
+#ui .dialog__option:disabled { opacity: .35; cursor: default; transform: none; }
+.sheet__actions { display: flex; gap: var(--ui-gap); margin-top: 12px; }
+.sheet__actions > * { flex: 1; }
+.menu { display: flex; flex-direction: column; gap: var(--ui-gap); }
+.confirm__text, .item-desc { margin: 0; color: #ddd; font-size: 15px; line-height: 1.35; }
+.confirm__text { font-size: 18px; padding: 8px 0; }
+
+.item-head { display: flex; align-items: center; gap: 10px; }
+.item-head__icon, .skill-line__icon { width: 48px; height: 48px; flex: none; object-fit: contain; }
+.item-head__name, .skill-line__name { font-size: 18px; }
+.item-head__legend { color: #4cad55; }
+
+/* Bag */
+.bag__count { text-align: right; color: #ddd; font-size: 14px; margin-bottom: 4px; }
+.bag__grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#ui .bag__slot {
+  aspect-ratio: 1;
+  min-height: var(--ui-min-btn);
+  padding: 6px;
+  background: url('/assets/ui/slot.jpg') center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+#ui .bag__slot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#ui .bag__slot.is-selected { box-shadow: inset 0 0 0 3px #c89c01; }
+.bag__detail { margin-top: 12px; padding: 10px; background: rgba(0, 0, 0, .5); }
+.bag__detail .item-desc { margin-top: 8px; }
+
+/* Stats */
+.stats__class { font-size: 20px; margin-bottom: 6px; }
+.stats__row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 18px; border-bottom: 2px solid #2a1a08; }
+.stats__label { color: var(--ui-gold); }
+.stats__section { margin: 14px 0 6px; color: #aaa; font-size: 14px; text-transform: uppercase; }
+.skill-line { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.skill-line__charges { color: #aaa; font-size: 14px; }
+
+/* Merchant */
+.merchant__gold { display: flex; align-items: center; gap: 4px; color: var(--ui-gold); font-size: 18px; margin-bottom: 8px; }
+.gold-icon { width: 24px; height: 24px; }
+.merchant__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'head buy' 'head price';
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: rgba(0, 0, 0, .5);
+}
+.merchant__row .item-head { grid-area: head; }
+.merchant__price { grid-area: price; justify-self: center; display: flex; align-items: center; gap: 4px; color: var(--ui-gold); font-size: 18px; }
+.merchant__price.is-short { color: #c55; }
+.merchant__row .sheet__btn { grid-area: buy; min-width: 96px; }
+
+/* Map */
+.minimap-wrap { display: flex; justify-content: center; padding: 12px; background: #000; }
+.minimap { image-rendering: pixelated; }
+
+/* NPC dialog (old bottomDialog: black message box + action buttons) */
+.sheet--dialog .sheet__panel { background: #000; }
+.dialog__message { display: flex; gap: 10px; align-items: flex-start; }
+.dialog__portrait { width: 56px; height: 56px; flex: none; }
+.dialog__text { margin: 0; font-size: 17px; line-height: 1.4; }
+.dialog__options { display: flex; flex-wrap: wrap; gap: var(--ui-gap); margin-top: 12px; }
+.dialog__options > * { flex: 1 1 40%; }
