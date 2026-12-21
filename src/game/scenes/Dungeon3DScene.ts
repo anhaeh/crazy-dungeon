@@ -22,7 +22,12 @@ type Mesh = Phaser.GameObjects.Mesh3D
 type Billboard = Phaser.GameObjects.Billboard3D
 interface View { body: Billboard; shadow: Mesh; level?: Phaser.GameObjects.Text; monster?: MonsterState }
 
-const PITCH = Phaser.Math.DegToRad(Phaser.Math.Clamp(Number(new URLSearchParams(location.search).get('3d')) || 50, 20, 80))
+const QUERY = new URLSearchParams(location.search)
+/** Measuring knobs: `?fps` shows the frame rate, `&shadow=1024|512|0` and `&res=1|0.75|0.5` lower the quality. */
+const SHOW_FPS = QUERY.has('fps')
+const SHADOW_SIZE = Number(QUERY.get('shadow') ?? 1024)
+const RES = Phaser.Math.Clamp(Number(QUERY.get('res')) || 1, 0.25, 1)
+const PITCH = Phaser.Math.DegToRad(Phaser.Math.Clamp(Number(QUERY.get('3d')) || 50, 20, 80))
 const FOV = 35
 const TILES_ACROSS = 8 // same width as the 2D view
 /** Walls stay low enough never to hide someone standing in the middle of the cell behind them. */
@@ -60,13 +65,15 @@ export class Dungeon3DScene extends Phaser.Scene {
   create() {
     this.gate = new AnimGate((b) => this.controller.setAnimating(b))
     this.makeSharedTextures()
-    this.world = this.add.world3D(0, 0).setOrigin(0)
+    this.world = this.add.world3D(0, 0, this.scale.width * RES, this.scale.height * RES).setOrigin(0).setScale(1 / RES)
     this.world.setBackgroundColor(0x050507).setAmbientColor(0x8a8a98)
-      .setDirectionalLight(0.5, -1, -0.45, 0xffffff, 0.45).setShadows(24, 1024, 0.6)
+      .setDirectionalLight(0.5, -1, -0.45, 0xffffff, 0.45)
+    if (SHADOW_SIZE > 0) this.world.setShadows(24, SHADOW_SIZE, 0.6)
     this.world.camera.setPerspective(FOV, 1, 120)
     this.torch = this.world.addLight(0, 1.2, 0, 5.5, 0xffffff, 0.7)
     this.bars = this.add.graphics().setDepth(1)
     this.rebuild()
+    if (SHOW_FPS) this.showFps()
 
     const refresh = () => this.sync()
     const bus = this.bus
@@ -98,7 +105,7 @@ export class Dungeon3DScene extends Phaser.Scene {
       bus.on('levelUp', () => void levelUpFlash(this)),
       ...(['stateChanged', 'fogChanged', 'npcRemoved', 'itemPicked', 'itemDropped'] as const).map((t) => bus.on(t, refresh)),
     ]
-    const onResize = (size: Phaser.Structs.Size) => this.world.resize(size.width, size.height)
+    const onResize = (size: Phaser.Structs.Size) => this.world.resize(size.width * RES, size.height * RES)
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize)
@@ -124,7 +131,7 @@ export class Dungeon3DScene extends Phaser.Scene {
       if (!monster || !level) continue
       level.setVisible(body.visible)
       if (!body.visible) continue
-      const foot = cam.project(body.x, 0, body.z + 0.35)
+      const foot = this.toScreen(body.x, 0, body.z + 0.35)
       const [w, h, left] = [TILE * px, 2 * px, foot.x - (TILE * px) / 2]
       level.setPosition(left, foot.y - TILE * px)
       if (monster.damage <= 0) continue
@@ -132,6 +139,29 @@ export class Dungeon3DScene extends Phaser.Scene {
       this.bars.fillStyle(0x000000, 0.8).fillRect(left, foot.y, w, h)
       this.bars.fillStyle(0xc01010).fillRect(left, foot.y, (w * Math.max(0, max - monster.damage)) / max, h)
     }
+  }
+
+  /** World point → screen px; the world may be drawn smaller than the screen. */
+  private toScreen(x: number, y: number, z: number) {
+    const p = this.world.camera.project(x, y, z)
+    return { x: p.x / RES, y: p.y / RES }
+  }
+
+  /** Average fps, slowest frame and draw calls over each half second. */
+  private showFps() {
+    const label = this.add.text(8, 110, '', { fontFamily: 'monospace', fontSize: '14px', color: '#7CFC00', backgroundColor: '#000000c0' }).setDepth(10)
+    let [frames, worst, since, last] = [0, 0, performance.now(), performance.now()]
+    const tick = () => {
+      const now = performance.now()
+      frames++
+      worst = Math.max(worst, now - last)
+      last = now
+      if (now - since < 500) return
+      label.setText(`${Math.round((frames * 1000) / (now - since))} fps\npeor ${Math.round(worst)} ms\n${this.world.drawCalls} draws\nsombra ${SHADOW_SIZE} res ${RES}`)
+      ;[frames, worst, since] = [0, 0, now]
+    }
+    this.events.on(Phaser.Scenes.Events.UPDATE, tick)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.UPDATE, tick))
   }
 
   private rebuild() {
@@ -269,7 +299,7 @@ export class Dungeon3DScene extends Phaser.Scene {
 
   private floatText(at: Billboard, text: string, color: string, big = false) {
     const px = computeZoom(this.scale.width)
-    const p = this.world.camera.project(at.x, STRETCH, at.z)
+    const p = this.toScreen(at.x, STRETCH, at.z)
     const t = this.add.text(p.x, p.y, text, { fontFamily: PIXEL_FONT, fontSize: `${(big ? 14 : 10) * px}px`, color, stroke: '#000000', strokeThickness: 2 * px })
       .setOrigin(0.5, 1).setDepth(3)
     void this.tween({ targets: t, y: p.y - 12 * px, alpha: 0, duration: 600, ease: 'Quad.easeOut' }).then(() => t.destroy())
