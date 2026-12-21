@@ -22,7 +22,7 @@ export function useSkill(s: GameState, skillId: string, rng: Rng): GameEvent[] {
   const slot = s.player.skills.find((k) => k.id === skillId)!
   const def = skills[skillId]
   slot.charges -= 1
-  const events: GameEvent[] = [{ type: 'toast', text: `Player use ${def.name}` }]
+  const events: GameEvent[] = [{ type: 'toast', text: `Player use ${def.name}`, log: 'skill' }]
   const st = stats(s.player)
   switch (def.type) {
     case 'Melee':

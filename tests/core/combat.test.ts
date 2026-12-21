@@ -16,7 +16,7 @@ describe('combat', () => {
     expect(s.dungeon.monsters[0].damage).toBe(10)
     expect(ev).toContainEqual({ type: 'damageDealt', monsterId: 'm1', amount: 10, critical: false })
     expect(s.player.damage).toBe(3)
-    expect(ev).toContainEqual({ type: 'playerDamaged', amount: 3 })
+    expect(ev).toContainEqual({ type: 'playerDamaged', amount: 3, monsterId: 'm1' })
     expect(ev.filter((e) => e.type === 'toast')).toEqual([])
   })
   it('crit doubles damage', () => {
@@ -35,8 +35,8 @@ describe('combat', () => {
     expect(s.player.exp).toBe(1)
     expect(s.player.damage).toBe(0)
     expect(ev).toContainEqual({ type: 'monsterDied', monsterId: 'm1' })
-    expect(ev).toContainEqual({ type: 'toast', text: 'Monster drop 35 gold' })
-    expect(ev).toContainEqual({ type: 'toast', text: 'Goblin destroyed' })
+    expect(ev).toContainEqual({ type: 'toast', text: 'Monster drop 35 gold', log: 'gold' })
+    expect(ev).toContainEqual({ type: 'toast', text: 'Goblin destroyed', log: 'monsterDeath' })
     expect(ev.some((e) => e.type === 'playerDamaged')).toBe(false)
   })
   it('levels up when exp jumps past the threshold (>=)', () => {
@@ -59,14 +59,14 @@ describe('combat', () => {
     expect(s.player.baseHealth).toBe(before.baseHealth + 20)
     expect(s.player.damage).toBe(0)
     expect(s.player.skills[0].charges).toBe(3)
-    expect(ev).toContainEqual({ type: 'toast', text: 'Player level up. +2 ATK/+20 HP/+0% critical' })
+    expect(ev).toContainEqual({ type: 'toast', text: 'Player level up. +2 ATK/+20 HP/+0% critical', log: 'levelUp' })
   })
   it('drops a potion on a low roll, keeps an existing item', () => {
     const s = setup()
     s.dungeon.monsters[0].damage = 30
     const ev = attack(s, fakeRng(NO_CRIT, 0.9), melee)
     expect(s.dungeon.items['3_3']).toBe('potion')
-    expect(ev).toContainEqual({ type: 'itemDropped', itemId: 'potion', pos: { r: 3, c: 3 } })
+    expect(ev).toContainEqual({ type: 'itemDropped', itemId: 'potion', pos: { r: 3, c: 3 }, monsterId: 'm1' })
 
     const t = setup()
     t.dungeon.monsters[0].damage = 30

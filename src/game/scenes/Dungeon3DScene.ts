@@ -4,11 +4,12 @@ import type { Controller } from '../../bridge/controller'
 import type { Dir, GameEvent, Theme } from '../../core/types'
 import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
-import { COLORS, critShake, damageText, levelUpFlash, MOVE_MS } from '../render/fx'
+import { COLORS, critShake, DAMAGE_FLOAT_MS, damageText, levelUpFlash, MOVE_MS } from '../render/fx'
 import { EntityLayer3D } from '../render3d/entity-layer-3d'
 import { Fx3D } from '../render3d/fx-3d'
-import { cameraOffset, FOV } from '../render3d/geometry'
+import { cameraOffset, fogRange, FOV } from '../render3d/geometry'
 import { MapLayer3D } from '../render3d/map-layer-3d'
+import { Stars3D } from '../render3d/stars-3d'
 import type { DungeonSceneData } from './DungeonScene'
 
 type Ev<T extends GameEvent['type']> = Extract<GameEvent, { type: T }>
@@ -35,6 +36,7 @@ export class Dungeon3DScene extends Phaser.Scene {
   private gate!: AnimGate
   private world!: Phaser.GameObjects.World3D
   private torch!: Phaser.GameObjects.Light3D
+  private stars!: Stars3D
   private map!: MapLayer3D
   private entities!: EntityLayer3D
   private fx!: Fx3D
@@ -52,6 +54,7 @@ export class Dungeon3DScene extends Phaser.Scene {
     this.world.setBackgroundColor(0x000000).setAmbientColor(0x8a8a98).setDirectionalLight(0.5, -1, -0.45, 0xffffff, 0.45)
     if (SHADOW_SIZE > 0) this.world.setShadows(SHADOW_TILES, SHADOW_SIZE, 0.6)
     this.torch = this.world.addLight(0, 1.2, 0, 5.5, 0xffffff, 0.7)
+    this.stars = new Stars3D(this, this.world)
     this.map = new MapLayer3D(this, this.world)
     this.entities = new EntityLayer3D(this, this.world)
     this.fx = new Fx3D(this, this.world, (v) => this.entities.remove(v))
@@ -73,7 +76,10 @@ export class Dungeon3DScene extends Phaser.Scene {
       ...(['stateChanged', 'fogChanged', 'npcRemoved', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
     ]
 
-    const onResize = (size: Phaser.Structs.Size) => this.world.resize(size.width, size.height)
+    const onResize = (size: Phaser.Structs.Size) => {
+      this.world.resize(size.width, size.height)
+      this.stars.sync(this.controller.getState())
+    }
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize)
@@ -83,17 +89,19 @@ export class Dungeon3DScene extends Phaser.Scene {
   }
 
   /** Runs after the frame's tweens: the camera, the torch and the 2D labels follow what moved. */
-  update(time: number) {
+  update(_time: number, delta: number) {
     const { x, z } = this.entities.hero.body
     const cam = this.world.camera
     const off = cameraOffset(this.world.width, this.world.height)
     const dist = Math.hypot(off.y, off.z)
-    cam.setPerspective(FOV, dist * 0.3, dist * 2) // tight range: the floor layers are only 0.01 apart
+    cam.setPerspective(FOV, dist * 0.3, dist * 2) // tight range: some layers are only 0.01 apart
+    const fog = fogRange(this.world.width, this.world.height)
+    this.world.setFog(0x000000, fog.near, fog.far)
     cam.setPosition(x, LOOK_Y + off.y, z + off.z)
     cam.lookAt(x, LOOK_Y, z)
     cam.update() // the labels project through this frame's matrix
     this.torch.setPosition(x, 1.2, z + 0.3)
-    this.map.update(time)
+    this.stars.update(delta)
     this.entities.updateOverlay()
     this.fx.update()
   }
@@ -106,12 +114,14 @@ export class Dungeon3DScene extends Phaser.Scene {
     this.map.build(s.dungeon)
     this.entities.build(s)
     this.map.updateFog(s)
+    this.stars.reset(s)
     this.updateSelection()
   }
 
   private refresh() {
     const s = this.controller.getState()
     this.map.updateFog(s)
+    this.stars.sync(s)
     this.entities.sync(s)
     this.updateSelection()
   }
@@ -145,14 +155,14 @@ export class Dungeon3DScene extends Phaser.Scene {
     const view = this.entities.monster(e.monsterId)
     if (view) {
       void this.gate.hold(this.fx.flash(view))
-      this.fx.floatText(view, damageText(e.amount, e.critical), COLORS.damage, e.critical)
+      this.fx.floatText(view, damageText(e.amount, e.critical), COLORS.damage, e.critical, DAMAGE_FLOAT_MS)
     }
     if (e.critical) void critShake(this)
   }
 
   private onPlayerDamaged(amount: number) {
     void this.fx.flash(this.entities.hero)
-    this.fx.floatText(this.entities.hero, damageText(amount, false), COLORS.damage)
+    this.fx.floatText(this.entities.hero, damageText(amount, false), COLORS.damage, false, DAMAGE_FLOAT_MS)
   }
 
   private onMonsterDied(id: string) {

@@ -7,10 +7,6 @@ import { PIXEL_FONT, PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { coveringWalls, DEPTH, floorShadows, isFogged, shadowVisible, WALL_H, wallDepth, wallPieces } from './relief'
 
-/** Fogged cells (beyond the map edge) drawn around the map so the view never shows black. */
-const FOG_PAD = 40
-const FOG_KEY = 'terrains/Fog'
-const FOG_TINT = 0x808080 // multiply → 50% brightness
 const HINT_COLOR = '#bfa561'
 
 const CAP_ALPHA = 0.45 // wall strip in front of something
@@ -20,27 +16,23 @@ const SHADOW_WEST = 3
 
 interface FloorShadow { rect: Phaser.GameObjects.Rectangle; floor: Pos; wall: Pos }
 
-/** Floor with contact shadows, raised walls, wall decorations and portal, plus the animated fog and passive hint letters. */
+/** Floor with contact shadows, raised walls, wall decorations and portal, plus passive hint letters. Fogged cells are hidden, which shows the stars behind. */
 export class MapLayer {
   private cells = new Map<string, Phaser.GameObjects.Image[]>()
   private shadows: FloorShadow[] = []
   private caps = new Map<string, Phaser.GameObjects.Image>() // wall cell key -> strip over the cell to the north
   private hints = new Map<string, Phaser.GameObjects.Text>() // cell key -> letter
-  private fog?: Phaser.GameObjects.TileSprite
 
   constructor(private scene: Phaser.Scene) {}
 
   build(d: Dungeon): void {
     this.clear()
-    const rows = d.tiles.length
-    const cols = Math.max(0, ...d.tiles.map((r) => r.length))
-    this.fog = this.scene.add
-      .tileSprite(-FOG_PAD * TILE, -FOG_PAD * TILE, (cols + 2 * FOG_PAD) * TILE, (rows + 2 * FOG_PAD) * TILE, FOG_KEY)
-      .setOrigin(0)
-      .setTint(FOG_TINT)
-      .setDepth(DEPTH.fog)
-    this.fog.anims.play(FOG_KEY)
     d.tiles.forEach((row, r) => row.forEach((tile, c) => this.cells.set(key({ r, c }), this.buildCell(d, r, c, tile))))
+  }
+
+  /** Redraws the hint letters at the camera's zoom, so they aren't scaled up. */
+  setTextResolution(zoom: number): void {
+    for (const t of this.hints.values()) t.setResolution(zoom)
   }
 
   updateFog(s: GameState): void {
@@ -63,7 +55,7 @@ export class MapLayer {
       if (existing) { existing.setText(letter); continue }
       const [r, c] = k.split('_').map(Number)
       this.hints.set(k, this.scene.add
-        .text(c * TILE + TILE / 2, r * TILE + TILE / 2, letter, { fontFamily: PIXEL_FONT, fontSize: '16px', color: HINT_COLOR })
+        .text(c * TILE + TILE / 2, r * TILE + TILE / 2, letter, { fontFamily: PIXEL_FONT, fontSize: '16px', color: HINT_COLOR, resolution: this.scene.cameras.main.zoom })
         .setOrigin(0.5)
         .setDepth(DEPTH.hint))
     }
@@ -120,7 +112,5 @@ export class MapLayer {
     this.shadows = []
     for (const t of this.hints.values()) t.destroy()
     this.hints.clear()
-    this.fog?.destroy()
-    this.fog = undefined
   }
 }

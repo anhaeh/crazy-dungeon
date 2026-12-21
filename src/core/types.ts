@@ -36,17 +36,29 @@ export interface SaveData {
   skills: SkillSlot[]; inventory: string[]; dungeonNumber: number; dungeonSeed: number
 }
 export type NpcAction = 'close' | 'openChest' | 'breakChest' | 'payViking' | 'payMonk' | 'openShop'
-export type NpcDialog = { npcId: string; text: string; options: { action: NpcAction; label: string; disabled?: boolean }[] }
+export type NpcDialog = {
+  npcId: string
+  text: string
+  /** Fragments of `text` worth standing out (prices, names…). */
+  highlights?: string[]
+  options: { action: NpcAction; label: string; disabled?: boolean }[]
+}
+/** What a quest log entry is about; the UI picks its icon from this. */
+export type LogKind =
+  | 'attack' | 'critical' | 'monsterAttack' | 'monsterDeath' | 'gold' | 'drop' | 'pickup' | 'discard'
+  | 'skill' | 'heal' | 'levelUp' | 'npc' | 'buy' | 'dungeon' | 'heroDeath' | 'victory'
 export type GameEvent =
   | { type: 'moved'; from: Pos; to: Pos } | { type: 'bumped'; dir: Dir }
   | { type: 'selected'; selection: Selection }
   | { type: 'damageDealt'; monsterId: string; amount: number; critical: boolean }
-  | { type: 'playerDamaged'; amount: number } | { type: 'healed'; amount: number }
-  | { type: 'monsterDied'; monsterId: string } | { type: 'itemDropped'; itemId: string; pos: Pos }
+  | { type: 'playerDamaged'; amount: number; monsterId?: string } | { type: 'healed'; amount: number }
+  | { type: 'monsterDied'; monsterId: string } | { type: 'itemDropped'; itemId: string; pos: Pos; monsterId: string }
+  | { type: 'itemDiscarded'; itemId: string }
   | { type: 'itemPicked'; itemId: string; pos: Pos } | { type: 'levelUp'; level: number }
   | { type: 'fogChanged' } | { type: 'dungeonEntered' }
   | { type: 'npcDialog'; dialog: NpcDialog } | { type: 'npcRemoved'; npcId: string }
   | { type: 'shopOpened'; npcId: string }
-  | { type: 'toast'; text: string } | { type: 'stateChanged' }
+  /** `log`: the toast also goes to the quest log, as that kind. */
+  | { type: 'toast'; text: string; log?: LogKind } | { type: 'stateChanged' }
   | { type: 'gameOver' } | { type: 'victory' }
 export interface Rng { next(): number; int(min: number, max: number): number; pick<T>(a: readonly T[]): T; seed(): number }

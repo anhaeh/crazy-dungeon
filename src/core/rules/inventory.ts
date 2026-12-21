@@ -19,7 +19,7 @@ export function discardItem(s: GameState, index: number): GameEvent[] {
   if (!def) return []
   if (def.type === 'life') s.player.damage = Math.max(0, s.player.damage - ((def as { counter?: number }).counter ?? 0))
   s.player.inventory.splice(index, 1)
-  return []
+  return [{ type: 'itemDiscarded', itemId: id }]
 }
 
 export const inventoryFull = (s: GameState): boolean => s.player.inventory.length >= INVENTORY_MAX

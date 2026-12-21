@@ -1,5 +1,5 @@
 import { h } from '../dom'
-import { button, closeSheet, openSheet } from './sheet'
+import { button, closeSheet, openSheet, SECONDARY_BTN } from './sheet'
 
 /** Yes/no sheet. Resolves true on Confirm; false on Cancel, ✕, tap outside or another sheet opening. */
 export function confirm(root: HTMLElement, text: string): Promise<boolean> {
@@ -8,7 +8,7 @@ export function confirm(root: HTMLElement, text: string): Promise<boolean> {
     const content = h('div', { class: 'confirm' },
       h('p', { class: 'confirm__text' }, text),
       h('div', { class: 'sheet__actions' },
-        button('Cancel', () => closeSheet()),
+        button('Cancel', () => closeSheet(), SECONDARY_BTN),
         button('Confirm', () => { answer = true; closeSheet() }),
       ),
     )

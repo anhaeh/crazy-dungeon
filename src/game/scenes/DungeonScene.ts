@@ -6,10 +6,12 @@ import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
 import { EntityLayer, foot } from '../render/entity-layer'
 import {
-  bump, clearFx, COLORS, critShake, damageText, deathAnim, drawSelection, floatText,
-  hitFlash, levelUpFlash, MOVE_MS, pop, SELECT_DEPTH, tweenMove,
+  bump, clearFx, COLORS, critShake, DAMAGE_FLOAT_MS, damageText, deathAnim, drawSelection, floatText,
+  hitFlash, levelUpFlash, MOVE_MS, pop, tweenMove,
 } from '../render/fx'
 import { MapLayer } from '../render/map-layer'
+import { DEPTH } from '../render/relief'
+import { Stars2D } from '../render/stars-2d'
 import { computeZoom, TILE } from '../zoom'
 
 export interface DungeonSceneData { controller: Controller; bus: Bus }
@@ -26,6 +28,7 @@ const cellTop = (p: Pos) => ({ x: p.c * TILE + TILE / 2, y: p.r * TILE })
 export class DungeonScene extends Phaser.Scene {
   private controller!: Controller
   private bus!: Bus
+  private stars!: Stars2D
   private map!: MapLayer
   private entities!: EntityLayer
   private gate!: AnimGate
@@ -40,9 +43,11 @@ export class DungeonScene extends Phaser.Scene {
 
   create() {
     this.gate = new AnimGate((b) => this.controller.setAnimating(b))
+    this.stars = new Stars2D(this)
     this.map = new MapLayer(this)
     this.entities = new EntityLayer(this)
-    this.selection = this.add.graphics().setDepth(SELECT_DEPTH)
+    this.selection = this.add.graphics().setDepth(DEPTH.select)
+    this.cameras.main.setZoom(computeZoom(this.scale.width)) // before building: labels are drawn at this zoom
     this.rebuild()
 
     const refresh = () => this.refresh()
@@ -61,14 +66,23 @@ export class DungeonScene extends Phaser.Scene {
       ...(['stateChanged', 'fogChanged', 'npcRemoved', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
     ]
 
-    const onResize = (size: Phaser.Structs.Size) => this.cameras.main.setZoom(computeZoom(size.width))
-    onResize(this.scale.gameSize)
+    const onResize = (size: Phaser.Structs.Size) => {
+      const zoom = computeZoom(size.width)
+      if (zoom === this.cameras.main.zoom) return
+      this.cameras.main.setZoom(zoom)
+      this.entities.setTextResolution(zoom)
+      this.map.setTextResolution(zoom)
+    }
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize)
       for (const off of offs) off()
       this.gate.reset() // never leave the input queue stuck busy
     })
+  }
+
+  update() {
+    this.stars.update()
   }
 
   private rebuild() {
@@ -81,6 +95,7 @@ export class DungeonScene extends Phaser.Scene {
     // Hero stands on the bottom edge of its tile; offset so the camera centres on the tile.
     // Lerp 1: the camera tracks the hero every frame, including during the move tween.
     this.cameras.main.startFollow(this.entities.hero, true, 1, 1, 0, TILE / 2)
+    this.stars.reset()
   }
 
   private refresh() {
@@ -122,13 +137,13 @@ export class DungeonScene extends Phaser.Scene {
     const view = this.entities.monster(e.monsterId)
     const m = this.controller.getState().dungeon.monsters.find((x) => x.id === e.monsterId)
     if (view) void this.gate.hold(hitFlash(view.sprite))
-    if (m) void floatText(this, cellTop(m.pos), damageText(e.amount, e.critical), { color: COLORS.damage, big: e.critical })
+    if (m) void floatText(this, cellTop(m.pos), damageText(e.amount, e.critical), { color: COLORS.damage, big: e.critical, ms: DAMAGE_FLOAT_MS })
     if (e.critical) void critShake(this)
   }
 
   private onPlayerDamaged(amount: number) {
     void hitFlash(this.entities.hero)
-    void floatText(this, this.heroTop(), damageText(amount, false), { color: COLORS.damage })
+    void floatText(this, this.heroTop(), damageText(amount, false), { color: COLORS.damage, ms: DAMAGE_FLOAT_MS })
   }
 
   private onMonsterDied(id: string) {

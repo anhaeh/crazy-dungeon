@@ -10,6 +10,8 @@
   --ui-gold: #c0a23b;
   --ui-min-btn: 56px;
   --ui-gap: 8px;
+  --skill-slot: var(--ui-min-btn);
+  --skill-gap: 4px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -18,6 +20,8 @@
   --frame-fill: linear-gradient(#1d1612, #0c0907);
   --frame-edge: #6a5640;
   --frame-gold: #c9a24a;
+  --dialog-gold: #dcaa3c;
+  --dialog-text: #f5ead0;
   --frame-shadow: 0 0 0 2px #000, inset 0 0 0 1px #000, inset 0 0 0 2px #2d2219;
 }
 
@@ -80,7 +84,7 @@ body { overscroll-behavior: none; }
   line-height: 1;
 }
 
-/* ---------- Top bar: gothic HUD kit (public/assets/ui/hud), heart + HP frame and stat panel top-left, ≡ top-right ---------- */
+/* ---------- Top bar: gothic HUD kit (public/assets/ui/hud), hero panel top-left, ≡ over the corner map ---------- */
 .topbar {
   position: absolute;
   top: 0;
@@ -92,64 +96,42 @@ body { overscroll-behavior: none; }
   gap: var(--ui-gap);
   padding: calc(var(--safe-top) + 6px) calc(var(--safe-right) + 8px) 0 calc(var(--safe-left) + 6px);
 }
-.topbar__info { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; }
-.topbar__row { display: flex; align-items: center; white-space: nowrap; }
-/* The kit art is drawn at ~4× and shown downscaled: smooth filtering, not nearest. */
-#ui .topbar__heart, #ui .topbar__icon { image-rendering: auto; }
-/* Row 1: heart medallion overlapping the left end of the HP frame (health-frame.png, 277×86 → 184×57) */
-.topbar__heart { position: relative; z-index: 1; width: 46px; height: 44px; margin-right: -14px; }
-.hpbar--hud { width: 184px; height: 57px; background: none; }
-/* Frame drawn above the track so its inner edge overlaps the fill. */
-.hpbar--hud::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: url('/assets/ui/hud/health-frame.png') center / 100% 100% no-repeat;
+/* Hero panel: pj-frame.png (623×213, heart and both frames in one piece) at 216×74, ending left of the corner map.
+   Its windows, in art px: HP bar x 136–568 × y 63–101, stats x 31–587 × y 141–195. */
+.topbar__info {
+  position: relative;
+  flex: none;
+  width: 216px;
+  height: 74px;
+  background: url('/assets/ui/hud/pj-frame.png') center / 100% 100% no-repeat;
 }
-/* The frame's transparent window: x 45–229, y 43–59 of 277×86 */
-.hpbar--hud .hpbar__track {
-  position: absolute;
-  left: 16.25%;
-  width: 66.8%;
-  top: 50%;
-  height: 19.8%;
-  overflow: hidden;
-  background: #10090b;
-}
-/* health-fill.png (247×51, opaque 238×41 at 4,5) sized to the 123×11 px window */
-.hpbar--hud .hpbar__fill { background: url('/assets/ui/hud/health-fill.png') -2px -1.4px / 128px 14px no-repeat; }
-.hpbar--hud .hpbar__text { inset: auto 16.25%; top: 50%; height: 19.8%; z-index: 2; font-size: 14px; color: #f5e7cb; }
-/* Row 2: Lv | gold | D inside stat-panel.png as a 9-slice (275×93, window 42–234 × 16–75) */
-.topbar__row:last-child {
-  margin-top: -6px;
-  border-style: solid;
-  border-color: transparent;
-  border-width: 7px 18px 8px 19px;
-  border-image: url('/assets/ui/hud/stat-panel.png') 16 40 17 42 fill / 7px 18px 8px 19px stretch;
-  image-rendering: auto;
-}
-.topbar__row:last-child > * {
+.hpbar--hud { position: absolute; left: 47px; top: 22px; width: 150px; height: 13px; background: none; }
+.hpbar--hud .hpbar__track { height: 100%; overflow: hidden; }
+/* health-fill.png (247×51, opaque 238×41 at 4,5) sized to the 150×13 px window */
+.hpbar--hud .hpbar__fill { background: url('/assets/ui/hud/health-fill.png') -2.5px -1.6px / 156px 16.2px no-repeat; image-rendering: auto; }
+.hpbar--hud .hpbar__text { font-size: 14px; color: #f5e7cb; }
+.topbar__row { position: absolute; left: 11px; top: 49px; width: 193px; height: 19px; display: flex; white-space: nowrap; }
+.topbar__row > *, .target-card__stats > * {
+  flex: 1 0 auto; /* share the spare width */
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  font-size: 15px;
-  color: #e7d7ac;
+  padding: 0 1px;
+  font-size: 13px;
+  color: #f5e7cb;
 }
 /* Bronze dividers between the segments */
-.topbar__row:last-child > * + * { border-left: 2px solid #8a6a35; box-shadow: inset 1px 0 0 #000, -3px 0 0 -1px #000; }
-.topbar__row:last-child > :first-child { padding-left: 2px; }
-.topbar__row:last-child > :last-child { padding-right: 2px; }
-.topbar__goldwrap { color: var(--ui-gold); }
-.topbar__goldwrap .topbar__icon { width: 20px; height: 16px; }
+.topbar__row > * + *, .target-card__stats > * + * { border-left: 2px solid #a07c48; }
+/* The kit art is drawn at ~4× and shown downscaled: smooth filtering, not nearest. */
+#ui .topbar__icon { width: 20px; height: 16px; image-rendering: auto; }
 #ui .topbar__menu {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  margin-top: 2px;
+  /* Pinned over the corner map's top-right corner, which rarely shows anything useful. */
+  position: absolute;
+  top: calc(var(--safe-top) + 2px);
+  right: calc(var(--safe-right) + 2px);
+  width: 44px;
+  height: 44px;
   background: url('/assets/ui/hud/menu-button.png') center / contain no-repeat;
 }
 #ui .topbar__menu:active { filter: brightness(1.4); }
@@ -177,17 +159,15 @@ body { overscroll-behavior: none; }
 }
 .target-card__portrait { width: 100%; height: 100%; display: block; }
 .target-card__body { display: flex; flex-direction: column; gap: 4px; }
-.target-card__title { display: flex; gap: 8px; align-items: baseline; }
-.target-card__level { color: #ddd; font-size: 14px; }
 .hpbar--target[hidden] { display: none; }
-/* Card is 184 px wide (56 frame + 8 gap + 120 body), within TARGET_CARD_RESERVE in minimap-hud.ts. */
-.target-card__body { width: 120px; }
-.target-card__title { overflow: hidden; white-space: nowrap; }
-.target-card__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Card is 224 px wide (56 frame + 8 gap + 160 body), within TARGET_CARD_RESERVE in minimap-hud.ts. */
+.target-card__body { width: 160px; }
+.target-card__title { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
 .target-card__name { color: #f5e7cb; }
+.target-card__level { font-size: 14px; color: #ddd; }
 /* HP bar in the stat-panel 9-slice (275×93, window 42–234 × 16–75) with the kit's red fill. */
 .hpbar--target {
-  width: 120px;
+  width: 160px;
   height: 22px;
   box-sizing: border-box;
   border-style: solid;
@@ -196,13 +176,28 @@ body { overscroll-behavior: none; }
   border-image: url('/assets/ui/hud/stat-panel.png') 16 40 17 42 fill / 5px 12px 5px 13px stretch;
   background: none;
 }
-.hpbar--target .hpbar__fill { background: url('/assets/ui/hud/health-fill.png') -2px -1.2px / 98px 15px no-repeat; }
+.hpbar--target .hpbar__fill { background: url('/assets/ui/hud/health-fill.png') -2.3px -1.2px / 140px 15px no-repeat; }
 .hpbar--target .hpbar__text { font-size: 13px; color: #f5e7cb; }
+
+/* Attack | gold | exp under the HP bar: the hero panel's stats window (pj-stats.png, cut from pj-frame.png by
+   tools/gen-pj-stats.mjs) as a 9-slice at the same scale, with the same segments as .topbar__row. */
+.target-card__stats {
+  display: flex;
+  height: 29px;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 4px 10px 6px 11px;
+  border-image: url('/assets/ui/hud/pj-stats.png') 12 30 17 31 fill / 4px 10px 6px 11px stretch;
+  white-space: nowrap;
+}
+.target-card__stats[hidden], .target-card__level[hidden] { display: none; }
+#ui .target-card__icon { width: 18px; height: 16px; object-fit: contain; image-rendering: auto; }
 
 /* ---------- Corner map (minimap-hud.ts): minimap-frame.png 9-slice, side from minimapHudBox ---------- */
 #ui .minimap-hud {
   position: absolute;
-  top: calc(var(--safe-top) + 70px);
+  top: calc(var(--safe-top) + 6px); /* level with the HP bar; the ≡ button sits on its corner */
   right: calc(var(--safe-right) + 6px);
   display: flex;
   align-items: center;
@@ -222,25 +217,41 @@ body { overscroll-behavior: none; }
 /* ---------- Toasts ---------- */
 .toasts {
   position: absolute;
-  left: 50%;
-  bottom: calc(var(--safe-bottom) + 200px);
-  transform: translateX(-50%);
+  /* Right above the skills bar (2 rows × 3 columns), same left edge and width: clear of the D-pad. */
+  left: calc(var(--safe-left) + var(--ui-gap));
+  bottom: calc(var(--safe-bottom) + 2 * var(--ui-gap) + 2 * var(--skill-slot) + var(--skill-gap));
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
   width: max-content;
-  max-width: calc(100% - 32px);
+  max-width: calc(3 * var(--skill-slot) + 2 * var(--skill-gap));
 }
 .toast {
   padding: 4px 10px;
   background: var(--ui-bg);
   border-radius: 4px;
   font-size: 14px;
-  text-align: center;
+  text-align: left;
+  pointer-events: auto; /* tap to dismiss */
+  touch-action: manipulation;
+  cursor: pointer;
   animation: toast-in 120ms ease-out;
 }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
+.toast--out { animation: toast-out 400ms ease-in forwards; } /* FADE_MS in toasts.ts */
+@keyframes toast-out { to { opacity: 0; } }
+/* Quest log button (tools/gen-log-button.mjs): sits where the toasts go, while there are none. */
+#ui .log-button {
+  position: absolute;
+  left: calc(var(--safe-left) + var(--ui-gap));
+  bottom: calc(var(--safe-bottom) + 2 * var(--ui-gap) + 2 * var(--skill-slot) + var(--skill-gap));
+  width: 44px;
+  height: 44px;
+  background: url('/assets/ui/hud/log-button.png') center / contain no-repeat;
+  animation: toast-in 120ms ease-out;
+}
+#ui .log-button:active { filter: brightness(1.4); }
 
 /* ---------- Skills bar (bottom-left, left thumb) ---------- */
 .skills-bar {
@@ -248,9 +259,9 @@ body { overscroll-behavior: none; }
   left: calc(var(--safe-left) + var(--ui-gap));
   bottom: calc(var(--safe-bottom) + var(--ui-gap));
   display: grid;
-  grid-template-columns: repeat(3, var(--ui-min-btn));
-  grid-auto-rows: var(--ui-min-btn);
-  gap: 4px;
+  grid-template-columns: repeat(3, var(--skill-slot));
+  grid-auto-rows: var(--skill-slot);
+  gap: var(--skill-gap);
 }
 /* ability-slot.png 9-slice (219×212, window 24–192 × 24–187) */
 #ui .skill-slot {
@@ -266,7 +277,7 @@ body { overscroll-behavior: none; }
 #ui .skill-slot.is-empty { opacity: .85; pointer-events: none; }
 /* Narrow phones: keep the skills grid clear of the D-pad plate. */
 @media (max-width: 370px) {
-  .skills-bar { grid-template-columns: repeat(3, 46px); grid-auto-rows: 46px; }
+  :root { --skill-slot: 46px; }
 }
 .skill-slot__icon { display: block; width: 100%; height: 100%; }
 #ui .skill-slot__icon--kit { object-fit: contain; image-rendering: auto; }
@@ -316,33 +327,38 @@ body { overscroll-behavior: none; }
 .dpad__petal--left { left: 29%; top: 50%; }
 .dpad__petal--right { left: 71%; top: 50%; }
 #ui .dpad__dir:active + .dpad__petal { opacity: 1; }
-/* Over the plate's center ornament (x 116–157 of 276): transparent until something is selected. */
+/* Over the plate's center ornament, inside the petal arrows; both are centered on (138, 135) of the 276×272 art. */
 #ui .dpad__center {
   position: absolute;
-  left: 49.5%;
-  top: 50%;
-  width: 48px;
-  height: 48px;
+  left: 50%;
+  top: 49.6%;
+  width: 56px;
+  height: 56px;
   translate: -50% -50%;
   z-index: 1;
   border-radius: 50%;
 }
-/* Invisible hit extension: 48 px → 56 px touch target, above the wedges. */
+/* Invisible hit extension: 56 px → 64 px touch target, above the wedges. */
 #ui .dpad__center::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
-/* Attack / talk icon in a dark gold-rimmed disc covering the ornament. */
+/* 52 px gold-rimmed disc covering the ornament: attack / talk icon, or the ornament itself enlarged when idle. */
 #ui .dpad__center::after {
   content: '';
   position: absolute;
-  inset: 8px;
+  inset: 2px;
   box-sizing: border-box;
   border: 2px solid #a8834a;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #000;
   background: #1a1210 center / 70% 70% no-repeat;
 }
-#ui .dpad__center[data-mode='none']::after { display: none; }
+/* The gradient hides the petals of the art around the ornament. */
+#ui .dpad__center[data-mode='none']::after {
+  background:
+    radial-gradient(circle, transparent 17px, #1a1210 19px),
+    url('/assets/ui/hud/dpad.png') -97px -94.5px / 242px 238.5px no-repeat;
+}
 #ui .dpad__center[data-mode='attack']::after { background-image: url('/assets/ui/hud/ability-swords.png'); }
-#ui .dpad__center[data-mode='talk']::after { background-image: url('/assets/ui/dungeonUI__controlsTalk.png'); image-rendering: pixelated; background-size: 14px 14px; }
+#ui .dpad__center[data-mode='talk']::after { background-image: url('/assets/ui/dungeonUI__controlsTalk.png'); image-rendering: pixelated; background-size: 28px 28px; }
 #ui .dpad__center:active { filter: brightness(1.4); }
 
 /* ---------- Rotate notice ---------- */
@@ -366,7 +382,7 @@ body { overscroll-behavior: none; }
 
 /* ---------- Sheets (bottom panels, src/ui/panels) ---------- */
 .toasts { z-index: 30; } /* toasts stay readable over an open sheet… */
-body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px); } /* …above it, not over its text */
+body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px); max-width: calc(100% - 2 * var(--ui-gap)); } /* …above it, not over its text */
 .sheet {
   position: absolute;
   inset: 0;
@@ -378,42 +394,63 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   pointer-events: auto;
   touch-action: manipulation;
 }
+/* Art drawn by tools/gen-dialog-kit.mjs at 1 px per art pixel; CSS shows it at 2×. */
 .sheet__panel {
   display: flex;
   flex-direction: column;
-  width: 100%;
+  width: calc(100% - 16px);
   max-width: 480px;
-  max-height: 70vh;
+  max-height: 85vh;
+  margin-bottom: calc(var(--safe-bottom) + 8px);
   box-sizing: border-box;
-  background: #130b03 url('/assets/ui/dungeonUI__menuBg.png') top left / 336px 120px repeat;
-  /* old bottomDialog frame (1 px brown border art), 3× */
-  border: 9px solid #3b2910;
-  border-bottom: 0;
-  border-image: url('/assets/ui/bottomDialog__message.png') 3 / 9px 9px 0 9px stretch;
+  border: 22px solid transparent;
+  border-image: url('/assets/ui/hud/dialog-frame.png') 11 / 22px stretch;
+  background: #0e0c0b url('/assets/ui/hud/dialog-fill.png') top left / 128px 128px repeat padding-box;
   image-rendering: pixelated;
   animation: sheet-in 140ms ease-out;
 }
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
-.sheet__header { display: flex; align-items: center; padding-left: 8px; }
-.sheet__title { flex: 1; font-size: 22px; color: var(--ui-gold); }
-#ui .sheet__close { width: var(--ui-min-btn); height: var(--ui-min-btn); font-size: 24px; }
-#ui .sheet__close:active { background: rgba(255, 255, 255, .15); }
+.sheet__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  padding: 0 4px 8px;
+  border-bottom: 2px solid #b07a2c;
+  box-shadow: 0 2px 0 #4e2f10, 0 4px 0 #000;
+}
+.sheet__title { flex: 1; min-width: 0; font-size: 22px; color: var(--dialog-gold); }
+.sheet__portrait, #ui .sheet__close {
+  box-sizing: border-box;
+  flex: none;
+  border: 10px solid transparent;
+  border-image: url('/assets/ui/hud/dialog-slot.png') 5 fill / 10px stretch;
+  image-rendering: pixelated;
+}
+.sheet__portrait { width: 68px; height: 68px; }
+.sheet__portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#ui .sheet__close { width: var(--ui-min-btn); height: var(--ui-min-btn); font-size: 22px; line-height: 1; color: var(--dialog-gold); }
+#ui .sheet__close:active { filter: brightness(1.5); }
 .sheet__body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 8px calc(var(--safe-bottom) + 12px);
+  margin-top: 4px; /* clears the rule's shadow */
+  padding: 10px 4px 4px;
   touch-action: pan-y;
 }
 #ui .sheet__btn, #ui .dialog__option {
   min-height: var(--ui-min-btn);
-  padding: 0 16px;
+  padding: 0 8px;
   font-size: 18px;
-  border: 6px solid #382010;
-  border-image: url('/assets/ui/bottomDialog__actionsBtn.png') 2 fill / 6px stretch;
+  border: 12px solid transparent;
+  border-image: url('/assets/ui/hud/dialog-btn.png') 6 fill / 12px stretch;
+  box-sizing: border-box;
+  color: var(--dialog-text);
   image-rendering: pixelated;
 }
-#ui .sheet__btn:active, #ui .dialog__option:active { transform: translateY(3px); opacity: .7; }
-#ui .dialog__option:disabled { opacity: .35; cursor: default; transform: none; }
+#ui .sheet__btn.is-secondary, #ui .dialog__option.is-secondary { border-image-source: url('/assets/ui/hud/dialog-btn-secondary.png'); }
+#ui .sheet__btn:active:not(:disabled), #ui .dialog__option:active:not(:disabled) { transform: translateY(2px); filter: brightness(1.3); }
+#ui .sheet__btn:disabled, #ui .dialog__option:disabled { filter: grayscale(.8) brightness(.55); cursor: default; }
 .sheet__actions { display: flex; gap: var(--ui-gap); margin-top: 12px; }
 .sheet__actions > * { flex: 1; }
 .menu { display: flex; flex-direction: column; gap: var(--ui-gap); }
@@ -430,7 +467,7 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
 .bag__grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 #ui .bag__slot {
   aspect-ratio: 1;
-  min-height: var(--ui-min-btn);
+  min-width: 0; /* five columns must fit a 360 px screen */
   padding: 6px;
   background: url('/assets/ui/slot.jpg') center / 100% 100% no-repeat;
   image-rendering: pixelated;
@@ -470,13 +507,37 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
 .minimap-wrap { display: flex; justify-content: center; padding: 12px; background: #000; }
 .minimap { image-rendering: pixelated; }
 
-/* NPC dialog (old bottomDialog: black message box + action buttons) */
-.sheet--dialog .sheet__panel { background: #000; }
-.dialog__message { display: flex; gap: 10px; align-items: flex-start; }
-.dialog__portrait { width: 56px; height: 56px; flex: none; }
-.dialog__text { margin: 0; font-size: 17px; line-height: 1.4; }
-.dialog__options { display: flex; flex-wrap: wrap; gap: var(--ui-gap); margin-top: 12px; }
-.dialog__options > * { flex: 1 1 40%; }
+/* Quest log: centred window in the corner map's frame */
+.sheet--log { align-items: center; }
+.sheet--log .sheet__panel {
+  width: calc(100% - 16px);
+  height: 75vh;
+  max-height: 75vh;
+  margin-bottom: 0;
+  border: 12px solid transparent;
+  border-image: url('/assets/ui/hud/minimap-frame.png') 33 31 33 29 / 12px stretch;
+  background: rgba(0, 0, 0, .9) padding-box;
+  image-rendering: auto;
+}
+.sheet--log .sheet__header { padding: 4px 8px 8px; }
+.sheet--log .sheet__body { flex: 1; min-height: 0; padding: 4px 8px 8px; }
+.quest-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.quest-log__entry { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; }
+.quest-log__entry + .quest-log__entry { border-top: 1px solid rgba(255, 255, 255, .12); }
+.quest-log__icon { width: 24px; height: 24px; flex: none; object-fit: contain; }
+.quest-log__text { min-width: 0; overflow-wrap: anywhere; }
+
+/* NPC dialog */
+.dialog__text { margin: 0; font-size: 18px; line-height: 1.5; color: var(--dialog-text); }
+.dialog__hl { font-weight: normal; color: var(--dialog-gold); }
+.dialog__options { display: flex; gap: var(--ui-gap); margin-top: 14px; }
+.dialog__options > * { flex: 1 1 0; min-width: 0; }
 
 /* ---------- Screens (src/ui/screens): main menu, class select, end ---------- */
 .screen {
@@ -515,7 +576,7 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
 }
 .intro img { position: absolute; left: 0; pointer-events: none; }
 .intro__skull { top: 0; width: 100%; height: calc(6 * var(--cell)); }
-.intro .intro__title { top: calc(var(--safe-top) + 4 * var(--cell)); left: 20px; width: calc(100% - 40px); }
+.intro .intro__title { top: calc(var(--safe-top) + 4 * var(--cell)); left: 8px; width: calc(100% - 16px); }
 .intro__fire, .intro__hands { bottom: 0; width: 100%; height: calc(3 * var(--cell)); }
 .intro__fire { z-index: 1; }
 .intro__hands { z-index: 2; }
@@ -627,7 +688,8 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   filter: drop-shadow(0 0 8px rgb(80 220 110 / .45));
 }
 #ui .class-card:active { transform: translateY(2px); }
-.class-card img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* height: auto, not 100%: WebKit (iOS) resolves the percentage against the card's outer height and stretches it */
+.class-card img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
 .class-card__name {
   position: absolute;
   left: -12px;

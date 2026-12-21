@@ -10,7 +10,7 @@ describe('skills', () => {
   it('melee skill multiplies attack and gets counter-attacked', () => {
     const s = setup()
     const ev = useSkill(s, 'fury_attack', fakeRng(NO_CRIT))
-    expect(ev[0]).toEqual({ type: 'toast', text: 'Player use Fury Attack' })
+    expect(ev[0]).toEqual({ type: 'toast', text: 'Player use Fury Attack', log: 'skill' })
     expect(ev).toContainEqual({ type: 'damageDealt', monsterId: 'm1', amount: 30, critical: false })
     expect(s.player.damage).toBe(3)
     expect(charges(s, 'fury_attack')).toBe(2)
@@ -38,7 +38,7 @@ describe('skills', () => {
     const ev = useSkill(s, 'heal', fakeRng(NO_CRIT))
     expect(s.player.damage).toBe(0)
     expect(ev).toContainEqual({ type: 'healed', amount: 5 })
-    expect(ev).toContainEqual({ type: 'toast', text: 'Player restored 5 HP' })
+    expect(ev).toContainEqual({ type: 'toast', text: 'Player restored 5 HP', log: 'heal' })
     expect(charges(s, 'heal')).toBe(1)
   })
   it('heal at full health does nothing and keeps the charge', () => {

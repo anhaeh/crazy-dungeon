@@ -27,7 +27,7 @@ function fitToTile<T extends Phaser.GameObjects.Sprite | Phaser.GameObjects.Imag
   return o
 }
 
-export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite; hpFill: Phaser.GameObjects.Rectangle; hpBg: Phaser.GameObjects.Rectangle }
+export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite; hpFill: Phaser.GameObjects.Rectangle; hpBg: Phaser.GameObjects.Rectangle; level: Phaser.GameObjects.Text }
 
 /** One sprite per hero, monster, NPC and floor item, kept in sync with the state. */
 export class EntityLayer {
@@ -126,10 +126,15 @@ export class EntityLayer {
     const hpBg = this.scene.add.rectangle(0, TILE - HP_HEIGHT, TILE, HP_HEIGHT, HP_BG, 0.8).setOrigin(0)
     const hpFill = this.scene.add.rectangle(0, TILE - HP_HEIGHT, TILE, HP_HEIGHT, HP_COLOR).setOrigin(0)
     const level = this.scene.add
-      .text(-2, 0, String(m.level), { fontFamily: PIXEL_FONT, fontSize: '8px', color: LEVEL_COLOR, backgroundColor: LEVEL_BG, padding: { x: 1, y: 0 } })
+      .text(-2, 0, String(m.level), { fontFamily: PIXEL_FONT, fontSize: '8px', color: LEVEL_COLOR, backgroundColor: LEVEL_BG, padding: { x: 1, y: 0 }, resolution: this.scene.cameras.main.zoom })
       .setOrigin(0)
     const root = this.scene.add.container(0, 0, [this.shadow(TILE / 2, TILE), sprite, hpBg, hpFill, level])
-    return { root, sprite, hpFill, hpBg }
+    return { root, sprite, hpFill, hpBg, level }
+  }
+
+  /** Redraws the level labels at the camera's zoom, so they aren't scaled up. */
+  setTextResolution(zoom: number): void {
+    for (const v of this.monsters.values()) v.level.setResolution(zoom)
   }
 
   monster(id: string): MonsterView | undefined {

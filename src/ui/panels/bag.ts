@@ -1,7 +1,7 @@
 import { items } from '../../data'
 import { INVENTORY_MAX } from '../../core/rules/inventory'
 import { h } from '../dom'
-import { button, openLiveSheet, type PanelDeps } from './sheet'
+import { button, openLiveSheet, SECONDARY_BTN, type PanelDeps } from './sheet'
 
 /** 10-slot bag; tapping an item shows its detail with Use (potions only) and Discard. */
 export function openBag(deps: PanelDeps): void {
@@ -33,7 +33,7 @@ export function openBag(deps: PanelDeps): void {
       h('p', { class: 'item-desc' }, def.description),
       h('div', { class: 'sheet__actions' },
         def.type === 'potion' && button('Use', () => act('useItem', index)),
-        button('Discard', () => act('discardItem', index)),
+        button('Discard', () => act('discardItem', index), def.type === 'potion' ? SECONDARY_BTN : undefined),
       ),
     )
     return h('div', { class: 'bag' },

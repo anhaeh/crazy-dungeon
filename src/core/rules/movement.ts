@@ -1,7 +1,7 @@
 import { items, terrains } from '../../data'
 import { enterDungeon, revealAround } from '../state'
 import { key } from '../types'
-import type { Dir, GameEvent, GameState, Pos, Rng } from '../types'
+import type { Dir, GameEvent, GameState, LogKind, Pos, Rng } from '../types'
 import { attack } from './combat'
 import { inventoryFull } from './inventory'
 import { talk } from './npcs'
@@ -9,7 +9,7 @@ import { talk } from './npcs'
 const DELTAS: Record<Dir, Pos> = {
   up: { r: -1, c: 0 }, down: { r: 1, c: 0 }, left: { r: 0, c: -1 }, right: { r: 0, c: 1 },
 }
-const toast = (text: string): GameEvent => ({ type: 'toast', text })
+const toast = (text: string, log?: LogKind): GameEvent => (log ? { type: 'toast', text, log } : { type: 'toast', text })
 const clearedEvent: GameEvent = { type: 'selected', selection: null }
 const same = (a: Pos, b: Pos) => a.r === b.r && a.c === b.c
 
@@ -78,7 +78,7 @@ export function move(s: GameState, dir: Dir, rng: Rng): GameEvent[] {
     else {
       delete s.dungeon.items[k]
       s.player.inventory.push(itemId)
-      events.push({ type: 'itemPicked', itemId, pos: { ...to } }, toast(`Player picked ${items[itemId].name}`))
+      events.push({ type: 'itemPicked', itemId, pos: { ...to } }, toast(`Player picked ${items[itemId].name}`, 'pickup'))
     }
   }
   if (same(to, s.dungeon.portal)) events.push(...enterDungeon(s, s.dungeon.number + 1, rng.seed()))

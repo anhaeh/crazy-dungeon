@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBus } from '../../src/bridge/bus'
 import type { Action, Controller } from '../../src/bridge/controller'
+import { monsterGold } from '../../src/core/rules/combat'
 import type { GameState } from '../../src/core/types'
+import { items } from '../../src/data'
 import { mountDpad } from '../../src/ui/dpad'
 import { mountHud } from '../../src/ui/hud'
 import { mountRotateNotice } from '../../src/ui/rotate-notice'
@@ -160,11 +162,13 @@ describe('mountHud', () => {
     expect(text()).toContain('75/75')
     expect(text()).toContain('Lv 1')
     expect(text()).toContain(`D${s.dungeon.number}`)
-    s.player.damage = 15; s.player.gold = 340; s.player.level = 2
+    expect(text()).toContain('Exp 0/5')
+    s.player.damage = 15; s.player.gold = 340; s.player.level = 2; s.player.exp = 3; s.player.nextLevelExp = 10
     bus.emit({ type: 'stateChanged' })
     expect(text()).toContain('60/75')
     expect(text()).toContain('Lv 2')
     expect(text()).toContain('340')
+    expect(text()).toContain('Exp 3/10')
     expect(root.querySelector<HTMLElement>('.hpbar__fill')!.style.width).toBe('80%')
     down(root.querySelector('.topbar__menu')!)
     expect(onMenu).toHaveBeenCalledOnce()
@@ -172,6 +176,32 @@ describe('mountHud', () => {
 })
 
 describe('mountTargetCard', () => {
+  it('shows the damage and gold the selected monster will actually deal and drop, hidden for NPCs', () => {
+    const s = setup()
+    s.dungeon.monsters[0].level = 3
+    s.player.inventory = []
+    const bus = createBus()
+    mountTargetCard(root, fakeCtrl(s), bus)
+    const row = root.querySelector<HTMLElement>('.target-card__stats')!
+    expect(row.hidden).toBe(false)
+    expect(root.querySelector('.target-card__attack')!.textContent).toBe('5') // 2 + level 3
+    expect(root.querySelector('.target-card__gold')!.textContent).toBe('35')
+    expect(root.querySelector('.target-card__exp')!.textContent).toBe('Exp 1')
+    expect(row.children).toHaveLength(3) // attack | gold | exp
+
+    const goldItem = Object.keys(items).find((id) => items[id].type === 'gold')!
+    s.player.inventory = [goldItem]
+    bus.emit({ type: 'stateChanged' })
+    expect(root.querySelector('.target-card__gold')!.textContent).toBe(String(monsterGold(s.dungeon.monsters[0], s.player)))
+    expect(monsterGold(s.dungeon.monsters[0], s.player)).toBeGreaterThan(35)
+
+    s.dungeon.npcs = [{ id: 'n1', pos: { r: 3, c: 3 }, type: 'monk' }]
+    s.selection = { kind: 'npc', id: 'n1' }
+    bus.emit({ type: 'selected', selection: s.selection })
+    expect(row.hidden).toBe(true)
+    expect(root.querySelector<HTMLElement>('.target-card__level')!.hidden).toBe(true)
+  })
+
   it('shows the selected monster with portrait, name, level and HP; hides without selection', () => {
     const s = setup('goblin')
     const bus = createBus()
@@ -180,7 +210,8 @@ describe('mountTargetCard', () => {
     expect(card.hidden).toBe(false)
     expect(card.querySelector('img')!.getAttribute('src')).toBe('assets/monsters/portraits/Goblin.png')
     expect(card.textContent).toContain('Goblin')
-    expect(card.textContent).toContain('Lv 1')
+    expect(card.querySelector('.target-card__name')!.textContent).toBe('Goblin')
+    expect(card.querySelector('.target-card__level')!.textContent).toBe('Lv 1')
     s.dungeon.monsters[0].damage = 5
     bus.emit({ type: 'stateChanged' })
     expect(card.textContent).toMatch(/\d+\/\d+/)

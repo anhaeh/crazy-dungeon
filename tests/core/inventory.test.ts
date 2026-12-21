@@ -33,6 +33,11 @@ describe('useItem', () => {
 })
 
 describe('discardItem', () => {
+  it('reports which item was discarded', () => {
+    const s = setup()
+    s.player.inventory = ['dagger']
+    expect(discardItem(s, 0)).toEqual([{ type: 'itemDiscarded', itemId: 'dagger' }])
+  })
   it('discarding a life item reduces damage, min 0', () => {
     const s = setup()
     s.player.inventory = ['potion']

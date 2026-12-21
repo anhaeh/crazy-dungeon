@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GameState, Tile } from '../../src/core/types'
-import { coveringWalls, floorShadows, rowDepth, shadowVisible, WALL_H, wallDepth, wallPieces } from '../../src/game/render/relief'
+import { DEPTH, fogDistance, coveringWalls, floorShadows, rowDepth, shadowVisible, WALL_H, wallDepth, wallPieces } from '../../src/game/render/relief'
 
 const TILE = 20
 
@@ -26,6 +26,11 @@ describe('depth', () => {
   it('draws a wall over the entities behind it and under the ones in front', () => {
     expect(wallDepth(5)).toBeGreaterThan(rowDepth(4) + 0.0005) // hero offset
     expect(wallDepth(5)).toBeLessThan(rowDepth(5) - 0.0001) // item offset
+  })
+
+  it('draws the target outline on the floor, under everyone standing in any row', () => {
+    expect(DEPTH.select).toBeGreaterThan(DEPTH.shadow)
+    expect(DEPTH.select).toBeLessThan(wallDepth(0))
   })
 })
 
@@ -68,5 +73,22 @@ describe('floorShadows', () => {
     expect(floorShadows(tiles, { r: 1, c: 1 })).toEqual({ north: true, west: true })
     expect(floorShadows(tiles, { r: 2, c: 0 })).toEqual({ north: true, west: false })
     expect(floorShadows(tiles, { r: 2, c: 1 })).toEqual({ north: false, west: false })
+  })
+})
+
+describe('fogDistance', () => {
+  // 7×7 map, all floor, seen from the middle: a 5×5 square without its corners
+  const state = (fogEnabled = true) => {
+    const discovered = new Set<string>()
+    for (let r = 1; r <= 5; r++) for (let c = 1; c <= 5; c++) if (Math.abs(r - 3) * Math.abs(c - 3) < 4) discovered.add(`${r}_${c}`)
+    return { dungeon: { tiles: Array.from({ length: 7 }, () => Array(7).fill(0)) }, discovered, fogEnabled } as unknown as GameState
+  }
+  it('grows from the edge of what is discovered up to the hero', () => {
+    const at = (r: number, c: number) => fogDistance(state(), { r, c }, 3)
+    expect([at(0, 3), at(1, 3), at(2, 3), at(3, 3)]).toEqual([0, 1, 2, 3])
+    expect(at(2, 2)).toBe(2) // next to an undiscovered corner only diagonally
+  })
+  it('is the maximum everywhere once the fog is gone, also next to the end of the map', () => {
+    expect(fogDistance(state(false), { r: 0, c: 0 }, 3)).toBe(3)
   })
 })

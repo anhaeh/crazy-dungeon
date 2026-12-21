@@ -617,21 +617,6 @@
       500
     ]
   },
-  "terrains/Fog": {
-    "url": "assets/sprites/terrains__Fog.png",
-    "frameWidth": 96,
-    "frameHeight": 96,
-    "frames": 6,
-    "frameRate": 11,
-    "durations": [
-      100,
-      90,
-      90,
-      90,
-      90,
-      90
-    ]
-  },
   "ui/intro__fire": {
     "url": "assets/sprites/ui__intro__fire.png",
     "frameWidth": 109,

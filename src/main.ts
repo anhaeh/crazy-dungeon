@@ -1,6 +1,7 @@
 import './ui/overlay.css'
 import { createBus, type Bus } from './bridge/bus'
 import { createController } from './bridge/controller'
+import { createQuestLog } from './bridge/quest-log'
 import { createRng } from './core/rng'
 import { SaveError, areaOf, decodeSave, type SaveData } from './core/save'
 import { enterDungeon, loadGame, newGame } from './core/state'
@@ -18,6 +19,7 @@ import { mountMerchant } from './ui/panels/merchant'
 import { openMinimap } from './ui/panels/minimap'
 import { mountNpcDialogs } from './ui/panels/npc-dialog'
 import { closeSheet, onSheetOpen } from './ui/panels/sheet'
+import { openQuestLog } from './ui/panels/quest-log'
 import { mountRotateNotice } from './ui/rotate-notice'
 import { showClassSelect } from './ui/screens/class-select'
 import { showEndScreen } from './ui/screens/end-screen'
@@ -93,6 +95,7 @@ function startRun(from: string | SaveData): void {
   const state = typeof from === 'string' ? newGame(from, rng) : loadGame(from)
   const bus = scopedBus(createBus())
   const controller = createController(state, bus, rng)
+  const log = createQuestLog(state, bus)
   const abort = new AbortController()
 
   const game = createGame(gameRoot)
@@ -101,10 +104,11 @@ function startRun(from: string | SaveData): void {
   game.events.once(ASSETS_READY, () => { assetsReady = true; showScene() })
 
   const panels = { root: ui, ctrl: controller, bus }
-  mountHud(ui, controller, bus, { onMenu: () => openMenu(panels, { onRetreat: () => showMenu(), view: viewOption(showScene) }) })
-  mountTargetCard(ui, controller, bus)
+  // Before the HUD, so its ≡ button is drawn (and tapped) over the map's corner.
   mountMinimapHud(ui, controller, bus, () => openMinimap(panels), abort.signal)
-  const toasts = createToasts(ui)
+  mountHud(ui, controller, bus, { onMenu: () => openMenu(panels, { onRetreat: () => showMenu(), log, view: viewOption(showScene) }) })
+  mountTargetCard(ui, controller, bus)
+  const toasts = createToasts(ui, () => openQuestLog(panels, log))
   bus.on('toast', (e) => toasts.push(e.text))
   mountSkillsBar(ui, controller, bus)
   mountDpad(ui, controller, bus)

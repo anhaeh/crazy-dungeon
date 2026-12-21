@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBus, type Bus } from '../../src/bridge/bus'
 import type { Action, Controller } from '../../src/bridge/controller'
-import { key as posKey, type GameState } from '../../src/core/types'
+import { key as posKey, type GameState, type NpcDialog } from '../../src/core/types'
 import { openBag } from '../../src/ui/panels/bag'
 import { confirm } from '../../src/ui/panels/confirm'
 import { openMenu } from '../../src/ui/panels/menu'
@@ -124,16 +124,16 @@ describe('confirm', () => {
 describe('menu', () => {
   it('offers the other view before Retreat, and closes to show it', () => {
     const onChange = vi.fn()
-    openMenu({ root, ctrl, bus }, { onRetreat: () => {}, view: { current: '3d', onChange } })
-    expect(qa('.sheet__body button').map((b) => b.textContent)).toEqual(['Bag', 'Stats', 'Map', 'Save', 'Switch to 2D', 'Retreat'])
+    openMenu({ root, ctrl, bus }, { onRetreat: () => {}, log: { entries: () => [] }, view: { current: '3d', onChange } })
+    expect(qa('.sheet__body button').map((b) => b.textContent)).toEqual(['Bag', 'Stats', 'Quest log', 'Save', 'Switch to 2D', 'Retreat'])
     byText('button', 'Switch to 2D')!.click()
     expect(onChange).toHaveBeenCalledExactlyOnceWith('2d')
     expect(q('.sheet')).toBeNull()
   })
   it('lists Bag, Stats, Map, Retreat (no Save) and Retreat asks before calling onRetreat', async () => {
     const onRetreat = vi.fn()
-    openMenu({ root, ctrl, bus }, { onRetreat })
-    expect(qa('.sheet__body button').map((b) => b.textContent)).toEqual(['Bag', 'Stats', 'Map', 'Save', 'Retreat'])
+    openMenu({ root, ctrl, bus }, { onRetreat, log: { entries: () => [] } })
+    expect(qa('.sheet__body button').map((b) => b.textContent)).toEqual(['Bag', 'Stats', 'Quest log', 'Save', 'Retreat'])
     byText('button', 'Retreat')!.click()
     expect(q('.sheet')!.textContent).toContain('Retreat and lose this run?')
     byText('button', 'Confirm')!.click()
@@ -142,7 +142,7 @@ describe('menu', () => {
   })
 
   it('Bag opens the bag sheet in place of the menu', () => {
-    openMenu({ root, ctrl, bus }, { onRetreat: () => {} })
+    openMenu({ root, ctrl, bus }, { onRetreat: () => {}, log: { entries: () => [] } })
     byText('button', 'Bag')!.click()
     expect(q('.sheet__title')!.textContent).toBe('Bag')
     expect(qa('.sheet')).toHaveLength(1)
@@ -245,7 +245,7 @@ describe('npc dialog', () => {
   it('opens on npcDialog as a modal with one button per option', () => {
     open()
     expect(document.body.dataset.panel).toBe('open')
-    expect(q('.sheet--dialog')!.textContent).toContain('Hello adventurer.')
+    expect(q('.sheet')!.textContent).toContain('Hello adventurer.')
     expect(qa('.dialog__option').map((b) => b.textContent)).toEqual(['Teach me', 'Maybe later'])
   })
 
@@ -257,6 +257,37 @@ describe('npc dialog', () => {
     byText('.dialog__option', 'Maybe later')!.click()
     expect(ctrl.dispatched).toEqual([{ kind: 'npc', npcId: 'n1', action: 'close' }])
     expect(q('.sheet')).toBeNull()
+  })
+
+  const show = (dialog: Partial<NpcDialog>) => {
+    s.dungeon.npcs = [{ id: 'n1', pos: { r: 1, c: 1 }, type: 'zombie' }]
+    mountNpcDialogs({ root, ctrl, bus })
+    bus.emit({ type: 'npcDialog', dialog: { npcId: 'n1', text: '', options: [{ action: 'close', label: 'Go away' }], ...dialog } })
+  }
+
+  it('shows the portrait in the header, next to the name', () => {
+    open()
+    expect(q('.sheet__header .sheet__portrait img')!.getAttribute('src')).toBe('assets/npcs/portraits/viking.png')
+    expect(q('.sheet__title')!.textContent).toBe('Viking')
+  })
+
+  it('paints the highlights without changing the text, ignoring the ones it lacks', () => {
+    const text = 'It is said that 5 floors down lives the Beholder.'
+    show({ text, highlights: ['Beholder', '5 floors down', 'Dragon', ''] })
+    expect(q('.dialog__text')!.textContent).toBe(text)
+    expect(qa('.dialog__hl').map((e) => e.textContent)).toEqual(['5 floors down', 'Beholder'])
+  })
+
+  it('has one main option; the rest are secondary', () => {
+    const main = () => qa('.dialog__option:not(.is-secondary)').map((b) => b.textContent)
+    show({})
+    expect(main()).toEqual(['Go away'])
+    closeSheet()
+    show({ options: [{ action: 'payMonk', label: 'Yes', disabled: true }, { action: 'close', label: 'Maybe later' }] })
+    expect(main()).toEqual(['Yes'])
+    closeSheet()
+    show({ options: [{ action: 'breakChest', label: 'Destroy' }, { action: 'openChest', label: 'Open' }] })
+    expect(main()).toEqual(['Open'])
   })
 
   it('closing with ✕ dispatches close once', () => {
@@ -273,6 +304,7 @@ describe('merchant', () => {
     mountMerchant({ root, ctrl, bus })
     bus.emit({ type: 'shopOpened', npcId: 'm' })
     expect(document.body.dataset.panel).toBe('open')
+    expect(q('.sheet__portrait img')!.getAttribute('src')).toBe('assets/npcs/portraits/merchant.png')
     expect(q('.merchant__gold')!.textContent).toContain('450')
     expect(qa('.merchant__row')).toHaveLength(3)
     expect(byText('.merchant__row', 'Dagger')!.textContent).toContain('300')

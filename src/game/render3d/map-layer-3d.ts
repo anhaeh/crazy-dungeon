@@ -3,19 +3,19 @@ import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
 import type { Dungeon, GameState, Theme } from '../../core/types'
 import { terrains } from '../../data'
-import { isFogged } from '../render/relief'
-import { PIXEL_FONT, PORTAL_KEY, terrainKey } from '../scenes/BootScene'
+import { fogDistance, isFogged } from '../render/relief'
+import { PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { inLineWithFloor, roofKey, WALL_H } from './geometry'
+import { inLineWithFloor, LETTER_OUTLINES, roofKey, WALL_H } from './geometry'
 
 type Mesh = Phaser.GameObjects.Mesh3D
 
-const FOG_KEY = 'terrains/Fog'
-const FOG_TINT = 0x808080
-const FOG_PAD = 40 // tiles of fog around the map, so the view never shows black
-const FOG_TILES = 96 / TILE // the fog image keeps the scale of the terrain
+/** Tint of a cell by its distance to the undiscovered ones (0 is hidden): 40%, 70% and full brightness. */
+const EDGE_TINTS = [0x000000, 0x666666, 0xb3b3b3, 0xffffff]
+const HINT_COLOR = 0xf0c868 // the 2D view's gold, brighter to make up for the shading
 const HINT_Y = WALL_H + 0.02 // over the walls, so none hides it
-const HINT_COLOR = '#bfa561'
+/** Solid upright letters, turned a little so the side away from the light shows. */
+const HINT = { width: 0.62, height: 0.9, depth: 0.26, turn: -0.35 } as const
 /** In the wall art, rows from here down are the south face; the rows just above are the roof's lip. */
 const FACE_ROW = 12
 const LIP = 4
@@ -24,11 +24,10 @@ const ROOFS = WALL_SIDES.flatMap((imageWall) => ['', 'e', 'w', 'ew'].map((dotCla
 const FLOORS = ['base', 'base_a', 'base_b']
 const CELL = TILE + 2 // atlas cells keep a 1 px gutter
 
-/** Floors, walls and portal, over an animated plane of fog; passive hint letters float above. */
+/** Floors, walls and portal; passive hint letters float above. Fogged cells are hidden, which leaves room for the stars. */
 export class MapLayer3D {
   private cells = new Map<string, Mesh>()
   private hints = new Map<string, Mesh>()
-  private fog?: Mesh
 
   constructor(private scene: Phaser.Scene, private world: Phaser.GameObjects.World3D) {}
 
@@ -36,11 +35,6 @@ export class MapLayer3D {
   build(d: Dungeon): void {
     this.cells.clear()
     this.hints.clear()
-    const rows = d.tiles.length
-    const cols = Math.max(0, ...d.tiles.map((r) => r.length))
-    const [w, h] = [cols + 2 * FOG_PAD, rows + 2 * FOG_PAD]
-    this.fog = this.world.addPlane((cols - 1) / 2, -0.01, (rows - 1) / 2, w, h, FOG_KEY, 0)
-      .setTextureRepeat(w / FOG_TILES, h / FOG_TILES).setTint(FOG_TINT).setLighting(false).setCastShadow(false)
     const atlas = this.themeAtlas(d.theme)
     d.tiles.forEach((row, r) => row.forEach((tile, c) => {
       const mesh = tile === 'P' ? this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
@@ -53,22 +47,17 @@ export class MapLayer3D {
   updateFog(s: GameState): void {
     for (const [k, mesh] of this.cells) {
       const [r, c] = k.split('_').map(Number)
-      mesh.setVisible(!isFogged(s, { r, c }))
+      const visible = !isFogged(s, { r, c })
+      mesh.setVisible(visible)
+      if (visible && s.dungeon.tiles[r][c] !== 'P') { // the portal stands out even at the edge
+        const tint = EDGE_TINTS[fogDistance(s, { r, c }, EDGE_TINTS.length - 1)]
+        if (mesh.tint !== tint) mesh.setTint(tint)
+      }
       const letter = passiveHint(s, { r, c })
       const old = this.hints.get(k)
-      if (letter && old) old.setTexture(this.letterTexture(letter))
-      else if (letter) {
-        this.hints.set(k, this.world.addPlane(c, HINT_Y, r + inLineWithFloor(HINT_Y), 0.8, 0.8, this.letterTexture(letter)).setLighting(false).setTransparent())
-      } else if (old) { this.world.remove(old); this.hints.delete(k) }
+      if (letter && !old) this.hints.set(k, this.addLetter(letter, r, c)) // a hero only ever hints one letter
+      else if (!letter && old) { this.world.remove(old); this.hints.delete(k) }
     }
-  }
-
-  /** Steps the fog animation; `time` in ms. */
-  update(time: number): void {
-    const frames = this.scene.anims.get(FOG_KEY)!.frames
-    let t = time % frames.reduce((sum, f) => sum + f.duration, 0)
-    const now = frames.find((f) => (t -= f.duration) < 0) ?? frames[0]
-    if (this.fog && this.fog.frame !== now.frame) this.fog.setFrame(now.frame)
   }
 
   /** One texture per theme (so walls and floors batch): floors, the shared wall face and every roof. */
@@ -108,17 +97,10 @@ export class MapLayer3D {
     return name
   }
 
-  private letterTexture(letter: string): string {
-    const name = `world3d:hint:${letter}`
-    if (this.scene.textures.exists(name)) return name
-    const tex = this.scene.textures.createCanvas(name, 32, 32)!
-    const ctx = tex.getContext()
-    ctx.font = `26px ${PIXEL_FONT}`
-    ctx.fillStyle = HINT_COLOR
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(letter, 16, 16)
-    tex.refresh()
-    return name
+  private addLetter(letter: string, r: number, c: number): Mesh {
+    const name = `hint:${letter}`
+    const geometry = this.world.getGeometry(name) ?? this.world.createExtrude(name, LETTER_OUTLINES[letter], 1)
+    return this.world.addMesh(c, HINT_Y, r + inLineWithFloor(HINT_Y), geometry)
+      .setScale(HINT.width, HINT.height, HINT.depth).setRotation(0, HINT.turn, 0).setTint(HINT_COLOR)
   }
 }

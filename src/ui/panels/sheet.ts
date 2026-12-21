@@ -8,8 +8,10 @@ export interface PanelDeps { root: HTMLElement; ctrl: Controller; bus: Bus }
 export interface SheetOptions {
   /** Called once when the sheet closes, whatever the cause (✕, tap outside, another sheet opening). */
   onClose?(): void
-  /** Extra class on the backdrop, e.g. `sheet--dialog`. */
+  /** Extra class on the backdrop, e.g. `sheet--log`. */
   className?: string
+  /** Image URL framed at the left of the title (NPCs). */
+  portrait?: string
 }
 export interface Sheet { close(): void; body: HTMLElement }
 
@@ -26,6 +28,9 @@ export function onSheetOpen(fn: () => void): () => void {
 export function closeSheet(): void {
   current?.close()
 }
+
+/** Class for a button that isn't the sheet's main action: dark stone instead of red. */
+export const SECONDARY_BTN = 'sheet__btn is-secondary'
 
 /** Panel buttons fire on click: onTap (dom.ts) is muted while a panel is open. */
 export function button(label: string, fn: () => void, cls = 'sheet__btn'): HTMLButtonElement {
@@ -48,7 +53,11 @@ export function openSheet(root: HTMLElement, title: string, content: HTMLElement
   const body = h('div', { class: 'sheet__body' }, content)
   const close = h('button', { class: 'sheet__close', type: 'button', 'aria-label': 'Close' }, '✕')
   const panel = h('div', { class: 'sheet__panel', role: 'dialog', 'aria-label': title },
-    h('div', { class: 'sheet__header' }, h('span', { class: 'sheet__title' }, title), close),
+    h('div', { class: 'sheet__header' },
+      opts.portrait && h('span', { class: 'sheet__portrait' }, h('img', { src: opts.portrait, alt: '' })),
+      h('span', { class: 'sheet__title' }, title),
+      close,
+    ),
     body,
   )
   const backdrop = h('div', { class: `sheet ${opts.className ?? ''}`.trim() }, panel)

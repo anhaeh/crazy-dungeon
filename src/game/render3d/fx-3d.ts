@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser'
 import type { Pos } from '../../core/types'
 import { PIXEL_FONT } from '../scenes/BootScene'
+import { FLOAT_MS } from '../render/fx'
 import { computeZoom, TILE } from '../zoom'
 import type { View3D } from './entity-layer-3d'
 import { cameraOffset, STRETCH } from './geometry'
@@ -9,7 +10,6 @@ import { Pending } from './pending'
 const SELECT_KEY = 'world3d:select'
 const SELECT_Y = 0.03 // over the blob shadows
 const FLASH_MS = 80
-const FLOAT_MS = 600
 const FLOAT_RISE = 12
 const DEATH_FADE_MS = 300
 const POP_MS = 180
@@ -60,13 +60,13 @@ export class Fx3D {
     for (const [white, v] of this.flashes) if (v.body.world) this.follow(white, v)
   }
 
-  floatText(at: View3D, text: string, color: string, big = false): void {
+  floatText(at: View3D, text: string, color: string, big = false, ms = FLOAT_MS): void {
     const px = computeZoom(this.scene.scale.width)
     const p = this.world.camera.project(at.body.x, STRETCH, at.body.z)
     const label = this.scene.add
       .text(p.x, p.y, text, { fontFamily: PIXEL_FONT, fontSize: `${(big ? 14 : 10) * px}px`, color, stroke: '#000000', strokeThickness: 2 * px })
       .setOrigin(0.5, 1).setDepth(3)
-    void this.tween(label, { y: p.y - FLOAT_RISE * px, alpha: 0, duration: FLOAT_MS, ease: 'Quad.easeOut' }).then(() => label.destroy())
+    void this.tween(label, { y: p.y - FLOAT_RISE * px, alpha: 0, duration: ms, ease: 'Quad.easeOut' }).then(() => label.destroy())
   }
 
   /** Plays `monsters/<image>_death` when it exists, fades the view out and removes it. */

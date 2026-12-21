@@ -11,7 +11,9 @@ const BUMP_PX = 3
 const BUMP_MS = 60 // there and back (yoyo)
 const FLASH_MS = 80
 const FLOAT_RISE = 12
-const FLOAT_MS = 600
+/** Floating numbers: heals, and the longer-lived damage of an attack. */
+export const FLOAT_MS = 1000
+export const DAMAGE_FLOAT_MS = 1000
 const SHAKE_MS = 120
 const SHAKE_INTENSITY = 0.004
 const VIBRATE_MS = 30
@@ -20,7 +22,6 @@ const LEVEL_UP_MS = 300
 const POP_MS = 180
 
 export const FX_DEPTH = DEPTH.entity + 2 // above every entity row
-export const SELECT_DEPTH = DEPTH.entity + 1
 const FX_NAME = 'fx'
 
 export const COLORS = { damage: '#ff3b3b', heal: '#4cd964', selectMonster: 0x990000, selectNpc: 0xbfa561 } as const
@@ -60,7 +61,7 @@ export function bump(scene: Phaser.Scene, sprite: Positioned, dir: Dir): Promise
 }
 
 /** Rising, fading label (damage / heal numbers) above a world point. */
-export function floatText(scene: Phaser.Scene, worldPos: { x: number; y: number }, text: string, opts: { color: string; big?: boolean }): Promise<void> {
+export function floatText(scene: Phaser.Scene, worldPos: { x: number; y: number }, text: string, opts: { color: string; big?: boolean; ms?: number }): Promise<void> {
   const t = scene.add
     .text(worldPos.x, worldPos.y, text, {
       fontFamily: PIXEL_FONT, fontSize: opts.big ? '14px' : '10px', color: opts.color,
@@ -71,7 +72,7 @@ export function floatText(scene: Phaser.Scene, worldPos: { x: number; y: number 
     .setOrigin(0.5, 1)
     .setDepth(FX_DEPTH)
     .setName(FX_NAME)
-  return play(scene, t, { y: worldPos.y - FLOAT_RISE, alpha: 0, duration: FLOAT_MS, ease: 'Quad.easeOut' })
+  return play(scene, t, { y: worldPos.y - FLOAT_RISE, alpha: 0, duration: opts.ms ?? FLOAT_MS, ease: 'Quad.easeOut' })
     .then(() => t.destroy())
 }
 

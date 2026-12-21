@@ -138,6 +138,7 @@ describe('move', () => {
     expect(s.player.inventory).toHaveLength(before + 1)
     expect(s.dungeon.items[key({ r: 2, c: 3 })]).toBeUndefined()
     expect(types(ev)).toEqual(['moved', 'fogChanged', 'itemPicked', 'toast'])
+    expect(ev.at(-1)).toMatchObject({ type: 'toast', log: 'pickup' })
     expect((ev[3] as { text: string }).text).toMatch(/^Player picked .+/)
   })
 

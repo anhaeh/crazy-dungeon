@@ -6,6 +6,8 @@ import type { GameEvent, GameState, NpcState, NpcType } from '../../src/core/typ
 import { fakeRng, setup } from './helpers'
 
 const toasts = (e: GameEvent[]) => e.filter((x) => x.type === 'toast').map((x) => (x as { text: string }).text)
+/** Log kind of the toast with this text; undefined when it isn't logged. */
+const logOf = (e: GameEvent[], text: string) => (e.find((x) => x.type === 'toast' && x.text === text) as { log?: string } | undefined)?.log
 const dialogOf = (e: GameEvent[]) => (e.find((x) => x.type === 'npcDialog') as Extract<GameEvent, { type: 'npcDialog' }>).dialog
 function withNpc(type: NpcType, extra: Partial<NpcState> = {}): [GameState, NpcState] {
   const s = setup()
@@ -69,6 +71,20 @@ describe('talk', () => {
     expect(dialogOf(talk(s, 'n1', fakeRng(0))).text).toContain(monsters.boss_2.name)
     s.player.area = 7
     expect(dialogOf(talk(s, 'n1', fakeRng(0))).text).toMatch(/final/i)
+  })
+  it('highlights the key facts, always as they appear in the text', () => {
+    const talkTo = (type: NpcType, prep: (s: GameState) => void = () => {}) => {
+      const [s] = withNpc(type)
+      prep(s)
+      const d = dialogOf(talk(s, 'n1', fakeRng(0)))
+      for (const hl of d.highlights ?? []) expect(d.text).toContain(hl)
+      return d.highlights
+    }
+    expect(talkTo('zombie', (s) => { s.player.area = 2 })).toEqual(['5 floors down', monsters.boss_2.name])
+    expect(talkTo('zombie', (s) => { s.player.area = 7 })).toEqual(['5 floors down', monsters.boss_7.name])
+    expect(talkTo('viking', (s) => { s.player.level = 8 })).toEqual(['+3%', '500 gold coins'])
+    expect(talkTo('monk', (s) => { s.player.level = 1 })).toEqual(['100 gold coins'])
+    expect(talkTo('chest')).toBeUndefined()
   })
   it('merchant emits shopOpened', () => {
     const [s] = withNpc('merchant')
@@ -208,5 +224,47 @@ describe('shop', () => {
     s.player.skills = []
     s.player.gold = 0
     expect(toasts(buySkill(s, 'n1', 'heal'))).toEqual(['Insufficient gold'])
+  })
+})
+
+describe('quest log kinds', () => {
+  const necro = (act: string) => {
+    const [s] = withNpc('necromancer')
+    return talk(s, 'n1', { ...fakeRng(0), pick: <T,>(a: readonly T[]) => a.find((x) => (x as { action: string }).action === act)! })
+  }
+  it('necromancer gifts', () => {
+    expect(logOf(necro('Gold'), 'Player receive 11 gold')).toBe('gold')
+    expect(logOf(necro('Score'), 'Player receive 51 points')).toBe('npc')
+    expect(logOf(necro('Potion'), 'Player receive a Potion')).toBe('pickup')
+    expect(logOf(necro('Fog'), 'All the fog on the map is dissipated')).toBe('npc')
+  })
+  it('chest', () => {
+    const [s] = withNpc('chest')
+    expect(logOf(npcAction(s, 'n1', 'breakChest', fakeRng(0)), 'You hit the chest and explode into pieces along with its contents.')).toBe('npc')
+    const open = (reward: number) => {
+      const [o] = withNpc('chest')
+      o.player.inventory = ['key']
+      return npcAction(o, 'n1', 'openChest', { ...fakeRng(0), int: () => reward })
+    }
+    expect(logOf(open(1), 'Player receive 250 points')).toBe('npc')
+    expect(logOf(open(2), 'Player gain more experience')).toBe('npc')
+  })
+  it('viking and monk', () => {
+    const pay = (type: 'viking' | 'monk') => {
+      const [s] = withNpc(type)
+      s.player.gold = 9999
+      return npcAction(s, 'n1', type === 'viking' ? 'payViking' : 'payMonk', fakeRng(0))
+    }
+    expect(logOf(pay('viking'), 'Your critical chance has increased.')).toBe('npc')
+    expect(logOf(pay('viking'), 'The viking has suddenly escaped.')).toBe('npc')
+    expect(logOf(pay('monk'), 'Your skills have been restored.')).toBe('npc')
+  })
+  it('purchases are logged, refused ones are not', () => {
+    const [s] = withNpc('merchant', { items: ['dagger'], skills: ['heal'] })
+    s.player.gold = 0
+    expect(buyItem(s, 'n1', 'dagger')).toEqual([{ type: 'toast', text: 'Insufficient gold' }])
+    s.player.gold = 9999
+    expect(buyItem(s, 'n1', 'dagger')).toEqual([{ type: 'toast', text: 'Player bought Dagger', log: 'buy' }])
+    expect(buySkill(s, 'n1', 'heal')).toEqual([{ type: 'toast', text: 'Player bought Divine healing', log: 'buy' }])
   })
 })

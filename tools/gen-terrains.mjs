@@ -121,8 +121,8 @@ function crypt() {
   const MARBLE = pal('#33374a', '#3b3f52', '#43475b', '#4d5268', '#5b6179')
   const RIM = pal('#262a38', '#3a4054', '#59617a', '#7d86a0')
   const FACE = pal('#09090c', '#121318', '#1c1e26', '#2b2f3c', '#3f4558')
-  const BONE = pal('#4b4640', '#857c6c', '#b5aa92'), OLD = pal('#5a554d', '#79715f')
-  const FLAME = pal('#7a2f10', '#e07a1c', '#ffd566')
+  const OLD = pal('#5a554d', '#79715f')
+  const WATER = pal('#070a10', '#0c141d', '#12202d', '#1d3344', '#3c5c70', '#7f9fb0')
   const f = noise(21), w = noise(33), vein = noise(8)
   /** Rounded 10×10 cobble, lit from the top left; returns a STONE index. */
   const cobble = (k, x, y) => {
@@ -175,16 +175,24 @@ function crypt() {
       stamp(img, 12, 6, ['32', '10'], key)
       stamp(img, 10, 15, ['32', '00'], key)
     },
-    decorB(img) { // burning candles in their own wax
-      const r = rand(6)
-      for (let y = 3; y < 18; y++) for (let x = 2; x < 18; x++) {
-        const d = Math.hypot(x - 9.5, (y - 11) * 1.25)
-        if (d < 5 + r() * 2.5) set(img, x, y, get(img, x, y).map((v, i) => Math.min(255, Math.round(v + (8 - d) * [4.5, 2, 0.4][i]))))
-      }
-      const key = { 0: STONE[0], a: BONE[0], b: BONE[1], c: BONE[2], x: FLAME[0], y: FLAME[1], z: FLAME[2] }
-      stamp(img, 5, 5, [
-        '....y....', '....z....', '...xzy...', '.y..c....', '.z..cb...', 'xzy.cb.y.', '.cb.cb.z.', '.cb.cbxzy', '.cb.cb.cb', 'acbacbacb', '0aaaaaaa0',
+    decorB(img) { // puddle of dark water: shaded far bank, lit near bank, a few ripples
+      const key = { 0: WATER[0], 1: WATER[1], 2: WATER[2], 3: WATER[3], 4: WATER[4], 5: WATER[5] }
+      stamp(img, 1, 5, [
+        '...0000...........',
+        '.00111100...0000..',
+        '01111111100011110.',
+        '011222111111111110',
+        '311111111123442113',
+        '.33111111111111113',
+        '...31123321111133.',
+        '..0111111111113...',
+        '.0112454321111133.',
+        '.31111111111221113',
+        '..333111111111113.',
+        '.....33331113333..',
+        '.........333......',
       ], key)
+      stamp(img, 3, 17, ['010', '.3.'], key) // stray drop
     },
   }
 }

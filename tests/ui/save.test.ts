@@ -22,14 +22,14 @@ afterEach(() => { closeSheet(); root.remove(); delete document.body.dataset.pane
 describe('menu → Save', () => {
   it('opens the Save sheet while playing', () => {
     const s = setup()
-    openMenu({ root, ctrl: ctrlOf(s), bus: createBus() }, { onRetreat: () => {} })
+    openMenu({ root, ctrl: ctrlOf(s), bus: createBus() }, { onRetreat: () => {}, log: { entries: () => [] } })
     btn('Save')!.click()
     expect(q('.sheet__title')!.textContent).toBe('Save')
   })
   it('is disabled once the run is over', () => {
     const s = setup()
     s.phase = 'dead'
-    openMenu({ root, ctrl: ctrlOf(s), bus: createBus() }, { onRetreat: () => {} })
+    openMenu({ root, ctrl: ctrlOf(s), bus: createBus() }, { onRetreat: () => {}, log: { entries: () => [] } })
     expect(btn('Save')!.disabled).toBe(true)
   })
 })

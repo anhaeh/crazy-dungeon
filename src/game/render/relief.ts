@@ -9,7 +9,7 @@ export const WALL_H = 6
 /** Source row where the roof (with its drawn rim) ends and the front begins in south-facing wall tiles. */
 const FRONT_ROW = 12
 
-export const DEPTH = { fog: 0, map: 1, hint: 2, shadow: 3, entity: 10 } as const
+export const DEPTH = { fog: 0, map: 1, hint: 2, shadow: 3, select: 4, entity: 10 } as const
 
 /** Later rows draw over earlier ones so tall sprites and raised walls overlap correctly. */
 export const rowDepth = (r: number) => DEPTH.entity + r / 1000
@@ -38,6 +38,18 @@ export function isFogged(s: GameState, p: Pos): boolean {
   const row = s.dungeon.tiles[p.r]
   if (!row || row[p.c] === undefined) return true
   return s.fogEnabled && !s.discovered.has(key(p))
+}
+
+/** Steps from a cell to the nearest undiscovered one, up to `max`. Beyond the map there is nothing to discover. */
+export function fogDistance(s: GameState, p: Pos, max: number): number {
+  if (!s.fogEnabled) return max
+  let best = max
+  for (let dr = 1 - max; dr < max; dr++) for (let dc = 1 - max; dc < max; dc++) {
+    const steps = Math.abs(dr) + Math.abs(dc)
+    const at = { r: p.r + dr, c: p.c + dc }
+    if (steps < best && s.dungeon.tiles[at.r]?.[at.c] !== undefined && isFogged(s, at)) best = steps
+  }
+  return best
 }
 
 /** Keys of the walls whose cap would hide something visible in the cell to the north. */

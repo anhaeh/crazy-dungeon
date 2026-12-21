@@ -1,5 +1,6 @@
 import { items, skills } from '../../data'
 import { h } from '../dom'
+import { portraitSrc } from './npc-dialog'
 import { button, closeSheet, openLiveSheet, type PanelDeps } from './sheet'
 
 const line = (icon: string, name: string, legend: string, desc: string, price: number, gold: number, buy: () => void) =>
@@ -40,6 +41,6 @@ export function mountMerchant(deps: PanelDeps): void {
         h('div', { class: 'merchant__gold' }, h('img', { class: 'gold-icon', src: 'assets/ui/gold__icon.png', alt: '' }), `Your gold: ${gold}`),
         ...(rows.length ? rows : [h('p', { class: 'item-desc' }, 'Sold out')]),
       )
-    })
+    }, { portrait: portraitSrc('merchant') })
   })
 }
