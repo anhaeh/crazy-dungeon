@@ -1,6 +1,5 @@
 /**
- * SPIKE, throwaway: the dungeon as a 3D diorama with Phaser's World3D. Open the game with `?3d`
- * (or `?3d=35` for another camera pitch in degrees). Same key and data as `DungeonScene`.
+ * SPIKE, throwaway: the dungeon as a 3D diorama with Phaser's World3D. Same key and data as `DungeonScene`.
  * 1 unit = 1 tile; column → x, row → z, up → y.
  */
 import * as Phaser from 'phaser'
@@ -14,6 +13,7 @@ import { monsters, terrains } from '../../data'
 import { AnimGate } from '../render/anim-gate'
 import { COLORS, critShake, damageText, levelUpFlash, MOVE_MS } from '../render/fx'
 import { isFogged } from '../render/map-layer'
+import { cameraOffset, FOV, STRETCH, WALL_H } from '../render3d/geometry'
 import { computeZoom, TILE } from '../zoom'
 import { itemKey, PIXEL_FONT, PORTAL_KEY, terrainKey } from './BootScene'
 import type { DungeonSceneData } from './DungeonScene'
@@ -27,13 +27,6 @@ const QUERY = new URLSearchParams(location.search)
 const SHOW_FPS = QUERY.has('fps')
 const SHADOW_SIZE = Number(QUERY.get('shadow') ?? 1024)
 const RES = Phaser.Math.Clamp(Number(QUERY.get('res')) || 1, 0.25, 1)
-const PITCH = Phaser.Math.DegToRad(Phaser.Math.Clamp(Number(QUERY.get('3d')) || 50, 20, 80))
-const FOV = 35
-const TILES_ACROSS = 8 // same width as the 2D view
-/** Walls stay low enough never to hide someone standing in the middle of the cell behind them. */
-const WALL_H = Phaser.Math.Clamp(0.5 * Math.tan(PITCH), 0.3, 0.6)
-/** Upright sprites look squashed from above; stretching them restores their drawn proportions. */
-const STRETCH = 1 / Math.cos(PITCH)
 /** In the wall art, rows from here down are the south face; the rows just above are the roof's lip. */
 const FACE_ROW = 12
 const LIP = 4
@@ -118,8 +111,8 @@ export class Dungeon3DScene extends Phaser.Scene {
   update() {
     const { x, z } = this.hero.body
     const cam = this.world.camera
-    const dist = TILES_ACROSS / (2 * Math.tan(Phaser.Math.DegToRad(FOV) / 2) * (this.world.width / this.world.height))
-    cam.setPosition(x, 0.3 + dist * Math.sin(PITCH), z + dist * Math.cos(PITCH))
+    const off = cameraOffset(this.world.width, this.world.height)
+    cam.setPosition(x, 0.3 + off.y, z + off.z)
     cam.lookAt(x, 0.3, z)
     cam.update() // labels below project through this frame's matrix
     this.torch.setPosition(x, 1.2, z + 0.3)
