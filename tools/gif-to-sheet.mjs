@@ -20,6 +20,7 @@ export async function convertGif(inputPath, outDir) {
   const frames = meta.pages ?? 1;
   const delays = (meta.delay ?? []).filter((d) => d > 0);
   const avg = delays.length ? delays.reduce((a, b) => a + b, 0) / delays.length : 0;
+  const durations = Array.from({ length: frames }, (_, i) => meta.delay?.[i] || 100);
   await mkdir(outDir, { recursive: true });
   await img.png().toFile(join(outDir, file));
   return {
@@ -28,6 +29,7 @@ export async function convertGif(inputPath, outDir) {
     frameHeight: meta.pageHeight ?? meta.height,
     frames,
     frameRate: avg ? Math.round(1000 / avg) : 10,
+    durations,
   };
 }
 

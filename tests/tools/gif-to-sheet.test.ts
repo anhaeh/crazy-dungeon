@@ -15,6 +15,8 @@ describe('convertGif', () => {
     expect(entry.frameWidth).toBe(meta.width);
     expect(entry.frameHeight).toBe(meta.pageHeight);
     expect(entry.frameRate).toBe(5);
+    expect(entry.durations).toHaveLength(entry.frames);
+    expect(entry.durations.every((d) => d > 0)).toBe(true);
     const png = await sharp(join(out, 'monsters__Bat.png')).metadata();
     expect(png.width).toBe(entry.frameWidth);
     expect(png.height).toBe(entry.frameHeight * entry.frames);
