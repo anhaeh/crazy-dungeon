@@ -7,7 +7,7 @@ import { openBag } from '../../src/ui/panels/bag'
 import { confirm } from '../../src/ui/panels/confirm'
 import { openMenu } from '../../src/ui/panels/menu'
 import { mountMerchant } from '../../src/ui/panels/merchant'
-import { cellColor } from '../../src/ui/panels/minimap'
+import { cellColor, minimapCellSize } from '../../src/ui/panels/minimap'
 import { mountNpcDialogs } from '../../src/ui/panels/npc-dialog'
 import { closeSheet, openSheet } from '../../src/ui/panels/sheet'
 import { openStats } from '../../src/ui/panels/stats'
@@ -156,6 +156,15 @@ describe('stats', () => {
     s.player.level = 7
     bus.emit({ type: 'stateChanged' })
     expect(q('.sheet__body')!.textContent).toContain('Level 7')
+  })
+})
+
+describe('minimapCellSize', () => {
+  it('fits the width, clamped to 2..8 px per cell', () => {
+    expect(minimapCellSize(360, 60)).toBe(6)
+    expect(minimapCellSize(360, 200)).toBe(2)
+    expect(minimapCellSize(360, 20)).toBe(8)
+    expect(minimapCellSize(0, 50)).toBe(2)
   })
 })
 
