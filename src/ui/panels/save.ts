@@ -21,6 +21,7 @@ export function openSave(deps: PanelDeps, opts: SaveOptions = {}): void {
   const img = h('img', { class: 'save__qr', alt: 'Save QR code' }) as HTMLImageElement
   const code = h('textarea', { class: 'save__code', readonly: true, rows: 4, spellcheck: 'false', 'aria-label': 'Save code' }) as HTMLTextAreaElement
   code.addEventListener('focus', () => code.select())
+  const error = h('p', { class: 'save__error', role: 'alert' })
   const copy = button('Copy', () => { void copyCode() })
   const copyCode = async () => {
     if (!code.value) return
@@ -35,12 +36,18 @@ export function openSave(deps: PanelDeps, opts: SaveOptions = {}): void {
   }
   openSheet(deps.root, 'Save', h('div', { class: 'save' },
     img,
+    error,
     h('p', { class: 'save__note' }, `Resumes at the start of dungeon ${data.dungeonNumber}`),
     code,
     h('div', { class: 'sheet__actions' }, copy),
   ))
-  void encodeSave(data).then(async (c) => {
+  const fail = (text: string) => { img.remove(); error.textContent = text }
+  encodeSave(data).then(async (c) => {
     code.value = c
-    img.src = await (opts.qr ?? qrDataUrl)(saveLink(c))
-  })
+    try {
+      img.src = await (opts.qr ?? qrDataUrl)(saveLink(c))
+    } catch {
+      fail('Could not create the QR code')
+    }
+  }, () => fail('Could not create the save code'))
 }

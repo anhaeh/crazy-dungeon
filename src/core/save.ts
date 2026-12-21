@@ -7,6 +7,12 @@ export type { SaveData }
 
 export const SAVE_VERSION = 1
 const MAX_SKILLS = 6
+/** boss_7 (dungeon 42) ends the run, so no save is ever taken past it. */
+export const LAST_DUNGEON = 42
+/** Far above what 42 dungeons of kills can reach (level L needs 5·L(L-1)/2 kills in total). */
+export const MAX_LEVEL = 100
+/** Area in which dungeon `n` is generated: +1 after each boss room (every 6th), starting at 1. */
+export const areaOf = (n: number): number => Math.ceil(n / 6)
 const MAX_CODE_LENGTH = 4000
 
 /** Why a code was rejected: unreadable/tampered/invalid (`corrupt`) or written by another format version (`version`). */
@@ -76,10 +82,15 @@ function fromWire(w: unknown[]): SaveData | null {
   if (!int(level, 1) || !int(exp, 0) || !int(nextLevelExp, 1) || !int(baseHealth, 1) || !int(baseAttack, 0)
     || !num(baseCritical, 0) || !int(damage, 0) || !int(gold, 0) || !int(score, 0) || !int(area, 1)
     || !int(dungeonNumber, 1) || !int(dungeonSeed, 0)) return null
+  // Invariants of state.ts/combat.ts: the save is the state on entering `dungeonNumber`, before its boss increment.
+  if (dungeonNumber > LAST_DUNGEON || area !== areaOf(dungeonNumber)) return null
+  if (level > MAX_LEVEL || nextLevelExp !== 5 * level || exp >= nextLevelExp) return null
   if (!Array.isArray(inventory) || inventory.length > INVENTORY_MAX
     || !inventory.every((id) => str(id) && Object.hasOwn(items, id))) return null
   if (!Array.isArray(sk) || sk.length > MAX_SKILLS
-    || !sk.every((k) => Array.isArray(k) && k.length === 2 && str(k[0]) && Object.hasOwn(skills, k[0]) && int(k[1], 0))) return null
+    || !sk.every((k) => Array.isArray(k) && k.length === 2 && str(k[0]) && Object.hasOwn(skills, k[0])
+      && int(k[1], 0) && k[1] <= skills[k[0]].points)
+    || new Set(sk.map((k) => (k as [string])[0])).size !== sk.length) return null
   const d: SaveData = {
     v: SAVE_VERSION, classId, level, exp, nextLevelExp, baseHealth, baseAttack, baseCritical,
     damage, gold, score, area,

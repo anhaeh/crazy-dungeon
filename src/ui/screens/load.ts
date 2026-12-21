@@ -16,13 +16,17 @@ export function showLoadScreen(root: HTMLElement, opts: LoadScreenOptions): HTML
   const load = async () => {
     if (busy) return
     busy = true
+    let data: SaveData
     try {
-      opts.onLoad(await decodeSave(code.value))
+      data = await decodeSave(code.value)
     } catch (e) {
-      error.textContent = e instanceof SaveError ? e.message : 'Invalid save code'
+      if (!(e instanceof SaveError)) throw e
+      error.textContent = e.message
+      return
     } finally {
       busy = false
     }
+    opts.onLoad(data) // outside the try: a failure starting the run is a bug, not a bad code
   }
   return mountScreen(root, h('div', { class: 'load' },
     h('h1', {}, 'Load'),

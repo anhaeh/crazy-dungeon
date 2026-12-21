@@ -55,6 +55,21 @@ describe('Save sheet', () => {
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(q<HTMLTextAreaElement>('.save__code')!.value))
     await vi.waitFor(() => expect(btn('Copied')).toBeDefined())
   })
+  it('Copy without a clipboard API selects the code for a manual copy', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    openSave({ root, ctrl: ctrlOf(setup()), bus: createBus() }, { qr: async () => 'data:,' })
+    const ta = q<HTMLTextAreaElement>('.save__code')!
+    await vi.waitFor(() => expect(ta.value).not.toBe(''))
+    btn('Copy')!.click()
+    await vi.waitFor(() => expect(btn('Select & copy')).toBeDefined())
+    expect(document.activeElement).toBe(ta)
+    expect([ta.selectionStart, ta.selectionEnd]).toEqual([0, ta.value.length])
+  })
+  it('shows an error line if the QR cannot be made (no unhandled rejection)', async () => {
+    openSave({ root, ctrl: ctrlOf(setup()), bus: createBus() }, { qr: async () => { throw new Error('too big') } })
+    await vi.waitFor(() => expect(q('.save__error')!.textContent).toBe('Could not create the QR code'))
+    expect(q<HTMLTextAreaElement>('.save__code')!.value).not.toBe('') // the text code still works
+  })
 })
 
 describe('load screen', () => {
@@ -88,6 +103,25 @@ describe('load screen', () => {
     await vi.waitFor(() => expect(onLoad).toHaveBeenCalledWith(d))
     btn('Back')!.click()
     expect(onBack).toHaveBeenCalledOnce()
+  })
+  it('lets a failure inside onLoad surface instead of showing it as a bad code', async () => {
+    const onLoad = vi.fn(() => { throw new Error('render bug') })
+    showLoadScreen(root, { onLoad, onBack: () => {} })
+    type(await encodeSave(setup().entrySnapshot!))
+    // The bug must escape as an unhandled rejection; capture it here instead of failing the run.
+    const runner = process.listeners('unhandledRejection')
+    process.removeAllListeners('unhandledRejection')
+    const escaped: unknown[] = []
+    process.on('unhandledRejection', (e) => escaped.push(e))
+    try {
+      btn('Load')!.click()
+      await vi.waitFor(() => expect(escaped).toHaveLength(1))
+    } finally {
+      process.removeAllListeners('unhandledRejection')
+      for (const l of runner) process.on('unhandledRejection', l)
+    }
+    expect((escaped[0] as Error).message).toBe('render bug')
+    expect(q('.load__error')!.textContent).toBe('')
   })
   it('the main menu can show an error (failed #save= link)', () => {
     showMainMenu(root, { onNew: () => {}, onLoad: () => {}, error: 'Invalid save code' })

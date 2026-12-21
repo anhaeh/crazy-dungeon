@@ -10,8 +10,8 @@ function typical(): SaveData {
   enterDungeon(s, 9, 1_234_567_890)
   const d = snapshot(s)
   return {
-    ...d, level: 5, exp: 37, nextLevelExp: 61, baseHealth: 82, baseAttack: 9, baseCritical: 0.15,
-    damage: 23, gold: 1234, score: 5678,
+    ...d, level: 5, exp: 17, nextLevelExp: 25, baseHealth: 82, baseAttack: 9, baseCritical: 0.15,
+    damage: 23, gold: 1234, score: 5678, area: 2,
     skills: [{ id: 'storm', charges: 2 }, { id: 'heal', charges: 1 }, { id: 'explosion', charges: 3 }, { id: 'drain_life', charges: 0 }],
     inventory: ['potion', 'bigPotion', 'potion', 'sword2', 'armor1', 'helmet1', 'boots1', 'ring2', 'bow1', 'potion'],
   }
@@ -94,6 +94,27 @@ describe('encodeSave / decodeSave', () => {
 })
 
 describe('decodeSave shape validation', () => {
+  it('accepts every dungeon the game can reach with its area (area = ceil(n / 6), n ≤ 42)', async () => {
+    for (const n of [1, 5, 6, 7, 12, 13, 36, 41, 42]) {
+      const d = { ...typical(), dungeonNumber: n, area: Math.ceil(n / 6) }
+      expect(await decodeSave(await encodeSave(d))).toEqual(d)
+    }
+  })
+  it('accepts the snapshot of every dungeon of a real run (portal after portal, 1..42)', async () => {
+    const s = newGame('priest', createRng(9))
+    for (let n = 1; n <= 42; n++) {
+      if (n > 1) enterDungeon(s, n, 1000 + n)
+      expect(await decodeSave(await encodeSave(s.entrySnapshot!))).toEqual(s.entrySnapshot)
+    }
+  })
+  it('loads the dungeon 6 boss room (area 1) through the decode path', async () => {
+    const s = newGame('paladin', createRng(1))
+    enterDungeon(s, 6, 4242)
+    const loaded = loadGame(await decodeSave(await encodeSave(s.entrySnapshot!)))
+    expect(loaded.dungeon.bossId).toBe('boss_1')
+    expect(loaded.dungeon.tiles).toEqual(s.dungeon.tiles)
+    expect(loaded.player.area).toBe(2)
+  })
   const bad: [string, Partial<Record<keyof SaveData, unknown>>][] = [
     ['unknown class', { classId: 'necro' }],
     ['non-finite number', { gold: Number.NaN }],
@@ -102,6 +123,15 @@ describe('decodeSave shape validation', () => {
     ['fractional dungeon number', { dungeonNumber: 2.5 }],
     ['dungeon number 0', { dungeonNumber: 0 }],
     ['negative seed', { dungeonSeed: -1 }],
+    ['boss room of an area with no boss (6, area 8)', { dungeonNumber: 6, area: 8 }],
+    ['area ahead of the dungeon (1, area 3)', { dungeonNumber: 1, area: 3 }],
+    ['area behind the dungeon (13, area 2)', { dungeonNumber: 13, area: 2 }],
+    ['dungeon past the last boss', { dungeonNumber: 43, area: 8 }],
+    ['level past the cap', { level: 101, nextLevelExp: 505 }],
+    ['nextLevelExp not 5 × level', { nextLevelExp: 61 }],
+    ['exp at the level-up threshold', { exp: 25 }],
+    ['charges above the skill points', { skills: [{ id: 'heal', charges: 3 }] }],
+    ['duplicate skills', { skills: [{ id: 'heal', charges: 1 }, { id: 'heal', charges: 2 }] }],
     ['string number', { exp: '3' }],
     ['unknown item', { inventory: ['potion', 'excalibur'] }],
     ['too many items', { inventory: Array(11).fill('potion') }],
@@ -126,6 +156,7 @@ describe('loadGame', () => {
     s.player.gold = 300
     s.player.inventory = ['potion', 'dagger']
     s.player.level = 3
+    s.player.nextLevelExp = 15
     enterDungeon(s, 4, 98765)
     const entered = structuredClone({ map: mapOf(s), player: s.player })
     // play on: none of this is saved
@@ -141,12 +172,12 @@ describe('loadGame', () => {
     expect(loaded.entrySnapshot).toEqual(s.entrySnapshot)
     expect(loaded.discovered.size).toBeGreaterThan(0)
   })
-  it('regenerates a boss room for the right area and increments the area again', () => {
+  it('regenerates a boss room for the right area and increments the area again', async () => {
     const s = newGame('paladin', createRng(1))
     s.player.area = 2
     enterDungeon(s, 12, 555)
     expect(s.dungeon.bossId).toBe('boss_2')
-    const loaded = loadGame(s.entrySnapshot!)
+    const loaded = loadGame(await decodeSave(await encodeSave(s.entrySnapshot!)))
     expect(loaded.dungeon.bossId).toBe('boss_2')
     expect(mapOf(loaded)).toEqual(mapOf(s))
     expect(loaded.player.area).toBe(3)

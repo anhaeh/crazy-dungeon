@@ -429,7 +429,7 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 72px
   padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px); }
 .load h1 { margin: 0; font-size: 28px; font-weight: normal; }
 .load__code { max-width: 420px; font-size: 16px; /* 16px: no iOS zoom on focus */ }
-.load__error, .intro__error { margin: 0; min-height: 1.4em; color: #f55; text-align: center; }
+.load__error, .intro__error, .save__error { margin: 0; min-height: 1.4em; color: #f55; text-align: center; }
 
 /* Old ClassSelection.vue */
 .class-select, .end-screen {

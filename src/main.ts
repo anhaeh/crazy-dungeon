@@ -126,11 +126,15 @@ async function boot(): Promise<void> {
   const hash = location.hash
   if (!hash.startsWith('#save=')) return showMenu()
   history.replaceState(null, '', location.pathname + location.search)
+  let data: SaveData
   try {
-    startRun(await decodeSave(decodeURIComponent(hash.slice('#save='.length))))
+    data = await decodeSave(decodeURIComponent(hash.slice('#save='.length)))
   } catch (e) {
-    showMenu(e instanceof SaveError ? e.message : 'Invalid save code')
+    // decodeURIComponent throws URIError on a mangled link: that is a bad code too.
+    if (!(e instanceof SaveError) && !(e instanceof URIError)) throw e
+    return showMenu(e instanceof SaveError ? e.message : 'Invalid save code')
   }
+  startRun(data) // outside the try: a failure starting the run is a bug, not a bad code
 }
 void boot()
 
