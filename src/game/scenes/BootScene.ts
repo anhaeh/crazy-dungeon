@@ -6,7 +6,7 @@ export interface SheetInfo {
   frames: number; frameRate: number; durations: number[]
 }
 
-export const THEMES = ['cave', 'crypt', 'plateau'] as const
+export const THEMES = ['cave', 'crypt', 'plateau', 'inferno'] as const
 const WALL_SUFFIXES = ['', '_e', '_es', '_esw', '_ew', '_n', '_ne', '_nes', '_nesw', '_new', '_ns', '_nsw', '_nw', '_s', '_sw', '_w']
 const THEME_IMAGES = [
   'base', 'base_a', 'base_b', 'solid_dot_n',

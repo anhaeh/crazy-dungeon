@@ -6,18 +6,20 @@ import { h, onTap } from './dom'
 const DIRS: Dir[] = ['up', 'down', 'left', 'right']
 
 /**
- * Old-UI D-pad (dungeonUI__controls.png) bottom-right: 4 wedge-shaped hit
- * zones (clip-path) around a center button that confirms. The center shows
- * the attack / talk icon according to the current selection.
+ * Round D-pad bottom-right, drawn by the gothic kit's dpad.png: 4 wedge-shaped
+ * hit zones (clip-path) covering the plate, each followed by a glow span over
+ * its petal (a sibling, so the wedge clip doesn't cut it) that lights up while
+ * pressed, around a center button that confirms. The center shows the attack /
+ * talk icon according to the current selection.
  */
 export function mountDpad(root: HTMLElement, ctrl: Controller, bus: Bus): HTMLElement {
   const center = h('button', { class: 'dpad__center', type: 'button', 'aria-label': 'Attack / talk' })
   onTap(center, () => ctrl.dispatch({ kind: 'confirm' }))
   const el = h('div', { class: 'dpad ui-control' },
-    ...DIRS.map((dir) => {
+    ...DIRS.flatMap((dir) => {
       const b = h('button', { class: `dpad__dir dpad__dir--${dir}`, type: 'button', 'data-dir': dir, 'aria-label': `Move ${dir}` })
       onTap(b, () => ctrl.dispatch({ kind: 'move', dir }))
-      return b
+      return [b, h('span', { class: `dpad__petal dpad__petal--${dir}`, 'aria-hidden': 'true' })]
     }),
     center,
   )

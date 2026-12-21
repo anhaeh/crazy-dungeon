@@ -8,7 +8,7 @@ import { computeWallSprites } from './walls'
 
 export interface GenInput { number: number; area: number; playerLevel: number; learnedSkills: string[]; seed: number }
 
-const THEMES: Theme[] = ['cave', 'crypt', 'plateau']
+const THEMES: Theme[] = ['cave', 'crypt', 'plateau', 'inferno']
 const MONSTER_KINDS = ['goblin', 'golem', 'gorgon', 'imp', 'bat', 'leech', 'goblin_marauder', 'viper', 'black_knight']
 
 function createMaze(roomCount: number, seed: number, rng: Rng): { tiles: Tile[][]; start: Pos } {

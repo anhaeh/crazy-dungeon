@@ -6,6 +6,18 @@ import { h, onTap } from './dom'
 
 const SLOTS = 6
 
+/** Gothic HUD kit art for the skills the layout wireframe shows; every other skill keeps its own icon. */
+const KIT_ART: Record<string, { icon: string; glow?: boolean }> = {
+  fury_attack: { icon: 'assets/ui/hud/ability-swords.png' },
+  heal: { icon: 'assets/ui/hud/ability-magic.png', glow: true },
+}
+
+/** Icon for a skill slot: the kit art when there is one (`kit`), else the skill's own image; `glow` asks for the green frame. */
+export function skillArt(id: string): { src: string; kit: boolean; glow: boolean } {
+  const art = KIT_ART[id]
+  return art ? { src: art.icon, kit: true, glow: !!art.glow } : { src: `assets/skills/${skills[id]?.image}`, kit: false, glow: false }
+}
+
 /** 2×3 skill slots bottom-left: icon, `charges/points`, disabled when the skill can't be used now. */
 export function mountSkillsBar(root: HTMLElement, ctrl: Controller, bus: Bus): HTMLElement {
   const slots = Array.from({ length: SLOTS }, (_, i) => {
@@ -29,12 +41,15 @@ export function mountSkillsBar(root: HTMLElement, ctrl: Controller, bus: Bus): H
       slot.el.classList.toggle('is-empty', !def)
       slot.el.classList.toggle('is-disabled', !!def && !canUseSkill(s, k.id))
       if (!def) {
-        if (slot.id) { slot.el.replaceChildren(); slot.el.removeAttribute('aria-label'); slot.id = '' }
+        if (slot.id) { slot.el.replaceChildren(); slot.el.removeAttribute('aria-label'); slot.el.classList.remove('skill-slot--glow'); slot.id = '' }
         return
       }
       if (slot.id !== k.id) {
         slot.id = k.id
-        slot.icon.src = `assets/skills/${def.image}`
+        const art = skillArt(k.id)
+        slot.icon.src = art.src
+        slot.icon.classList.toggle('skill-slot__icon--kit', art.kit)
+        slot.el.classList.toggle('skill-slot--glow', art.glow)
         slot.el.setAttribute('aria-label', def.name)
         slot.el.replaceChildren(slot.icon, slot.charges)
       }

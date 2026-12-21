@@ -2,7 +2,7 @@ export type Dir = 'up' | 'down' | 'left' | 'right'
 export interface Pos { r: number; c: number }
 export const key = (p: Pos) => `${p.r}_${p.c}`
 export type Tile = 0 | 1 | 2 | 3 | 'P'
-export type Theme = 'cave' | 'crypt' | 'plateau'
+export type Theme = 'cave' | 'crypt' | 'plateau' | 'inferno'
 export interface WallSprite { imageWall: string; dotClass: string; diagonalClass: string }
 export interface MonsterState { id: string; pos: Pos; kind: string; level: number; damage: number; alive: boolean }
 export type NpcType = 'merchant' | 'necromancer' | 'chest' | 'viking' | 'monk' | 'zombie'

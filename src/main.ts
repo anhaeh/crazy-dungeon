@@ -11,8 +11,10 @@ import { ASSETS_READY } from './game/scenes/BootScene'
 import { mountDpad } from './ui/dpad'
 import { mountHud } from './ui/hud'
 import { bindKeyboard } from './ui/keyboard'
+import { mountMinimapHud } from './ui/minimap-hud'
 import { openMenu } from './ui/panels/menu'
 import { mountMerchant } from './ui/panels/merchant'
+import { openMinimap } from './ui/panels/minimap'
 import { mountNpcDialogs } from './ui/panels/npc-dialog'
 import { closeSheet, onSheetOpen } from './ui/panels/sheet'
 import { mountRotateNotice } from './ui/rotate-notice'
@@ -91,6 +93,7 @@ function startRun(from: string | SaveData): void {
   const panels = { root: ui, ctrl: controller, bus }
   mountHud(ui, controller, bus, { onMenu: () => openMenu(panels, { onRetreat: () => showMenu() }) })
   mountTargetCard(ui, controller, bus)
+  mountMinimapHud(ui, controller, bus, () => openMinimap(panels), abort.signal)
   const toasts = createToasts(ui)
   bus.on('toast', (e) => toasts.push(e.text))
   mountSkillsBar(ui, controller, bus)

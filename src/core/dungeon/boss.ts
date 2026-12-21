@@ -3,7 +3,7 @@ import type { Dungeon, Theme, Tile } from '../types'
 import { computeWallSprites } from './walls'
 import type { GenInput } from './generate'
 
-const THEMES: Theme[] = ['cave', 'crypt', 'plateau']
+const THEMES: Theme[] = ['cave', 'crypt', 'plateau', 'inferno']
 
 export function generateBossRoom(i: GenInput): Dungeon {
   const rng = createRng(i.seed)
