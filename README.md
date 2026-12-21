@@ -34,7 +34,7 @@ Sprite sheets: Phaser cannot play GIFs, so the animated GIFs under `public/asset
 npm run assets     # node tools/gif-to-sheet.mjs
 ```
 
-The dungeon is drawn in 3D with Phaser's `World3D`. The main menu has a button to switch to the 2D view and back; the choice is remembered. 2D is also used without WebGL or with `?2d` in the URL.
+The dungeon is drawn in 3D with Phaser's `World3D`. The main menu and the in-game menu have a button to switch to the 2D view and back; the choice is remembered. 2D is also used without WebGL or with `?2d` in the URL.
 
 In dev builds `window.__debug` exposes `kill()`, `goto(n)`, `win()` and `state()` for manual testing; it is stripped from production builds.
 

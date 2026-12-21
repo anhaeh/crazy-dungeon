@@ -1,4 +1,9 @@
 export type ViewMode = '2d' | '3d'
+/** What a menu needs to offer the switch. */
+export interface ViewOption { current: ViewMode; onChange(view: ViewMode): void }
+
+export const otherView = (view: ViewMode): ViewMode => (view === '3d' ? '2d' : '3d')
+export const switchLabel = (current: ViewMode) => `Switch to ${otherView(current).toUpperCase()}`
 
 const STORAGE_KEY = 'view'
 /** The choice made on this visit, for when storage is blocked. */

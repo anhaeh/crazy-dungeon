@@ -122,6 +122,14 @@ describe('confirm', () => {
 })
 
 describe('menu', () => {
+  it('offers the other view before Retreat, and closes to show it', () => {
+    const onChange = vi.fn()
+    openMenu({ root, ctrl, bus }, { onRetreat: () => {}, view: { current: '3d', onChange } })
+    expect(qa('.sheet__body button').map((b) => b.textContent)).toEqual(['Bag', 'Stats', 'Map', 'Save', 'Switch to 2D', 'Retreat'])
+    byText('button', 'Switch to 2D')!.click()
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('2d')
+    expect(q('.sheet')).toBeNull()
+  })
   it('lists Bag, Stats, Map, Retreat (no Save) and Retreat asks before calling onRetreat', async () => {
     const onRetreat = vi.fn()
     openMenu({ root, ctrl, bus }, { onRetreat })

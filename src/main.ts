@@ -6,8 +6,8 @@ import { SaveError, areaOf, decodeSave, type SaveData } from './core/save'
 import { enterDungeon, loadGame, newGame } from './core/state'
 import { stats } from './core/stats'
 import type { GameEvent, GameState } from './core/types'
-import { createGame } from './game/config'
-import { chooseView, chosenView, hasWebGL } from './game/view-mode'
+import { createGame, showDungeon } from './game/config'
+import { chooseView, chosenView, hasWebGL, type ViewOption } from './game/view-mode'
 import { ASSETS_READY } from './game/scenes/BootScene'
 import { mountDpad } from './ui/dpad'
 import { mountHud } from './ui/hud'
@@ -43,6 +43,11 @@ const confirmLeave = (e: BeforeUnloadEvent) => {
 }
 
 const canSwitchView = hasWebGL()
+/** The 2D/3D switch for a menu; `onSwitched` runs once the choice is saved. */
+function viewOption(onSwitched?: () => void): ViewOption | undefined {
+  if (!canSwitchView) return undefined
+  return { current: chosenView(), onChange: (view) => { chooseView(view); onSwitched?.() } }
+}
 
 interface Run { state: GameState; bus: Bus; stop(): void }
 let run: Run | null = null
@@ -50,8 +55,7 @@ let run: Run | null = null
 // Router: menu → classSelect | load → game → end → menu.
 function showMenu(error?: string): void {
   stopRun()
-  const view = canSwitchView ? { current: chosenView(), onChange: chooseView } : undefined
-  showMainMenu(ui, { onNew: showClasses, onLoad: showLoad, view, error })
+  showMainMenu(ui, { onNew: showClasses, onLoad: showLoad, view: viewOption(), error })
 }
 
 function showLoad(): void {
@@ -92,10 +96,12 @@ function startRun(from: string | SaveData): void {
   const abort = new AbortController()
 
   const game = createGame(gameRoot)
-  game.events.once(ASSETS_READY, () => game.scene.start('dungeon', { controller, bus }))
+  let assetsReady = false
+  const showScene = () => { if (assetsReady) showDungeon(game, { controller, bus }) }
+  game.events.once(ASSETS_READY, () => { assetsReady = true; showScene() })
 
   const panels = { root: ui, ctrl: controller, bus }
-  mountHud(ui, controller, bus, { onMenu: () => openMenu(panels, { onRetreat: () => showMenu() }) })
+  mountHud(ui, controller, bus, { onMenu: () => openMenu(panels, { onRetreat: () => showMenu(), view: viewOption(showScene) }) })
   mountTargetCard(ui, controller, bus)
   mountMinimapHud(ui, controller, bus, () => openMinimap(panels), abort.signal)
   const toasts = createToasts(ui)

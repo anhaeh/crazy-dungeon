@@ -1,10 +1,10 @@
-import type { ViewMode } from '../../game/view-mode'
+import { otherView, switchLabel, type ViewOption } from '../../game/view-mode'
 import { h } from '../dom'
 
 export interface MainMenuOptions {
   onNew(): void; onLoad?(): void
   /** Adds a button to switch how the dungeon is drawn. */
-  view?: { current: ViewMode; onChange(view: ViewMode): void }
+  view?: ViewOption
   /** Shown under the buttons, e.g. why a `#save=` link did not load. */
   error?: string
 }
@@ -25,12 +25,10 @@ export function mountScreen(root: HTMLElement, screen: HTMLElement): HTMLElement
   return screen
 }
 
-function viewButton({ current, onChange }: NonNullable<MainMenuOptions['view']>): HTMLButtonElement {
-  const other = (): ViewMode => (current === '3d' ? '2d' : '3d')
-  const label = () => `Switch to ${other().toUpperCase()}`
-  const b = introButton(label(), () => {
-    current = other()
-    b.textContent = label()
+function viewButton({ current, onChange }: ViewOption): HTMLButtonElement {
+  const b = introButton(switchLabel(current), () => {
+    current = otherView(current)
+    b.textContent = switchLabel(current)
     onChange(current)
   })
   return b
