@@ -402,6 +402,35 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 72px
   image-rendering: pixelated;
 }
 
+/* Save sheet (menu → Save) and load screen */
+.save { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.save__qr {
+  width: 220px;
+  height: 220px;
+  image-rendering: pixelated;
+  background: #fff;
+}
+.save__note { margin: 0; color: var(--ui-gold); text-align: center; }
+.save__code, .load__code {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  resize: none;
+  border: 2px solid #555;
+  background: #111;
+  color: #eee;
+  font: 13px/1.35 ui-monospace, Menlo, Consolas, monospace;
+  word-break: break-all;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.save .sheet__actions { width: 100%; }
+.load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; box-sizing: border-box;
+  padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px); }
+.load h1 { margin: 0; font-size: 28px; font-weight: normal; }
+.load__code { max-width: 420px; font-size: 16px; /* 16px: no iOS zoom on focus */ }
+.load__error, .intro__error { margin: 0; min-height: 1.4em; color: #f55; text-align: center; }
+
 /* Old ClassSelection.vue */
 .class-select, .end-screen {
   display: flex;

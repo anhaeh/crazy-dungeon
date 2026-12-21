@@ -32,10 +32,10 @@ describe('enterDungeon', () => {
   it('snapshots the player before the area increment', () => {
     const s = newGame('paladin', createRng(1))
     enterDungeon(s, 6, 123)
-    const snap = s.entrySnapshot as { player: { area: number }; number: number; seed: number }
-    expect(snap.player.area).toBe(1)
-    expect(snap.number).toBe(6)
-    expect(snap.seed).toBe(123)
+    const snap = s.entrySnapshot!
+    expect(snap.area).toBe(1)
+    expect(snap.dungeonNumber).toBe(6)
+    expect(snap.dungeonSeed).toBe(123)
   })
   it('resets fog and selection', () => {
     const s = newGame('paladin', createRng(1))

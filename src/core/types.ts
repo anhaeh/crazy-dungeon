@@ -25,7 +25,15 @@ export interface GameState {
   phase: 'playing' | 'dead' | 'won'
   player: PlayerState; dungeon: Dungeon
   discovered: Set<string>; fogEnabled: boolean; selection: Selection
-  entrySnapshot: unknown // Task 15 changes this to SaveData
+  /** The player as they entered the current dungeon: what Save writes. */
+  entrySnapshot: SaveData | null
+}
+/** Portable save: the run at the start of the current dungeon. `area` is the value before the boss increment. */
+export interface SaveData {
+  v: 1; classId: string; level: number; exp: number; nextLevelExp: number
+  baseHealth: number; baseAttack: number; baseCritical: number
+  damage: number; gold: number; score: number; area: number
+  skills: SkillSlot[]; inventory: string[]; dungeonNumber: number; dungeonSeed: number
 }
 export type NpcAction = 'close' | 'openChest' | 'breakChest' | 'payViking' | 'payMonk' | 'openShop'
 export type NpcDialog = { npcId: string; text: string; options: { action: NpcAction; label: string; disabled?: boolean }[] }

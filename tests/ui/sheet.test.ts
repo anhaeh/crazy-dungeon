@@ -92,7 +92,7 @@ describe('menu', () => {
   it('lists Bag, Stats, Map, Retreat (no Save) and Retreat asks before calling onRetreat', async () => {
     const onRetreat = vi.fn()
     openMenu({ root, ctrl, bus }, { onRetreat })
-    expect(qa('.sheet__body button').map((b) => b.textContent)).toEqual(['Bag', 'Stats', 'Map', 'Retreat'])
+    expect(qa('.sheet__body button').map((b) => b.textContent)).toEqual(['Bag', 'Stats', 'Map', 'Save', 'Retreat'])
     byText('button', 'Retreat')!.click()
     expect(q('.sheet')!.textContent).toContain('Retreat and lose this run?')
     byText('button', 'Confirm')!.click()

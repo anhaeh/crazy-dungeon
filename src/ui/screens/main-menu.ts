@@ -1,6 +1,10 @@
 import { h } from '../dom'
 
-export interface MainMenuOptions { onNew(): void; onLoad?(): void }
+export interface MainMenuOptions {
+  onNew(): void; onLoad?(): void
+  /** Shown under the buttons, e.g. why a `#save=` link did not load. */
+  error?: string
+}
 
 const UI = '/assets/ui/'
 
@@ -28,6 +32,7 @@ export function showMainMenu(root: HTMLElement, opts: MainMenuOptions): HTMLElem
     h('div', { class: 'intro__menu' },
       introButton('New Game', opts.onNew),
       opts.onLoad && introButton('Load', opts.onLoad),
+      opts.error && h('p', { class: 'intro__error', role: 'alert' }, opts.error),
     ),
   ))
 }

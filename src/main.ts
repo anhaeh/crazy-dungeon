@@ -2,7 +2,8 @@ import './ui/overlay.css'
 import { createBus, type Bus } from './bridge/bus'
 import { createController } from './bridge/controller'
 import { createRng } from './core/rng'
-import { enterDungeon, newGame } from './core/state'
+import { SaveError, decodeSave, type SaveData } from './core/save'
+import { enterDungeon, loadGame, newGame } from './core/state'
 import { stats } from './core/stats'
 import type { GameEvent, GameState } from './core/types'
 import { createGame } from './game/config'
@@ -17,6 +18,7 @@ import { closeSheet } from './ui/panels/sheet'
 import { mountRotateNotice } from './ui/rotate-notice'
 import { showClassSelect } from './ui/screens/class-select'
 import { showEndScreen } from './ui/screens/end-screen'
+import { showLoadScreen } from './ui/screens/load'
 import { showMainMenu } from './ui/screens/main-menu'
 import { mountSkillsBar } from './ui/skills-bar'
 import { mountTargetCard } from './ui/target-card'
@@ -32,14 +34,18 @@ ui.addEventListener('contextmenu', (e) => e.preventDefault())
 interface Run { state: GameState; bus: Bus; stop(): void }
 let run: Run | null = null
 
-// Router: menu → classSelect → game → end → menu.
-function showMenu(): void {
+// Router: menu → classSelect | load → game → end → menu.
+function showMenu(error?: string): void {
   stopRun()
-  showMainMenu(ui, { onNew: showClasses })
+  showMainMenu(ui, { onNew: showClasses, onLoad: showLoad, error })
+}
+
+function showLoad(): void {
+  showLoadScreen(ui, { onLoad: startRun, onBack: () => showMenu() })
 }
 
 function showClasses(): void {
-  showClassSelect(ui, { onStart: startRun, onBack: showMenu })
+  showClassSelect(ui, { onStart: startRun, onBack: () => showMenu() })
 }
 
 function stopRun(): void {
@@ -61,11 +67,12 @@ function scopedBus(bus: Bus): Bus & { dispose(): void } {
   }
 }
 
-function startRun(classId: string): void {
+/** Starts a new run for a class, or resumes a save at the start of its dungeon. */
+function startRun(from: string | SaveData): void {
   stopRun()
   ui.replaceChildren()
   const rng = createRng(Date.now())
-  const state = newGame(classId, rng)
+  const state = typeof from === 'string' ? newGame(from, rng) : loadGame(from)
   const bus = scopedBus(createBus())
   const controller = createController(state, bus, rng)
   const abort = new AbortController()
@@ -74,7 +81,7 @@ function startRun(classId: string): void {
   game.events.once(ASSETS_READY, () => game.scene.start('dungeon', { controller, bus }))
 
   const panels = { root: ui, ctrl: controller, bus }
-  mountHud(ui, controller, bus, { onMenu: () => openMenu(panels, { onRetreat: showMenu }) })
+  mountHud(ui, controller, bus, { onMenu: () => openMenu(panels, { onRetreat: () => showMenu() }) })
   mountTargetCard(ui, controller, bus)
   const toasts = createToasts(ui)
   bus.on('toast', (e) => toasts.push(e.text))
@@ -92,7 +99,7 @@ function startRun(classId: string): void {
       const { level, gold, score } = state.player
       const dungeon = state.dungeon.number
       stopRun()
-      showEndScreen(ui, { won, dungeon, level, gold, score, onMenu: showMenu })
+      showEndScreen(ui, { won, dungeon, level, gold, score, onMenu: () => showMenu() })
     }, END_SCREEN_DELAY_MS)
   }
   bus.on('gameOver', () => finish(false))
@@ -114,7 +121,18 @@ function startRun(classId: string): void {
   }
 }
 
-showMenu()
+/** A QR / shared link opens the game with `#save=<code>`: load it, then drop the hash. */
+async function boot(): Promise<void> {
+  const hash = location.hash
+  if (!hash.startsWith('#save=')) return showMenu()
+  history.replaceState(null, '', location.pathname + location.search)
+  try {
+    startRun(await decodeSave(decodeURIComponent(hash.slice('#save='.length))))
+  } catch (e) {
+    showMenu(e instanceof SaveError ? e.message : 'Invalid save code')
+  }
+}
+void boot()
 
 // Dev-only hooks for manual/Playwright checks; `import.meta.env.DEV` strips them from builds.
 if (import.meta.env.DEV) {
@@ -133,6 +151,8 @@ if (import.meta.env.DEV) {
         run.state.phase = 'dead'
         emitAll(run, [{ type: 'playerDamaged', amount }, { type: 'gameOver' }])
       },
+      /** The live run state (read it or tweak it before `goto`). */
+      state: () => run?.state,
       /** Jumps to dungeon `n` with a fresh seed. */
       goto(n: number) {
         if (run?.state.phase === 'playing') emitAll(run, enterDungeon(run.state, n, Date.now()))
