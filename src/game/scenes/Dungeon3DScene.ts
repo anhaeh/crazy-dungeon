@@ -1,292 +1,178 @@
-/**
- * SPIKE, throwaway: the dungeon as a 3D diorama with Phaser's World3D. Same key and data as `DungeonScene`.
- * 1 unit = 1 tile; column → x, row → z, up → y.
- */
 import * as Phaser from 'phaser'
 import type { Bus } from '../../bridge/bus'
 import type { Controller } from '../../bridge/controller'
-import { monsterMaxHealth } from '../../core/rules/combat'
-import { key } from '../../core/types'
-import type { Dir, MonsterState, Pos, Theme } from '../../core/types'
+import type { Dir, GameEvent, Theme } from '../../core/types'
 import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
 import { COLORS, critShake, damageText, levelUpFlash, MOVE_MS } from '../render/fx'
-import { isFogged } from '../render/map-layer'
-import { cameraOffset, FOV, STRETCH } from '../render3d/geometry'
+import { EntityLayer3D } from '../render3d/entity-layer-3d'
+import { Fx3D } from '../render3d/fx-3d'
+import { cameraOffset, FOV } from '../render3d/geometry'
 import { MapLayer3D } from '../render3d/map-layer-3d'
-import { computeZoom, TILE } from '../zoom'
-import { itemKey, PIXEL_FONT } from './BootScene'
 import type { DungeonSceneData } from './DungeonScene'
 
-type Mesh = Phaser.GameObjects.Mesh3D
-type Billboard = Phaser.GameObjects.Billboard3D
-interface View { body: Billboard; shadow: Mesh; level?: Phaser.GameObjects.Text; monster?: MonsterState }
+type Ev<T extends GameEvent['type']> = Extract<GameEvent, { type: T }>
 
-const QUERY = new URLSearchParams(location.search)
-/** Measuring knobs: `?fps` shows the frame rate, `&shadow=1024|512|0` and `&res=1|0.75|0.5` lower the quality. */
-const SHOW_FPS = QUERY.has('fps')
-const SHADOW_SIZE = Number(QUERY.get('shadow') ?? 1024)
-const RES = Phaser.Math.Clamp(Number(QUERY.get('res')) || 1, 0.25, 1)
+const DUNGEON_FADE_MS = 200
+const BUMP = 0.15 // tiles
+const BUMP_MS = 60 // there and back (yoyo)
+const LOOK_Y = 0.3 // the camera centres on the hero's waist
+/** Lower to 512, or 0 for no shadows, if the view is slow on phones. */
+const SHADOW_SIZE = 1024
+const SHADOW_TILES = 24
 const THEME_LIGHT: Record<Theme, number> = { cave: 0xffc890, crypt: 0xb8c8ff, plateau: 0xfff0c8, inferno: 0xff9060 }
-const DELTA: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
+const DELTA: Record<Dir, { x: number; z: number }> = {
+  up: { x: 0, z: -1 }, down: { x: 0, z: 1 }, left: { x: -1, z: 0 }, right: { x: 1, z: 0 },
+}
 
+/**
+ * The dungeon as a 3D diorama (Phaser's World3D): same key, data and blocking animations as the 2D
+ * `DungeonScene`, which stays as the fallback without WebGL.
+ */
 export class Dungeon3DScene extends Phaser.Scene {
   private controller!: Controller
   private bus!: Bus
   private gate!: AnimGate
   private world!: Phaser.GameObjects.World3D
   private torch!: Phaser.GameObjects.Light3D
-  private hero!: View
-  private heroLocked = false
-  private selection!: Mesh
-  private bars!: Phaser.GameObjects.Graphics
   private map!: MapLayer3D
-  private actors = new Map<string, View>() // monsters and NPCs, by id
-  private items = new Map<string, View>()
+  private entities!: EntityLayer3D
+  private fx!: Fx3D
 
   constructor() { super('dungeon') }
 
-  init(data: DungeonSceneData) { this.controller = data.controller; this.bus = data.bus }
+  init(data: DungeonSceneData) {
+    this.controller = data.controller
+    this.bus = data.bus
+  }
 
   create() {
     this.gate = new AnimGate((b) => this.controller.setAnimating(b))
-    this.makeSharedTextures()
-    this.world = this.add.world3D(0, 0, this.scale.width * RES, this.scale.height * RES).setOrigin(0).setScale(1 / RES)
-    this.world.setBackgroundColor(0x050507).setAmbientColor(0x8a8a98)
-      .setDirectionalLight(0.5, -1, -0.45, 0xffffff, 0.45)
-    if (SHADOW_SIZE > 0) this.world.setShadows(24, SHADOW_SIZE, 0.6)
+    this.world = this.add.world3D(0, 0).setOrigin(0)
+    this.world.setBackgroundColor(0x000000).setAmbientColor(0x8a8a98).setDirectionalLight(0.5, -1, -0.45, 0xffffff, 0.45)
+    if (SHADOW_SIZE > 0) this.world.setShadows(SHADOW_TILES, SHADOW_SIZE, 0.6)
     this.torch = this.world.addLight(0, 1.2, 0, 5.5, 0xffffff, 0.7)
     this.map = new MapLayer3D(this, this.world)
-    this.bars = this.add.graphics().setDepth(1)
+    this.entities = new EntityLayer3D(this, this.world)
+    this.fx = new Fx3D(this, this.world, (v) => this.entities.remove(v))
     this.rebuild()
-    if (SHOW_FPS) this.showFps()
 
-    const refresh = () => this.sync()
+    const refresh = () => this.refresh()
     const bus = this.bus
     const offs = [
-      bus.on('dungeonEntered', () => {
-        const release = this.gate.acquire()
-        this.rebuild()
-        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, release)
-        this.cameras.main.fadeIn(200)
-      }),
+      bus.on('dungeonEntered', () => this.onDungeonEntered()),
       bus.on('moved', (e) => this.animateHero({ x: e.to.c, z: e.to.r, duration: MOVE_MS, ease: 'Quad.easeOut' })),
-      bus.on('bumped', (e) => {
-        const [dx, dz] = DELTA[e.dir]
-        const b = this.hero.body
-        this.animateHero({ x: b.x + dx * 0.15, z: b.z + dz * 0.15, duration: 30, yoyo: true })
-      }),
-      bus.on('selected', refresh),
-      bus.on('damageDealt', (e) => {
-        const v = this.actors.get(e.monsterId)
-        if (v) {
-          void this.gate.hold(this.flash(v.body))
-          this.floatText(v.body, damageText(e.amount, e.critical), COLORS.damage, e.critical)
-        }
-        if (e.critical) void critShake(this)
-      }),
-      bus.on('playerDamaged', (e) => { void this.flash(this.hero.body); this.floatText(this.hero.body, damageText(e.amount, false), COLORS.damage) }),
-      bus.on('healed', (e) => this.floatText(this.hero.body, `+${e.amount}`, COLORS.heal)),
-      bus.on('monsterDied', (e) => this.die(e.monsterId)),
+      bus.on('bumped', (e) => this.onBumped(e.dir)),
+      bus.on('selected', () => this.updateSelection()),
+      bus.on('damageDealt', (e) => this.onDamageDealt(e)),
+      bus.on('playerDamaged', (e) => this.onPlayerDamaged(e.amount)),
+      bus.on('healed', (e) => this.fx.floatText(this.entities.hero, `+${e.amount}`, COLORS.heal)),
+      bus.on('monsterDied', (e) => this.onMonsterDied(e.monsterId)),
+      bus.on('itemDropped', (e) => this.onItemDropped(e)),
       bus.on('levelUp', () => void levelUpFlash(this)),
-      ...(['stateChanged', 'fogChanged', 'npcRemoved', 'itemPicked', 'itemDropped'] as const).map((t) => bus.on(t, refresh)),
+      ...(['stateChanged', 'fogChanged', 'npcRemoved', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
     ]
-    const onResize = (size: Phaser.Structs.Size) => this.world.resize(size.width * RES, size.height * RES)
+
+    const onResize = (size: Phaser.Structs.Size) => this.world.resize(size.width, size.height)
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize)
       for (const off of offs) off()
-      this.gate.reset()
+      this.gate.reset() // never leave the input queue stuck busy
     })
   }
 
-  /** Runs after the tweens of the frame: camera, torch, shadows and 2D labels follow what moved. */
+  /** Runs after the frame's tweens: the camera, the torch and the 2D labels follow what moved. */
   update(time: number) {
-    this.map.update(time)
-    const { x, z } = this.hero.body
+    const { x, z } = this.entities.hero.body
     const cam = this.world.camera
     const off = cameraOffset(this.world.width, this.world.height)
     const dist = Math.hypot(off.y, off.z)
     cam.setPerspective(FOV, dist * 0.3, dist * 2) // tight range: the floor layers are only 0.01 apart
-    cam.setPosition(x, 0.3 + off.y, z + off.z)
-    cam.lookAt(x, 0.3, z)
-    cam.update() // labels below project through this frame's matrix
+    cam.setPosition(x, LOOK_Y + off.y, z + off.z)
+    cam.lookAt(x, LOOK_Y, z)
+    cam.update() // the labels project through this frame's matrix
     this.torch.setPosition(x, 1.2, z + 0.3)
-    this.hero.shadow.setPosition(x, 0.02, z)
-
-    const px = computeZoom(this.scale.width)
-    this.bars.clear()
-    for (const { body, level, monster } of this.actors.values()) {
-      if (!monster || !level) continue
-      level.setVisible(body.visible)
-      if (!body.visible) continue
-      const foot = this.toScreen(body.x, 0, body.z + 0.35)
-      const [w, h, left] = [TILE * px, 2 * px, foot.x - (TILE * px) / 2]
-      level.setPosition(left, foot.y - TILE * px)
-      if (monster.damage <= 0) continue
-      const max = monsterMaxHealth(monster)
-      this.bars.fillStyle(0x000000, 0.8).fillRect(left, foot.y, w, h)
-      this.bars.fillStyle(0xc01010).fillRect(left, foot.y, (w * Math.max(0, max - monster.damage)) / max, h)
-    }
-  }
-
-  /** World point → screen px; the world may be drawn smaller than the screen. */
-  private toScreen(x: number, y: number, z: number) {
-    const p = this.world.camera.project(x, y, z)
-    return { x: p.x / RES, y: p.y / RES }
-  }
-
-  /** Average fps, slowest frame and draw calls over each half second. */
-  private showFps() {
-    const label = this.add.text(8, 110, '', { fontFamily: 'monospace', fontSize: '14px', color: '#7CFC00', backgroundColor: '#000000c0' }).setDepth(10)
-    let [frames, worst, since, last] = [0, 0, performance.now(), performance.now()]
-    const tick = () => {
-      const now = performance.now()
-      frames++
-      worst = Math.max(worst, now - last)
-      last = now
-      if (now - since < 500) return
-      label.setText(`${Math.round((frames * 1000) / (now - since))} fps\npeor ${Math.round(worst)} ms\n${this.world.drawCalls} draws\nsombra ${SHADOW_SIZE} res ${RES}`)
-      ;[frames, worst, since] = [0, 0, now]
-    }
-    this.events.on(Phaser.Scenes.Events.UPDATE, tick)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.UPDATE, tick))
+    this.map.update(time)
+    this.entities.updateOverlay()
+    this.fx.update()
   }
 
   private rebuild() {
-    this.tweens.killAll()
-    for (const v of this.actors.values()) v.level?.destroy()
+    const s = this.controller.getState()
+    this.fx.clear()
     this.world.removeAll()
-    for (const m of [this.actors, this.items]) m.clear()
-    this.heroLocked = false
-
-    const s = this.controller.getState()
-    const d = s.dungeon
-    this.torch.color = THEME_LIGHT[d.theme]
-    this.map.build(d)
-    this.selection = this.world.addPlane(0, 0.03, 0, 1, 1, 'spike:select').setLighting(false).setTransparent()
-    this.hero = this.addView(`heroes/${s.player.classId}`, s.player.pos)
-    this.sync()
-  }
-
-  private addView(texture: string, { r, c }: Pos, animated = true): View {
-    const body = this.world.addBillboard(c, 0, r, texture)
-    const big = Math.max(body.frame.realWidth, body.frame.realHeight)
-    body.setSizeToFrame(1 / Math.max(TILE, big)).setScale(1, STRETCH, 1).setLighting(false)
-    if (animated) body.play(texture)
-    const shadow = this.world.addPlane(c, 0.02, r, 0.75, 0.45, 'spike:blob').setLighting(false).setTransparent()
-    return { body, shadow }
-  }
-
-  private place(v: View, { r, c }: Pos, visible: boolean) {
-    v.body.setPosition(c, 0, r).setVisible(visible)
-    v.shadow.setPosition(c, 0.02, r).setVisible(visible)
-  }
-
-  private drop(v: View) { v.level?.destroy(); this.world.remove(v.body); this.world.remove(v.shadow) }
-
-  private sync() {
-    const s = this.controller.getState()
-    const d = s.dungeon
-    const visible = (p: Pos) => !isFogged(s, p)
+    this.torch.color = THEME_LIGHT[s.dungeon.theme]
+    this.map.build(s.dungeon)
+    this.entities.build(s)
     this.map.updateFog(s)
-    if (!this.heroLocked) this.place(this.hero, s.player.pos, true)
-
-    const seen = new Set<string>()
-    const occupied = new Set<string>()
-    for (const m of d.monsters) {
-      if (!m.alive) continue
-      seen.add(m.id); occupied.add(key(m.pos))
-      let v = this.actors.get(m.id)
-      if (!v) {
-        v = this.addView(`monsters/${monsters[m.kind].image}`, m.pos)
-        v.monster = m
-        v.level = this.add.text(0, 0, String(m.level), {
-          fontFamily: PIXEL_FONT, fontSize: `${8 * computeZoom(this.scale.width)}px`, color: '#bfa561', backgroundColor: '#000000eb', padding: { x: 3, y: 0 },
-        }).setDepth(2)
-        this.actors.set(m.id, v)
-      }
-      this.place(v, m.pos, visible(m.pos))
-    }
-    for (const n of d.npcs) {
-      seen.add(n.id)
-      const v = this.actors.get(n.id) ?? this.addView(`npcs/${n.type}`, n.pos)
-      this.actors.set(n.id, v)
-      this.place(v, n.pos, visible(n.pos))
-    }
-    for (const [id, v] of this.actors) if (!seen.has(id)) { this.drop(v); this.actors.delete(id) }
-
-    const seenItems = new Set<string>()
-    for (const [cell, itemId] of Object.entries(d.items)) {
-      const id = `${cell}:${itemId}`
-      const [r, c] = cell.split('_').map(Number)
-      seenItems.add(id)
-      const v = this.items.get(id) ?? this.addView(itemKey(itemId), { r, c }, false)
-      this.items.set(id, v)
-      this.place(v, { r, c }, visible({ r, c }) && !occupied.has(cell))
-    }
-    for (const [id, v] of this.items) if (!seenItems.has(id)) { this.drop(v); this.items.delete(id) }
-
-    const sel = s.selection
-    const pos = sel && (sel.kind === 'monster' ? d.monsters.find((m) => m.id === sel.id && m.alive) : d.npcs.find((n) => n.id === sel.id))?.pos
-    this.selection.setVisible(!!pos)
-    if (pos) this.selection.setPosition(pos.c, 0.03, pos.r).setTint(sel.kind === 'npc' ? COLORS.selectNpc : 0xe02020)
+    this.updateSelection()
   }
 
-  private tween(config: Phaser.Types.Tweens.TweenBuilderConfig): Promise<void> {
-    return new Promise((done) => { this.tweens.add({ ...config, onComplete: () => done(), onStop: () => done() }) })
+  private refresh() {
+    const s = this.controller.getState()
+    this.map.updateFog(s)
+    this.entities.sync(s)
+    this.updateSelection()
   }
 
-  private animateHero(config: Omit<Phaser.Types.Tweens.TweenBuilderConfig, 'targets'>) {
-    const hero = this.hero
-    this.heroLocked = true
-    void this.gate.hold(this.tween({ ...config, targets: hero.body }).then(() => {
-      if (hero !== this.hero) return // rebuilt meanwhile (portal)
-      this.heroLocked = false
-      this.sync()
+  /** Runs a blocking hero tween; the hero keeps its tweened position until it settles. */
+  private animateHero(config: Parameters<Fx3D['tween']>[1]) {
+    const hero = this.entities.hero
+    this.entities.heroLocked = true
+    void this.gate.hold(this.fx.tween(hero.body, config).then(() => {
+      if (hero !== this.entities.hero) return // rebuilt meanwhile (portal)
+      this.entities.heroLocked = false
+      this.refresh()
     }))
   }
 
-  /** World3D tints only multiply, so a hit is a red blink rather than the 2D view's white fill. */
-  private flash(body: Billboard): Promise<void> {
-    body.setTint(0xff3030)
-    return new Promise((done) => this.time.delayedCall(100, () => { if (body.world) body.setTint(0xffffff); done() }))
+  private onBumped(dir: Dir) {
+    const { body } = this.entities.hero
+    const d = DELTA[dir]
+    this.animateHero({ x: body.x + d.x * BUMP, z: body.z + d.z * BUMP, duration: BUMP_MS / 2, yoyo: true, ease: 'Sine.easeOut' })
   }
 
-  private die(id: string) {
-    const v = this.actors.get(id)
-    const kind = v?.monster?.kind
-    if (v && kind) {
-      this.actors.delete(id)
-      v.level?.destroy()
-      const death = `monsters/${monsters[kind].image}_death`
-      if (this.anims.exists(death)) v.body.play(death)
-      const fade = { a: 1 }
-      v.body.setTransparent()
-      void this.tween({ targets: fade, a: 0, delay: 500, duration: 300, onUpdate: () => { if (v.body.world) v.body.setAlpha(fade.a) } })
-        .then(() => { if (v.body.world) this.drop(v) })
+  private onDungeonEntered() {
+    const release = this.gate.acquire()
+    this.rebuild()
+    const cam = this.cameras.main
+    cam.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, release)
+    cam.fadeIn(DUNGEON_FADE_MS)
+  }
+
+  private onDamageDealt(e: Ev<'damageDealt'>) {
+    const view = this.entities.monster(e.monsterId)
+    if (view) {
+      void this.gate.hold(this.fx.flash(view))
+      this.fx.floatText(view, damageText(e.amount, e.critical), COLORS.damage, e.critical)
     }
-    this.sync()
+    if (e.critical) void critShake(this)
   }
 
-  private floatText(at: Billboard, text: string, color: string, big = false) {
-    const px = computeZoom(this.scale.width)
-    const p = this.toScreen(at.x, STRETCH, at.z)
-    const t = this.add.text(p.x, p.y, text, { fontFamily: PIXEL_FONT, fontSize: `${(big ? 14 : 10) * px}px`, color, stroke: '#000000', strokeThickness: 2 * px })
-      .setOrigin(0.5, 1).setDepth(3)
-    void this.tween({ targets: t, y: p.y - 12 * px, alpha: 0, duration: 600, ease: 'Quad.easeOut' }).then(() => t.destroy())
+  private onPlayerDamaged(amount: number) {
+    void this.fx.flash(this.entities.hero)
+    this.fx.floatText(this.entities.hero, damageText(amount, false), COLORS.damage)
   }
 
-  private makeSharedTextures() {
-    if (this.textures.exists('spike:blob')) return
-    const blob = this.textures.createCanvas('spike:blob', 16, 16)!
-    blob.getContext().fillStyle = 'rgba(0,0,0,0.45)'
-    blob.getContext().arc(8, 8, 8, 0, Math.PI * 2)
-    blob.getContext().fill()
-    blob.refresh()
-    const select = this.textures.createCanvas('spike:select', TILE, TILE)!
-    select.getContext().strokeStyle = '#ffffff'
-    select.getContext().strokeRect(0.5, 0.5, TILE - 1, TILE - 1)
-    select.refresh()
+  private onMonsterDied(id: string) {
+    const view = this.entities.detachMonster(id)
+    if (view) void this.fx.death(view, monsters[view.monster!.kind].image)
+    this.refresh()
+  }
+
+  private onItemDropped(e: Ev<'itemDropped'>) {
+    this.refresh()
+    const view = this.entities.item(e.pos, e.itemId)
+    if (view) void this.fx.pop(view)
+  }
+
+  private updateSelection() {
+    const s = this.controller.getState()
+    const sel = s.selection
+    const pos = !sel ? null
+      : sel.kind === 'monster' ? s.dungeon.monsters.find((m) => m.id === sel.id && m.alive)?.pos ?? null
+      : s.dungeon.npcs.find((n) => n.id === sel.id)?.pos ?? null
+    this.fx.select(pos, sel?.kind === 'npc' ? COLORS.selectNpc : COLORS.selectMonster)
   }
 }

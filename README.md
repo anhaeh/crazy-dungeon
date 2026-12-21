@@ -34,6 +34,8 @@ Sprite sheets: Phaser cannot play GIFs, so the animated GIFs under `public/asset
 npm run assets     # node tools/gif-to-sheet.mjs
 ```
 
+The dungeon is drawn in 3D with Phaser's `World3D`. Without WebGL, or with `?2d` in the URL, the original 2D view is used.
+
 In dev builds `window.__debug` exposes `kill()`, `goto(n)`, `win()` and `state()` for manual testing; it is stripped from production builds.
 
 ## Architecture
@@ -44,7 +46,8 @@ src/core     pure TypeScript rules: state, seeded RNG, dungeon generation, comba
 src/bridge   event bus, input queue (max 1 pending action while animating) and the
              controller that runs actions against the state and emits the events.
 src/game     Phaser scenes that only render the state and animate the events
-             (move tweens, damage numbers, death animations, fog).
+             (move tweens, damage numbers, death animations, fog). 3D view in render3d/,
+             2D fallback in render/.
 src/ui       DOM/CSS overlay: HUD, D-pad, skills bar, toasts, bottom-sheet panels
              (bag, stats, map, merchant, NPC dialogs, save) and screens.
 src/data     game data JSON (heroes, items, monsters, NPCs, skills, terrains).
