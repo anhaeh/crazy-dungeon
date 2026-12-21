@@ -5,6 +5,7 @@ import type { Action, Controller } from '../../src/bridge/controller'
 import type { GameState } from '../../src/core/types'
 import { mountDpad } from '../../src/ui/dpad'
 import { mountHud } from '../../src/ui/hud'
+import { mountRotateNotice } from '../../src/ui/rotate-notice'
 import { bindKeyboard } from '../../src/ui/keyboard'
 import { mountSkillsBar } from '../../src/ui/skills-bar'
 import { mountTargetCard } from '../../src/ui/target-card'
@@ -15,13 +16,19 @@ function fakeCtrl(s: GameState): Controller & { dispatched: Action[] } {
   return { dispatched, dispatch: (a) => { dispatched.push(a) }, setAnimating: () => {}, getState: () => s }
 }
 const down = (el: Element) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }))
-const key = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code, cancelable: true }))
+const key = (code: string) => {
+  const e = new KeyboardEvent('keydown', { code, cancelable: true })
+  window.dispatchEvent(e)
+  return e
+}
+/** happy-dom answers `(pointer: coarse)` from navigator.maxTouchPoints. */
+const touch = (coarse: boolean) => Object.defineProperty(navigator, 'maxTouchPoints', { value: coarse ? 5 : 0, configurable: true })
 
 type HappyWindow = { happyDOM: { setViewport(v: { width: number; height: number }): void } }
 const viewport = (width: number, height: number) => (window as unknown as HappyWindow).happyDOM.setViewport({ width, height })
 
 let root: HTMLElement
-beforeEach(() => { viewport(390, 844); root = document.createElement('div'); document.body.append(root) })
+beforeEach(() => { viewport(390, 844); touch(true); root = document.createElement('div'); document.body.append(root) })
 afterEach(() => { root.remove(); delete document.body.dataset.panel })
 
 describe('bindKeyboard', () => {
@@ -43,8 +50,9 @@ describe('bindKeyboard', () => {
     const ctrl = fakeCtrl(setup())
     const unbind = bindKeyboard(ctrl)
     document.body.dataset.panel = 'open'
-    key('KeyW')
+    const e = key('KeyW')
     expect(ctrl.dispatched).toEqual([])
+    expect(e.defaultPrevented).toBe(false) // the open panel keeps its keys
     unbind()
   })
 
@@ -57,6 +65,30 @@ describe('bindKeyboard', () => {
     key('KeyW')
     expect(ctrl.dispatched).toEqual([{ kind: 'move', dir: 'up' }])
     unbind()
+  })
+
+  it('keeps working in a landscape window with a fine pointer (desktop)', () => {
+    const ctrl = fakeCtrl(setup())
+    const unbind = bindKeyboard(ctrl)
+    touch(false)
+    viewport(1440, 800)
+    key('KeyW')
+    expect(ctrl.dispatched).toEqual([{ kind: 'move', dir: 'up' }])
+    unbind()
+  })
+})
+
+describe('mountRotateNotice', () => {
+  it('is shown only in landscape on a touch device', () => {
+    const el = mountRotateNotice(root)
+    expect(el.hidden).toBe(true)
+    viewport(844, 390)
+    expect(el.hidden).toBe(false)
+    viewport(390, 844)
+    expect(el.hidden).toBe(true)
+    touch(false)
+    viewport(1440, 800)
+    expect(el.hidden).toBe(true)
   })
 })
 
@@ -109,8 +141,10 @@ describe('mountSkillsBar', () => {
     expect(slots[2].children).toHaveLength(0) // empty slot
     down(slots[1]); down(slots[2]); down(slots[0])
     expect(ctrl.dispatched).toEqual([{ kind: 'skill', id: 'fury_attack' }])
+    const icon = slots[0].querySelector('img')
     s.player.skills[0].charges = 0
     bus.emit({ type: 'stateChanged' })
+    expect(slots[0].querySelector('img')).toBe(icon) // updated in place
     expect(slots[0].querySelector('.skill-slot__charges')!.textContent).toBe('0/3')
     expect(slots[0].classList.contains('is-disabled')).toBe(true)
   })

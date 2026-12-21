@@ -23,9 +23,8 @@ export function bindKeyboard(ctrl: Controller): () => void {
   const onKey = (e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const a = actionFor(e.code, ctrl)
-    if (!a) return
+    if (!a || inputBlocked()) return // an open panel keeps its keys
     e.preventDefault()
-    if (inputBlocked()) return
     ctrl.dispatch(a)
   }
   window.addEventListener('keydown', onKey)

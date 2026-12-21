@@ -16,8 +16,13 @@ export function h(tag: string, attrs: Record<string, AttrValue> = {}, ...childre
   return el
 }
 
-/** Landscape phone: the rotate notice is up and every input is ignored. */
-export const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 899px)'
+/**
+ * Landscape on a touch device: the rotate notice is up and every input is
+ * ignored. Single source of truth: the notice is toggled from this query in
+ * JS (rotate-notice.ts), not by a CSS media query. `pointer: coarse` keeps
+ * landscape laptop windows playable with the keyboard.
+ */
+export const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 899px) and (pointer: coarse)'
 
 /** True while a panel is open (Task 13 sets body[data-panel=open]) or the device is in landscape. */
 export function inputBlocked(): boolean {
