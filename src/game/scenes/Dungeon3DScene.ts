@@ -6,16 +6,16 @@ import * as Phaser from 'phaser'
 import type { Bus } from '../../bridge/bus'
 import type { Controller } from '../../bridge/controller'
 import { monsterMaxHealth } from '../../core/rules/combat'
-import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
-import type { Dir, MonsterState, Pos, Theme, Tile } from '../../core/types'
-import { monsters, terrains } from '../../data'
+import type { Dir, MonsterState, Pos, Theme } from '../../core/types'
+import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
 import { COLORS, critShake, damageText, levelUpFlash, MOVE_MS } from '../render/fx'
 import { isFogged } from '../render/map-layer'
-import { cameraOffset, FOV, STRETCH, WALL_H } from '../render3d/geometry'
+import { cameraOffset, FOV, STRETCH } from '../render3d/geometry'
+import { MapLayer3D } from '../render3d/map-layer-3d'
 import { computeZoom, TILE } from '../zoom'
-import { itemKey, PIXEL_FONT, PORTAL_KEY, terrainKey } from './BootScene'
+import { itemKey, PIXEL_FONT } from './BootScene'
 import type { DungeonSceneData } from './DungeonScene'
 
 type Mesh = Phaser.GameObjects.Mesh3D
@@ -27,12 +27,6 @@ const QUERY = new URLSearchParams(location.search)
 const SHOW_FPS = QUERY.has('fps')
 const SHADOW_SIZE = Number(QUERY.get('shadow') ?? 1024)
 const RES = Phaser.Math.Clamp(Number(QUERY.get('res')) || 1, 0.25, 1)
-/** In the wall art, rows from here down are the south face; the rows just above are the roof's lip. */
-const FACE_ROW = 12
-const LIP = 4
-const WALL_SUFFIXES = ['', '_e', '_es', '_esw', '_ew', '_n', '_ne', '_nes', '_nesw', '_new', '_ns', '_nsw', '_nw', '_s', '_sw', '_w']
-const FLOORS = ['base', 'base_a', 'base_b']
-const CELL = TILE + 2 // atlas cells keep a 1 px gutter
 const THEME_LIGHT: Record<Theme, number> = { cave: 0xffc890, crypt: 0xb8c8ff, plateau: 0xfff0c8, inferno: 0xff9060 }
 const DELTA: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
 
@@ -46,8 +40,7 @@ export class Dungeon3DScene extends Phaser.Scene {
   private heroLocked = false
   private selection!: Mesh
   private bars!: Phaser.GameObjects.Graphics
-  private cells = new Map<string, Mesh>()
-  private hints = new Map<string, Mesh>()
+  private map!: MapLayer3D
   private actors = new Map<string, View>() // monsters and NPCs, by id
   private items = new Map<string, View>()
 
@@ -62,8 +55,8 @@ export class Dungeon3DScene extends Phaser.Scene {
     this.world.setBackgroundColor(0x050507).setAmbientColor(0x8a8a98)
       .setDirectionalLight(0.5, -1, -0.45, 0xffffff, 0.45)
     if (SHADOW_SIZE > 0) this.world.setShadows(24, SHADOW_SIZE, 0.6)
-    this.world.camera.setPerspective(FOV, 1, 120)
     this.torch = this.world.addLight(0, 1.2, 0, 5.5, 0xffffff, 0.7)
+    this.map = new MapLayer3D(this, this.world)
     this.bars = this.add.graphics().setDepth(1)
     this.rebuild()
     if (SHOW_FPS) this.showFps()
@@ -108,10 +101,13 @@ export class Dungeon3DScene extends Phaser.Scene {
   }
 
   /** Runs after the tweens of the frame: camera, torch, shadows and 2D labels follow what moved. */
-  update() {
+  update(time: number) {
+    this.map.update(time)
     const { x, z } = this.hero.body
     const cam = this.world.camera
     const off = cameraOffset(this.world.width, this.world.height)
+    const dist = Math.hypot(off.y, off.z)
+    cam.setPerspective(FOV, dist * 0.3, dist * 2) // tight range: the floor layers are only 0.01 apart
     cam.setPosition(x, 0.3 + off.y, z + off.z)
     cam.lookAt(x, 0.3, z)
     cam.update() // labels below project through this frame's matrix
@@ -161,26 +157,16 @@ export class Dungeon3DScene extends Phaser.Scene {
     this.tweens.killAll()
     for (const v of this.actors.values()) v.level?.destroy()
     this.world.removeAll()
-    for (const m of [this.cells, this.hints, this.actors, this.items]) m.clear()
+    for (const m of [this.actors, this.items]) m.clear()
     this.heroLocked = false
 
     const s = this.controller.getState()
     const d = s.dungeon
-    const atlas = this.themeAtlas(d.theme)
     this.torch.color = THEME_LIGHT[d.theme]
-    d.tiles.forEach((row, r) => row.forEach((tile, c) => {
-      const pos = { r, c }
-      this.cells.set(key(pos), this.buildCell(atlas, pos, tile, d.wallSprites[key(pos)]?.imageWall ?? ''))
-    }))
+    this.map.build(d)
     this.selection = this.world.addPlane(0, 0.03, 0, 1, 1, 'spike:select').setLighting(false).setTransparent()
     this.hero = this.addView(`heroes/${s.player.classId}`, s.player.pos)
     this.sync()
-  }
-
-  private buildCell(atlas: string, { r, c }: Pos, tile: Tile, suffix: string): Mesh {
-    if (tile === 'P') return this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
-    if (terrains[tile].available) return this.world.addPlane(c, 0, r, 1, 1, atlas, terrains[tile].image)
-    return this.world.addBox(c, WALL_H / 2, r, 1, WALL_H, 1, atlas, [`top${suffix}`, 'top', 'face'])
   }
 
   private addView(texture: string, { r, c }: Pos, animated = true): View {
@@ -203,14 +189,7 @@ export class Dungeon3DScene extends Phaser.Scene {
     const s = this.controller.getState()
     const d = s.dungeon
     const visible = (p: Pos) => !isFogged(s, p)
-    for (const [k, mesh] of this.cells) {
-      const [r, c] = k.split('_').map(Number)
-      mesh.setVisible(visible({ r, c }))
-      const letter = passiveHint(s, { r, c })
-      const old = this.hints.get(k)
-      if (letter && !old) this.hints.set(k, this.world.addPlane(c, WALL_H + 0.02, r, 0.8, 0.8, this.letterTexture(letter)).setLighting(false).setTransparent())
-      else if (!letter && old) { this.world.remove(old); this.hints.delete(k) }
-    }
+    this.map.updateFog(s)
     if (!this.heroLocked) this.place(this.hero, s.player.pos, true)
 
     const seen = new Set<string>()
@@ -298,38 +277,6 @@ export class Dungeon3DScene extends Phaser.Scene {
     void this.tween({ targets: t, y: p.y - 12 * px, alpha: 0, duration: 600, ease: 'Quad.easeOut' }).then(() => t.destroy())
   }
 
-  /** One texture per theme (so walls and floors batch): floors, wall roofs and the shared wall face. */
-  private themeAtlas(theme: Theme): string {
-    const name = `spike:${theme}`
-    if (this.textures.exists(name)) return name
-    const names = [...FLOORS, 'face', ...WALL_SUFFIXES.map((x) => `top${x}`)]
-    const tex = this.textures.createCanvas(name, CELL * names.length, CELL)!
-    const ctx = tex.getContext()
-    ctx.imageSmoothingEnabled = false
-    const src = (image: string) => this.textures.get(terrainKey(theme, image)).getSourceImage() as HTMLImageElement
-    names.forEach((n, i) => {
-      const x = i * CELL + 1
-      if (n === 'face') ctx.drawImage(src('solid_s'), 0, FACE_ROW, TILE, TILE - FACE_ROW, x, 1, TILE, TILE - FACE_ROW)
-      else if (!n.startsWith('top')) ctx.drawImage(src(n), x, 1, TILE, TILE)
-      else {
-        const suffix = n.slice(3)
-        const roof = suffix.replace('s', '')
-        ctx.drawImage(src(`solid${roof === '_' ? '' : roof}`), x, 1, TILE, TILE)
-        // The drawn roof ends at FACE_ROW; move its lip to the real edge of the 3D roof.
-        if (suffix.includes('s')) ctx.drawImage(src(`solid${suffix}`), 0, FACE_ROW - LIP, TILE, LIP, x, 1 + TILE - LIP, TILE, LIP)
-      }
-      const h = n === 'face' ? TILE - FACE_ROW : TILE
-      // Repeat the edge pixels into the gutter, or thin dark seams show between tiles.
-      ctx.drawImage(tex.canvas, x, 1, TILE, 1, x, 0, TILE, 1)
-      ctx.drawImage(tex.canvas, x, h, TILE, 1, x, h + 1, TILE, 1)
-      ctx.drawImage(tex.canvas, x, 0, 1, CELL, x - 1, 0, 1, CELL)
-      ctx.drawImage(tex.canvas, x + TILE - 1, 0, 1, CELL, x + TILE, 0, 1, CELL)
-      tex.add(n, 0, x, 1, TILE, h)
-    })
-    tex.refresh()
-    return name
-  }
-
   private makeSharedTextures() {
     if (this.textures.exists('spike:blob')) return
     const blob = this.textures.createCanvas('spike:blob', 16, 16)!
@@ -341,19 +288,5 @@ export class Dungeon3DScene extends Phaser.Scene {
     select.getContext().strokeStyle = '#ffffff'
     select.getContext().strokeRect(0.5, 0.5, TILE - 1, TILE - 1)
     select.refresh()
-  }
-
-  private letterTexture(letter: string): string {
-    const name = `spike:hint:${letter}`
-    if (this.textures.exists(name)) return name
-    const tex = this.textures.createCanvas(name, 32, 32)!
-    const ctx = tex.getContext()
-    ctx.font = `26px ${PIXEL_FONT}`
-    ctx.fillStyle = '#bfa561'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(letter, 16, 16)
-    tex.refresh()
-    return name
   }
 }
