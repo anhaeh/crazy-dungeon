@@ -2,7 +2,7 @@ import * as Phaser from 'phaser'
 import type { Dir, Pos } from '../../core/types'
 import { PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { DEPTH } from './map-layer'
+import { DEPTH } from './relief'
 
 /** Hero step between two tiles; the spec caps it at 200 ms. */
 export const MOVE_MS = 150

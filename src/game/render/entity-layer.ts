@@ -5,7 +5,7 @@ import type { GameState, MonsterState, Pos } from '../../core/types'
 import { monsters } from '../../data'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { DEPTH, isFogged } from './map-layer'
+import { DEPTH, isFogged, rowDepth } from './relief'
 
 const LEVEL_COLOR = '#bfa561'
 const LEVEL_BG = '#000000eb'
@@ -15,8 +15,10 @@ const HP_BG = 0x000000
 
 /** Bottom-centre of a cell: sprites stand on the floor of their tile. */
 export const foot = (p: Pos) => ({ x: p.c * TILE + TILE / 2, y: (p.r + 1) * TILE })
-/** Later rows draw over earlier ones so tall sprites overlap correctly. */
-const depthFor = (p: Pos) => DEPTH.entity + p.r / 1000
+const depthFor = (p: Pos) => rowDepth(p.r)
+
+/** Soft oval that grounds a character; centred just above its feet. */
+const SHADOW = { w: 14, h: 5, lift: 1.5, alpha: 0.4 } as const
 
 /** Sprites up to a tile keep their native size; larger ones shrink to fit the tile, like the old `object-fit: contain`. */
 function fitToTile<T extends Phaser.GameObjects.Sprite | Phaser.GameObjects.Image>(o: T): T {
@@ -30,15 +32,28 @@ export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phase
 /** One sprite per hero, monster, NPC and floor item, kept in sync with the state. */
 export class EntityLayer {
   hero!: Phaser.GameObjects.Sprite
+  private heroShadow?: Phaser.GameObjects.Ellipse
   /** While true (hero tween running) `sync` leaves the hero's position to the tween. */
   heroLocked = false
   private monsters = new Map<string, MonsterView>()
-  private npcs = new Map<string, Phaser.GameObjects.Sprite>()
+  private npcs = new Map<string, { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse }>()
   private items = new Map<string, Phaser.GameObjects.Image>() // `${cellKey}:${itemId}`
   /** Dead monsters still playing their death animation; no longer synced with the state. */
   private dying = new Set<Phaser.GameObjects.Container>()
 
-  constructor(private scene: Phaser.Scene) {}
+  constructor(private scene: Phaser.Scene) {
+    // After tweens have run, so the shadow never lags behind a walking hero.
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.moveHeroShadow, this)
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.moveHeroShadow, this))
+  }
+
+  private moveHeroShadow(): void {
+    if (this.hero) this.heroShadow?.setPosition(this.hero.x, this.hero.y - SHADOW.lift)
+  }
+
+  private shadow(x: number, footY: number): Phaser.GameObjects.Ellipse {
+    return this.scene.add.ellipse(x, footY - SHADOW.lift, SHADOW.w, SHADOW.h, 0x000000, SHADOW.alpha).setDepth(DEPTH.shadow)
+  }
 
   /** Discards all entity objects and recreates them for the current dungeon. */
   build(s: GameState): void {
@@ -47,6 +62,7 @@ export class EntityLayer {
     const heroKey = `heroes/${s.player.classId}`
     this.hero = fitToTile(this.scene.add.sprite(0, 0, heroKey).setOrigin(0.5, 1))
     this.hero.play(heroKey)
+    this.heroShadow = this.shadow(0, 0)
     this.sync(s)
   }
 
@@ -71,17 +87,20 @@ export class EntityLayer {
     const seenNpcs = new Set<string>()
     for (const n of d.npcs) {
       seenNpcs.add(n.id)
-      let sprite = this.npcs.get(n.id)
-      if (!sprite) {
-        const k = `npcs/${n.type}`
-        sprite = fitToTile(this.scene.add.sprite(0, 0, k).setOrigin(0.5, 1))
-        sprite.play(k)
-        this.npcs.set(n.id, sprite)
-      }
       const f = foot(n.pos)
-      sprite.setPosition(f.x, f.y).setDepth(depthFor(n.pos)).setVisible(!isFogged(s, n.pos))
+      let view = this.npcs.get(n.id)
+      if (!view) {
+        const k = `npcs/${n.type}`
+        const sprite = fitToTile(this.scene.add.sprite(0, 0, k).setOrigin(0.5, 1))
+        sprite.play(k)
+        view = { sprite, shadow: this.shadow(f.x, f.y) }
+        this.npcs.set(n.id, view)
+      }
+      const visible = !isFogged(s, n.pos)
+      view.sprite.setPosition(f.x, f.y).setDepth(depthFor(n.pos)).setVisible(visible)
+      view.shadow.setVisible(visible)
     }
-    this.prune(this.npcs, seenNpcs, (sp) => sp.destroy())
+    this.prune(this.npcs, seenNpcs, (v) => { v.sprite.destroy(); v.shadow.destroy() })
 
     const seenItems = new Set<string>()
     for (const [cell, itemId] of Object.entries(d.items)) {
@@ -109,7 +128,7 @@ export class EntityLayer {
     const level = this.scene.add
       .text(-2, 0, String(m.level), { fontFamily: PIXEL_FONT, fontSize: '8px', color: LEVEL_COLOR, backgroundColor: LEVEL_BG, padding: { x: 1, y: 0 } })
       .setOrigin(0)
-    const root = this.scene.add.container(0, 0, [sprite, hpBg, hpFill, level])
+    const root = this.scene.add.container(0, 0, [this.shadow(TILE / 2, TILE), sprite, hpBg, hpFill, level])
     return { root, sprite, hpFill, hpBg }
   }
 
@@ -145,8 +164,9 @@ export class EntityLayer {
 
   private clear(): void {
     this.hero?.destroy()
+    this.heroShadow?.destroy()
     for (const v of this.monsters.values()) v.root.destroy()
-    for (const sp of this.npcs.values()) sp.destroy()
+    for (const v of this.npcs.values()) { v.sprite.destroy(); v.shadow.destroy() }
     for (const i of this.items.values()) i.destroy()
     for (const root of [...this.dying]) { this.scene.tweens.killTweensOf(root); root.destroy() }
     this.monsters.clear(); this.npcs.clear(); this.items.clear()

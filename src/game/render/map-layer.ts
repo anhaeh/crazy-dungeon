@@ -5,6 +5,7 @@ import type { Dungeon, GameState, Pos, Tile } from '../../core/types'
 import { terrains } from '../../data'
 import { PIXEL_FONT, PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
+import { coveringWalls, DEPTH, floorShadows, isFogged, shadowVisible, WALL_H, wallDepth, wallPieces } from './relief'
 
 /** Fogged cells (beyond the map edge) drawn around the map so the view never shows black. */
 const FOG_PAD = 40
@@ -12,18 +13,18 @@ const FOG_KEY = 'terrains/Fog'
 const FOG_TINT = 0x808080 // multiply → 50% brightness
 const HINT_COLOR = '#bfa561'
 
-export const DEPTH = { fog: 0, map: 1, hint: 2, entity: 10 } as const
+const CAP_ALPHA = 0.45 // wall strip in front of something
+const SHADOW_ALPHA = 0.35
+const SHADOW_NORTH = 4
+const SHADOW_WEST = 3
 
-/** True when the cell is outside the map or still covered by fog. */
-export function isFogged(s: GameState, p: Pos): boolean {
-  const row = s.dungeon.tiles[p.r]
-  if (!row || row[p.c] === undefined) return true
-  return s.fogEnabled && !s.discovered.has(key(p))
-}
+interface FloorShadow { rect: Phaser.GameObjects.Rectangle; floor: Pos; wall: Pos }
 
-/** Floor, walls, wall decorations and portal, plus the animated fog and passive hint letters. */
+/** Floor with contact shadows, raised walls, wall decorations and portal, plus the animated fog and passive hint letters. */
 export class MapLayer {
   private cells = new Map<string, Phaser.GameObjects.Image[]>()
+  private shadows: FloorShadow[] = []
+  private caps = new Map<string, Phaser.GameObjects.Image>() // wall cell key -> strip over the cell to the north
   private hints = new Map<string, Phaser.GameObjects.Text>() // cell key -> letter
   private fog?: Phaser.GameObjects.TileSprite
 
@@ -43,11 +44,14 @@ export class MapLayer {
   }
 
   updateFog(s: GameState): void {
-    for (const [k, imgs] of this.cells) {
+    const covering = coveringWalls(s)
+    for (const [k, cap] of this.caps) cap.setAlpha(covering.has(k) ? CAP_ALPHA : 1)
+    for (const [k, objs] of this.cells) {
       const [r, c] = k.split('_').map(Number)
       const visible = !isFogged(s, { r, c })
-      for (const img of imgs) img.setVisible(visible)
+      for (const o of objs) o.setVisible(visible)
     }
+    for (const { rect, floor, wall } of this.shadows) rect.setVisible(shadowVisible(s, floor, wall))
     const wanted = new Map<string, string>()
     s.dungeon.tiles.forEach((row, r) => row.forEach((_t, c) => {
       const letter = passiveHint(s, { r, c })
@@ -66,33 +70,54 @@ export class MapLayer {
   }
 
   private buildCell(d: Dungeon, r: number, c: number, tile: Tile): Phaser.GameObjects.Image[] {
+    if (tile === 1) return this.buildWall(d, r, c)
     const x = c * TILE
     const y = r * TILE
-    const theme = d.theme
-    const img = (k: string) => this.scene.add.image(x, y, k).setOrigin(0).setDepth(DEPTH.map)
-    // Main cell image fills the tile (some sources aren't 20×20, e.g. cave/base_b is 16×16, Portal is 24×24).
-    if (tile === 'P') return [img(PORTAL_KEY).setDisplaySize(TILE, TILE)]
+    // The image fills the tile (some sources aren't 20×20, e.g. Portal is 24×24).
+    const texture = tile === 'P' ? PORTAL_KEY : terrainKey(d.theme, terrains[tile].image)
+    const shade = (wall: Pos, w: number, h: number, dy = 0) => this.shadows.push({
+      rect: this.scene.add.rectangle(x, y + dy, w, h, 0x000000, SHADOW_ALPHA).setOrigin(0).setDepth(DEPTH.shadow),
+      floor: { r, c }, wall,
+    })
+    const { north, west } = floorShadows(d.tiles, { r, c })
+    if (north) shade({ r: r - 1, c }, TILE, SHADOW_NORTH)
+    if (west) shade({ r, c: c - 1 }, SHADOW_WEST, north ? TILE - SHADOW_NORTH : TILE, north ? SHADOW_NORTH : 0)
+    return [this.scene.add.image(x, y, texture).setOrigin(0).setDisplaySize(TILE, TILE).setDepth(DEPTH.map)]
+  }
+
+  private buildWall(d: Dungeon, r: number, c: number): Phaser.GameObjects.Image[] {
+    const x = c * TILE
+    const y = r * TILE
     const ws = d.wallSprites[key({ r, c })]
-    const out = [img(terrainKey(theme, terrains[tile].image + (ws?.imageWall ?? ''))).setDisplaySize(TILE, TILE)]
+    const img = (name: string, dy: number) =>
+      this.scene.add.image(x, y + dy, terrainKey(d.theme, name)).setOrigin(0).setDepth(wallDepth(r))
+    const suffix = ws?.imageWall ?? ''
+    const out = wallPieces(suffix.includes('s')).map((p) => {
+      const piece = img(terrains[1].image + suffix, p.dy).setCrop(0, p.srcY, TILE, p.srcH)
+      if (p.cap) this.caps.set(key({ r, c }), piece)
+      return piece
+    })
     if (!ws) return out
+    // Decorations sit on the roof, so they rise with it.
+    const deco = (name: string, right: boolean) => {
+      const o = img(name, -WALL_H)
+      if (right) o.setX(x + TILE).setOrigin(1, 0)
+      out.push(o)
+    }
     for (const dir of ['e', 'w'] as const) {
       if (!ws.diagonalClass.includes(dir)) continue
-      const name = ws.diagonalClass.includes('n') ? `n${dir}` : dir
-      const diag = img(terrainKey(theme, `solid_diagonal_${name}`))
-      if (dir === 'e') diag.setPosition(x + TILE, y).setOrigin(1, 0)
-      out.push(diag)
+      deco(`solid_diagonal_${ws.diagonalClass.includes('n') ? `n${dir}` : dir}`, dir === 'e')
     }
-    if (ws.dotClass) {
-      const dot = img(terrainKey(theme, 'solid_dot_n'))
-      if (ws.dotClass.includes('e')) dot.setPosition(x + TILE, y).setOrigin(1, 0)
-      out.push(dot)
-    }
+    if (ws.dotClass) deco('solid_dot_n', ws.dotClass.includes('e'))
     return out
   }
 
   private clear(): void {
-    for (const imgs of this.cells.values()) for (const img of imgs) img.destroy()
+    for (const objs of this.cells.values()) for (const o of objs) o.destroy()
     this.cells.clear()
+    this.caps.clear()
+    for (const { rect } of this.shadows) rect.destroy()
+    this.shadows = []
     for (const t of this.hints.values()) t.destroy()
     this.hints.clear()
     this.fog?.destroy()
