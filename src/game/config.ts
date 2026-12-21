@@ -2,7 +2,7 @@ import * as Phaser from 'phaser'
 import { BootScene } from './scenes/BootScene'
 import { Dungeon3DScene } from './scenes/Dungeon3DScene'
 import { DungeonScene } from './scenes/DungeonScene'
-import { viewMode } from './view-mode'
+import { chosenView, viewMode } from './view-mode'
 
 const isWebGL = (r: Phaser.Game['renderer']) => r instanceof Phaser.Renderer.WebGL.WebGLRenderer
 
@@ -17,7 +17,7 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     callbacks: {
       // Picked once the renderer exists: Phaser can fall back to Canvas even where WebGL is available.
       postBoot: (g) => {
-        g.scene.add('dungeon', viewMode(location.search, isWebGL(g.renderer)) === '3d' ? Dungeon3DScene : DungeonScene)
+        g.scene.add('dungeon', viewMode(chosenView(), isWebGL(g.renderer)) === '3d' ? Dungeon3DScene : DungeonScene)
       },
     },
   })

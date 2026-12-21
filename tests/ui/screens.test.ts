@@ -31,6 +31,17 @@ describe('showMainMenu', () => {
     click(btn('Load'))
     expect(onLoad).toHaveBeenCalledOnce()
   })
+
+  it('switches between the 2D and 3D views, always offering the other one', () => {
+    const onChange = vi.fn()
+    showMainMenu(root, { onNew: () => {}, view: { current: '3d', onChange } })
+    click(btn('Switch to 2D'))
+    expect(onChange).toHaveBeenLastCalledWith('2d')
+    expect(btn('Switch to 2D')).toBeUndefined()
+    click(btn('Switch to 3D'))
+    expect(onChange).toHaveBeenLastCalledWith('3d')
+    expect(btn('Switch to 2D')).toBeDefined()
+  })
 })
 
 describe('showClassSelect', () => {

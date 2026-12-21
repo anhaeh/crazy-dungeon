@@ -7,6 +7,7 @@ import { enterDungeon, loadGame, newGame } from './core/state'
 import { stats } from './core/stats'
 import type { GameEvent, GameState } from './core/types'
 import { createGame } from './game/config'
+import { chooseView, chosenView, hasWebGL } from './game/view-mode'
 import { ASSETS_READY } from './game/scenes/BootScene'
 import { mountDpad } from './ui/dpad'
 import { mountHud } from './ui/hud'
@@ -41,13 +42,16 @@ const confirmLeave = (e: BeforeUnloadEvent) => {
   e.returnValue = '' // older Chrome/Safari need it set to show the prompt
 }
 
+const canSwitchView = hasWebGL()
+
 interface Run { state: GameState; bus: Bus; stop(): void }
 let run: Run | null = null
 
 // Router: menu → classSelect | load → game → end → menu.
 function showMenu(error?: string): void {
   stopRun()
-  showMainMenu(ui, { onNew: showClasses, onLoad: showLoad, error })
+  const view = canSwitchView ? { current: chosenView(), onChange: chooseView } : undefined
+  showMainMenu(ui, { onNew: showClasses, onLoad: showLoad, view, error })
 }
 
 function showLoad(): void {
