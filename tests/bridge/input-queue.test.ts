@@ -33,3 +33,16 @@ describe('InputQueue', () => {
     expect(ran).toEqual([1, 2])
   })
 })
+
+describe('InputQueue re-entrancy', () => {
+  it('push and setBusy(false) during run are deferred until run finishes', () => {
+    const log: string[] = []
+    const q: InputQueue<number> = new InputQueue<number>((a) => {
+      log.push(`start${a}`)
+      if (a === 1) { q.push(2); q.setBusy(false) }
+      log.push(`end${a}`)
+    })
+    q.push(1)
+    expect(log).toEqual(['start1', 'end1', 'start2', 'end2'])
+  })
+})

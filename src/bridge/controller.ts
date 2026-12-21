@@ -36,8 +36,8 @@ export function createController(state: GameState, bus: Bus, rng: Rng): Controll
 
   const run = (a: Action): void => {
     const events = execute(a)
-    for (const e of events) bus.emit(e)
     if (events.some((e) => e.type === 'gameOver' || e.type === 'victory')) queue.clear()
+    for (const e of events) bus.emit(e)
     bus.emit({ type: 'stateChanged' })
   }
 
@@ -45,7 +45,9 @@ export function createController(state: GameState, bus: Bus, rng: Rng): Controll
 
   return {
     dispatch(a) {
-      if (a.kind === 'move' || a.kind === 'confirm') queue.push(a)
+      if (a.kind === 'move' || a.kind === 'confirm') {
+        if (state.phase === 'playing') queue.push(a)
+      }
       else run(a)
     },
     setAnimating: (b) => queue.setBusy(b),
