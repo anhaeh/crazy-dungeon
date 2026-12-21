@@ -1,0 +1,87 @@
+import { heroes, monsters, skills } from '../../data'
+import { stats } from '../stats'
+import { key } from '../types'
+import type { GameEvent, GameState, MonsterState, PlayerState, Rng } from '../types'
+
+export function monsterMaxHealth(m: MonsterState): number {
+  return monsters[m.kind].health + 10 * m.level
+}
+
+export function levelUp(p: PlayerState): GameEvent[] {
+  const inc = heroes[p.classId].incrementalStats
+  p.baseAttack += inc.attack
+  p.baseHealth += inc.health
+  p.baseCritical += inc.critical
+  p.level += 1
+  p.exp = 0
+  p.damage = 0
+  p.nextLevelExp = 5 * p.level
+  for (const slot of p.skills) slot.charges = skills[slot.id].points
+  return [
+    { type: 'levelUp', level: p.level },
+    { type: 'toast', text: `Player level up. +${inc.attack} ATK/+${inc.health} HP/+${inc.critical * 100}% critical` },
+  ]
+}
+
+/** Restores up to `n` HP. Emits `healed` with the amount actually restored. */
+export function restoreLife(p: PlayerState, n: number): GameEvent[] {
+  if (p.damage <= 0) return [{ type: 'toast', text: 'Player has full health' }]
+  const amount = Math.min(n, p.damage)
+  p.damage -= amount
+  return [
+    { type: 'healed', amount },
+    { type: 'toast', text: `Player restored ${amount} HP` },
+  ]
+}
+
+export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: boolean }): GameEvent[] {
+  if (s.phase !== 'playing' || s.selection?.kind !== 'monster') return []
+  const id = s.selection.id
+  const monster = s.dungeon.monsters.find((m) => m.id === id)
+  if (!monster || !monster.alive) return []
+  const def = monsters[monster.kind]
+  const p = s.player
+  const st = stats(p)
+  const events: GameEvent[] = []
+
+  let amount = Math.ceil(st.attack * o.multiplier)
+  const critical = rng.next() <= st.critical
+  if (critical) amount *= 2
+  monster.damage += amount
+  events.push({ type: 'damageDealt', monsterId: monster.id, amount, critical })
+
+  if (monster.damage >= monsterMaxHealth(monster)) {
+    monster.alive = false
+    s.selection = null
+    const gold = Math.ceil(def.gold * st.goldMultiplier)
+    p.gold += gold
+    p.score += def.gold + monster.level * 10
+    events.push(
+      { type: 'monsterDied', monsterId: monster.id },
+      { type: 'toast', text: `Monster drop ${gold} gold` },
+      { type: 'toast', text: `${def.name} destroyed` },
+    )
+    p.exp += 1
+    if (p.exp >= p.nextLevelExp) events.push(...levelUp(p))
+    const dropThreshold = p.level < 5 ? 0.85 : 0.95
+    const k = key(monster.pos)
+    if (rng.next() > dropThreshold && !(k in s.dungeon.items)) {
+      s.dungeon.items[k] = 'potion'
+      events.push({ type: 'itemDropped', itemId: 'potion', pos: { ...monster.pos } })
+    }
+    if (s.dungeon.bossId === 'boss_7') {
+      s.phase = 'won'
+      events.push({ type: 'victory' })
+    }
+  } else if (!o.ranged) {
+    const dmg = def.attack + monster.level
+    p.damage += dmg
+    events.push({ type: 'playerDamaged', amount: dmg })
+    if (p.damage >= st.maxHealth) {
+      s.phase = 'dead'
+      events.push({ type: 'gameOver' })
+    }
+  }
+  return events
+}
+
