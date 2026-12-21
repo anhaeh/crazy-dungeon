@@ -113,4 +113,13 @@ describe('controller', () => {
     c.dispatch({ kind: 'move', dir: 'right' })
     expect(seen).toEqual(['damageDealt', 'stateChanged', 'damageDealt', 'stateChanged'])
   })
+
+  it('clearPending drops the queued move (a panel opened under it)', () => {
+    const { c, log } = build()
+    c.setAnimating(true)
+    c.dispatch({ kind: 'move', dir: 'right' })
+    c.clearPending()
+    c.setAnimating(false)
+    expect(log).toEqual([])
+  })
 })

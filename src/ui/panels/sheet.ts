@@ -14,6 +14,13 @@ export interface SheetOptions {
 export interface Sheet { close(): void; body: HTMLElement }
 
 let current: Sheet | null = null
+const openListeners = new Set<() => void>()
+
+/** Calls `fn` whenever a sheet opens (main.ts drops the queued move). Returns the unsubscribe. */
+export function onSheetOpen(fn: () => void): () => void {
+  openListeners.add(fn)
+  return () => { openListeners.delete(fn) }
+}
 
 /** Closes the open sheet, if any. */
 export function closeSheet(): void {
@@ -30,6 +37,11 @@ export function button(label: string, fn: () => void, cls = 'sheet__btn'): HTMLB
 /**
  * Bottom sheet over a backdrop. Only one is open at a time: opening one closes
  * the previous. While open, `body[data-panel=open]` blocks D-pad, skills and keys.
+ *
+ * Tap-through guard: the D-pad opens sheets on pointerdown, and the browser's
+ * click from that same touch can land on whatever button is now under the
+ * thumb. Pointer clicks inside the sheet are swallowed until a pointerdown has
+ * landed inside it; keyboard-activated clicks (`detail === 0`) always pass.
  */
 export function openSheet(root: HTMLElement, title: string, content: HTMLElement, opts: SheetOptions = {}): Sheet {
   closeSheet()
@@ -55,6 +67,13 @@ export function openSheet(root: HTMLElement, title: string, content: HTMLElement
       opts.onClose?.()
     },
   }
+  let armed = false
+  backdrop.addEventListener('pointerdown', () => { armed = true }, true)
+  backdrop.addEventListener('click', (e) => {
+    if (armed || e.detail === 0) return
+    e.preventDefault()
+    e.stopPropagation()
+  }, true)
   close.addEventListener('click', () => sheet.close())
   backdrop.addEventListener('pointerdown', (e) => {
     if (e.target !== backdrop) return
@@ -65,6 +84,7 @@ export function openSheet(root: HTMLElement, title: string, content: HTMLElement
   current = sheet
   document.body.dataset.panel = 'open'
   root.append(backdrop)
+  for (const fn of openListeners) fn()
   return sheet
 }
 

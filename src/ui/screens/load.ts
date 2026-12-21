@@ -20,8 +20,8 @@ export function showLoadScreen(root: HTMLElement, opts: LoadScreenOptions): HTML
     try {
       data = await decodeSave(code.value)
     } catch (e) {
-      if (!(e instanceof SaveError)) throw e
-      error.textContent = e.message
+      if (!(e instanceof SaveError)) console.error(e) // a bug or a missing browser API, not a bad code
+      error.textContent = e instanceof SaveError ? e.message : 'Could not load this save'
       return
     } finally {
       busy = false

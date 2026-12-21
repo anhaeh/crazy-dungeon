@@ -9,14 +9,14 @@ import { openMenu } from '../../src/ui/panels/menu'
 import { mountMerchant } from '../../src/ui/panels/merchant'
 import { cellColor, minimapCellSize } from '../../src/ui/panels/minimap'
 import { mountNpcDialogs } from '../../src/ui/panels/npc-dialog'
-import { closeSheet, openSheet } from '../../src/ui/panels/sheet'
+import { closeSheet, onSheetOpen, openSheet } from '../../src/ui/panels/sheet'
 import { openStats } from '../../src/ui/panels/stats'
 import { bindKeyboard } from '../../src/ui/keyboard'
 import { setup } from '../core/helpers'
 
 function fakeCtrl(s: GameState): Controller & { dispatched: Action[] } {
   const dispatched: Action[] = []
-  return { dispatched, dispatch: (a) => { dispatched.push(a) }, setAnimating: () => {}, getState: () => s }
+  return { dispatched, dispatch: (a) => { dispatched.push(a) }, setAnimating: () => {}, clearPending: () => {}, getState: () => s }
 }
 const keydown = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code, cancelable: true }))
 const down = (el: Element) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }))
@@ -61,6 +61,39 @@ describe('openSheet', () => {
     down(q('.sheet')!) // backdrop
     expect(q('.sheet')).toBeNull()
     expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('tells onSheetOpen listeners each time a sheet opens, until unsubscribed', () => {
+    const fn = vi.fn()
+    const off = onSheetOpen(fn)
+    openSheet(root, 'A', document.createElement('div'))
+    openSheet(root, 'B', document.createElement('div'))
+    expect(fn).toHaveBeenCalledTimes(2)
+    off()
+    openSheet(root, 'C', document.createElement('div'))
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores a pointer click inside a just-opened sheet until a pointerdown lands inside it (tap-through)', () => {
+    const fn = vi.fn()
+    const b = document.createElement('button')
+    b.addEventListener('click', fn)
+    openSheet(root, 'A', b)
+    // The click synthesized from the tap that opened the sheet (no pointerdown inside it).
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    expect(fn).not.toHaveBeenCalled()
+    down(b)
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets keyboard-activated clicks (detail 0) through straight away', () => {
+    const fn = vi.fn()
+    const b = document.createElement('button')
+    b.addEventListener('click', fn)
+    openSheet(root, 'A', b)
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }))
+    expect(fn).toHaveBeenCalledTimes(1)
   })
 
   it('keeps only one sheet open; opening another closes the previous', () => {
@@ -247,5 +280,18 @@ describe('merchant', () => {
     bus.emit({ type: 'stateChanged' })
     expect(qa('.merchant__row')).toHaveLength(2)
     expect(q('.merchant__gold')!.textContent).toContain('150')
+  })
+
+  it('the tap that opened the shop cannot buy: its click lands before any pointerdown inside', () => {
+    s.player.gold = 450
+    s.dungeon.npcs = [{ id: 'm', pos: { r: 1, c: 1 }, type: 'merchant', items: ['dagger'] }]
+    mountMerchant({ root, ctrl, bus })
+    bus.emit({ type: 'shopOpened', npcId: 'm' })
+    const buy = byText('.merchant__row', 'Dagger')!.querySelector('button')!
+    buy.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    expect(ctrl.dispatched).toEqual([])
+    down(buy)
+    buy.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    expect(ctrl.dispatched).toEqual([{ kind: 'buyItem', npcId: 'm', id: 'dagger' }])
   })
 })

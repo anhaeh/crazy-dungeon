@@ -17,6 +17,8 @@ export type Action =
 export interface Controller {
   dispatch(a: Action): void
   setAnimating(b: boolean): void
+  /** Drops the queued move/confirm, if any (e.g. a panel just opened over the board). */
+  clearPending(): void
   getState(): GameState
 }
 
@@ -51,6 +53,7 @@ export function createController(state: GameState, bus: Bus, rng: Rng): Controll
       else run(a)
     },
     setAnimating: (b) => queue.setBusy(b),
+    clearPending: () => queue.clear(),
     getState: () => state,
   }
 }

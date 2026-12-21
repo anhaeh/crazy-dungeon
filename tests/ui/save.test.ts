@@ -11,7 +11,7 @@ import { showLoadScreen } from '../../src/ui/screens/load'
 import { showMainMenu } from '../../src/ui/screens/main-menu'
 import { setup } from '../core/helpers'
 
-const ctrlOf = (s: GameState): Controller => ({ dispatch: () => {}, setAnimating: () => {}, getState: () => s })
+const ctrlOf = (s: GameState): Controller => ({ dispatch: () => {}, setAnimating: () => {}, clearPending: () => {}, getState: () => s })
 const q = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)
 const btn = (text: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === text)
 

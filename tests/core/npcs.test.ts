@@ -117,6 +117,17 @@ describe('npcAction', () => {
     expect(toasts(ev)).toContain('Player receive a Potion')
     expect(toasts(ev).some((t) => t.includes('escaped'))).toBe(false)
   })
+  it('openChest with a full inventory holding the key still gets the item reward (the key frees a slot)', () => {
+    const [s] = withNpc('chest')
+    full(s)
+    s.player.inventory[INVENTORY_MAX - 1] = 'key'
+    const ev = npcAction(s, 'n1', 'openChest', fakeRng(0))
+    expect(s.player.inventory).toHaveLength(INVENTORY_MAX)
+    expect(s.player.inventory).not.toContain('key')
+    expect(s.player.inventory).toContain('potion')
+    expect(toasts(ev)).toContain('Player receive a Potion')
+    expect(toasts(ev)).not.toContain('Your inventory is full')
+  })
   it('chest experience reward levels up with >=', () => {
     const [s] = withNpc('chest')
     s.player.inventory = ['key']

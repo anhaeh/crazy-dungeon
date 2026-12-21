@@ -13,7 +13,7 @@ import { setup } from '../core/helpers'
 
 function fakeCtrl(s: GameState): Controller & { dispatched: Action[] } {
   const dispatched: Action[] = []
-  return { dispatched, dispatch: (a) => { dispatched.push(a) }, setAnimating: () => {}, getState: () => s }
+  return { dispatched, dispatch: (a) => { dispatched.push(a) }, setAnimating: () => {}, clearPending: () => {}, getState: () => s }
 }
 const down = (el: Element) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }))
 const key = (code: string) => {

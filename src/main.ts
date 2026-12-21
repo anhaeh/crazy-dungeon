@@ -14,7 +14,7 @@ import { bindKeyboard } from './ui/keyboard'
 import { openMenu } from './ui/panels/menu'
 import { mountMerchant } from './ui/panels/merchant'
 import { mountNpcDialogs } from './ui/panels/npc-dialog'
-import { closeSheet } from './ui/panels/sheet'
+import { closeSheet, onSheetOpen } from './ui/panels/sheet'
 import { mountRotateNotice } from './ui/rotate-notice'
 import { showClassSelect } from './ui/screens/class-select'
 import { showEndScreen } from './ui/screens/end-screen'
@@ -30,6 +30,14 @@ const END_SCREEN_DELAY_MS = 1200
 const gameRoot = document.getElementById('game')!
 const ui = document.getElementById('ui')!
 ui.addEventListener('contextmenu', (e) => e.preventDefault())
+// Mounted once, outside #ui (which every screen replaces): landscape shows it on every screen.
+mountRotateNotice(document.body)
+
+/** While a run is active, closing/leaving the page (Android back, edge swipe) asks first. */
+const confirmLeave = (e: BeforeUnloadEvent) => {
+  e.preventDefault()
+  e.returnValue = '' // older Chrome/Safari need it set to show the prompt
+}
 
 interface Run { state: GameState; bus: Bus; stop(): void }
 let run: Run | null = null
@@ -89,7 +97,7 @@ function startRun(from: string | SaveData): void {
   mountDpad(ui, controller, bus)
   mountNpcDialogs(panels)
   mountMerchant(panels)
-  mountRotateNotice(ui, abort.signal)
+  const offSheetOpen = onSheetOpen(() => controller.clearPending()) // no queued move runs under a panel
   const unbindKeys = bindKeyboard(controller)
 
   let endTimer: ReturnType<typeof setTimeout> | undefined
@@ -104,6 +112,7 @@ function startRun(from: string | SaveData): void {
   }
   bus.on('gameOver', () => finish(false))
   bus.on('victory', () => finish(true))
+  window.addEventListener('beforeunload', confirmLeave, { signal: abort.signal })
 
   run = {
     state,
@@ -111,6 +120,7 @@ function startRun(from: string | SaveData): void {
     stop() {
       clearTimeout(endTimer)
       unbindKeys()
+      offSheetOpen()
       bus.dispose()
       abort.abort()
       closeSheet()
@@ -131,8 +141,10 @@ async function boot(): Promise<void> {
     data = await decodeSave(decodeURIComponent(hash.slice('#save='.length)))
   } catch (e) {
     // decodeURIComponent throws URIError on a mangled link: that is a bad code too.
-    if (!(e instanceof SaveError) && !(e instanceof URIError)) throw e
-    return showMenu(e instanceof SaveError ? e.message : 'Invalid save code')
+    if (e instanceof SaveError) return showMenu(e.message)
+    if (e instanceof URIError) return showMenu('Invalid save code')
+    console.error(e) // a bug or a missing browser API: still land on a usable menu, not a black page
+    return showMenu('Could not load this save')
   }
   startRun(data) // outside the try: a failure starting the run is a bug, not a bad code
 }
