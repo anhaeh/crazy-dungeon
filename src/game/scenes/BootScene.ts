@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser'
 import { items } from '../../data'
 import {
-  ATTACK_FRAME, ATTACK_MS, attackAnim, ATTACKERS, attackSheet,
+  ATTACK_FRAME, ATTACK_MS, attackAnim, ATTACKERS, attackSheet, DEATH_MS, deathSheet, DIERS,
   MOVE_MS, WALK_COLS, WALK_FRAME_PX, WALK_POSES, WALK_ROWS, walkAnim, WALKERS, walkSheet,
 } from '../render/hero-pose'
 import type { WalkPose } from '../render/hero-pose'
@@ -48,6 +48,7 @@ export class BootScene extends Phaser.Scene {
     for (const id of WALKERS)
       this.load.spritesheet(walkSheet(`heroes/${id}`), `heroes/${id}_walk.png`, { frameWidth: WALK_FRAME_PX, frameHeight: WALK_FRAME_PX })
     for (const id of ATTACKERS) this.load.spritesheet(attackSheet(`heroes/${id}`), `heroes/${id}_attack.png`, ATTACK_FRAME)
+    for (const id of DIERS) this.load.spritesheet(deathSheet(`heroes/${id}`), `heroes/${id}_death.png`, ATTACK_FRAME)
     this.load.font(PIXEL_FONT, 'font/OpenSansPXBold.ttf', 'truetype')
     this.load.json('manifest', 'sprites/manifest.json')
     this.load.once('filecomplete-json-manifest', (_k: string, _t: string, manifest: Record<string, SheetInfo>) => {
@@ -68,6 +69,10 @@ export class BootScene extends Phaser.Scene {
     }
     for (const id of WALKERS) this.createWalk(`heroes/${id}`)
     for (const id of ATTACKERS) this.createAttack(`heroes/${id}`)
+    for (const id of DIERS) {
+      const key = deathSheet(`heroes/${id}`)
+      this.anims.create({ key, frames: DEATH_MS.map((duration, frame) => ({ key, frame, duration })) })
+    }
     this.game.events.emit(ASSETS_READY)
   }
 

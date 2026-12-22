@@ -71,6 +71,7 @@ export class Dungeon3DScene extends Phaser.Scene {
       bus.on('damageDealt', (e) => this.onDamageDealt(e)),
       bus.on('playerDamaged', (e) => this.onPlayerDamaged(e.amount)),
       bus.on('healed', (e) => this.fx.floatText(this.entities.hero, `+${e.amount}`, COLORS.heal)),
+      bus.on('gameOver', () => this.entities.heroPose.die()),
       bus.on('monsterDied', (e) => this.onMonsterDied(e.monsterId)),
       bus.on('itemDropped', (e) => this.onItemDropped(e)),
       bus.on('levelUp', () => void levelUpFlash(this)),

@@ -17,16 +17,22 @@ export const WALK_POSES: Record<WalkPose, number> = { stand: 0, step0: 1, step1:
  * Heroes with an attack sheet, `heroes/<id>_attack.png`: rows as in `WALK_ROWS`, one column per `ATTACK_MS`.
  * Frames are larger than the hero to fit the weapon; the feet stay at the bottom centre.
  */
-export const ATTACKERS = ['paladin'] as const
+export const ATTACKERS = ['paladin', 'wizard', 'priest', 'archer'] as const
 export const ATTACK_FRAME = { frameWidth: 32, frameHeight: 24 } as const
 /** Wind-up, strike and recovery. */
 export const ATTACK_MS = [60, 120, 80] as const
+
+/** Heroes with a death sheet, `heroes/<id>_death.png`: a single row, one column per `DEATH_MS`, framed as the attack. */
+export const DIERS = ['paladin', 'wizard', 'priest', 'archer'] as const
+/** Stagger, knees, falling, down, bleeding; the last frame stays. Must end before the end screen shows up. */
+export const DEATH_MS = [140, 180, 120, 140, 100] as const
 
 export const walkSheet = (heroKey: string) => `${heroKey}_walk`
 export const walkAnim = (heroKey: string, dir: Dir, pose: WalkPose) => `${walkSheet(heroKey)}/${dir}/${pose}`
 
 export const attackSheet = (heroKey: string) => `${heroKey}_attack`
 export const attackAnim = (heroKey: string, dir: Dir) => `${attackSheet(heroKey)}/${dir}`
+export const deathSheet = (heroKey: string) => `${heroKey}_death`
 
 /** Direction from one cell to another, along the longer axis. */
 export function dirTo(from: Pos, to: Pos): Dir {
@@ -43,7 +49,7 @@ interface Animated {
 /** Phaser's `Animations.Events.ANIMATION_COMPLETE`; a literal keeps this file free of Phaser. */
 const ANIMATION_COMPLETE = 'animationcomplete'
 /** What each hero sprite can play besides its front-facing loop. */
-export interface Moves { walks: boolean; attacks: boolean }
+export interface Moves { walks: boolean; attacks: boolean; dies: boolean }
 
 /**
  * Which way the hero looks and which foot goes next, for both the 2D and the 3D view.
@@ -52,6 +58,7 @@ export interface Moves { walks: boolean; attacks: boolean }
 export class HeroPose {
   private facing: Dir = 'down'
   private foot: 0 | 1 = 0
+  private dead = false
 
   /** `restFrame`: frame of the front-facing loop to resume from, so the hero doesn't blink after every step. */
   constructor(private sprite: Animated, private heroKey: string, private can: Moves, private restFrame = 0) {
@@ -61,7 +68,7 @@ export class HeroPose {
 
   /** Turns on the spot. */
   face(dir: Dir): void {
-    if (dir === this.facing) return
+    if (this.dead || dir === this.facing) return
     this.facing = dir
     this.idle()
   }
@@ -82,8 +89,15 @@ export class HeroPose {
     return true
   }
 
+  /** Collapses and stays down: nothing else plays afterwards. Heroes without a death animation keep standing. */
+  die(): void {
+    if (!this.can.dies) return
+    this.dead = true
+    this.sprite.play({ key: deathSheet(this.heroKey) })
+  }
+
   idle(): void {
-    if (!this.can.walks) return
+    if (this.dead || !this.can.walks) return
     if (this.facing === 'down') this.sprite.play({ key: this.heroKey, startFrame: this.restFrame })
     else this.sprite.play({ key: walkAnim(this.heroKey, this.facing, 'stand') })
   }
@@ -92,6 +106,10 @@ export class HeroPose {
 /** Pose for a freshly created hero sprite, already playing its front-facing loop. */
 export function createHeroPose(anims: Anims, sprite: Animated, heroKey: string): HeroPose {
   const lastFrame = (anims.get(heroKey)?.frames.length ?? 1) - 1
-  const can = { walks: anims.exists(walkAnim(heroKey, 'down', 'stand')), attacks: anims.exists(attackAnim(heroKey, 'down')) }
+  const can = {
+    walks: anims.exists(walkAnim(heroKey, 'down', 'stand')),
+    attacks: anims.exists(attackAnim(heroKey, 'down')),
+    dies: anims.exists(deathSheet(heroKey)),
+  }
   return new HeroPose(sprite, heroKey, can, lastFrame)
 }

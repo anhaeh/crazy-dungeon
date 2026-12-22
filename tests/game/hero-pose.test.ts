@@ -1,8 +1,8 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { ATTACK_FRAME, ATTACK_MS, ATTACKERS, dirTo, HeroPose, WALK_COLS, WALK_FRAME_PX, WALK_ROWS, WALKERS } from '../../src/game/render/hero-pose'
+import { ATTACK_FRAME, ATTACK_MS, ATTACKERS, DEATH_MS, DIERS, dirTo, HeroPose, WALK_COLS, WALK_FRAME_PX, WALK_ROWS, WALKERS } from '../../src/game/render/hero-pose'
 
-function setup(can = { walks: true, attacks: true }) {
+function setup(can = { walks: true, attacks: true, dies: true }) {
   const played: { key: string; startFrame?: number }[] = []
   let complete: (anim: { key: string }) => void = () => {}
   const pose = new HeroPose({ play: (c) => played.push(c), on: (_e, fn) => { complete = fn } }, 'heroes/paladin', can, 4)
@@ -64,8 +64,19 @@ describe('HeroPose', () => {
     expect(keys()).toEqual(['heroes/paladin_walk/left/step0'])
   })
 
-  it('never plays walk or attack animations for a hero without sheets', () => {
-    const { pose, keys } = setup({ walks: false, attacks: false })
+  it('stays down once dead', () => {
+    const { pose, keys, complete } = setup()
+    pose.attack('left')
+    pose.die()
+    complete('heroes/paladin_attack/left')
+    pose.face('up')
+    pose.idle()
+    expect(keys()).toEqual(['heroes/paladin_attack/left', 'heroes/paladin_death'])
+  })
+
+  it('never plays walk, attack or death animations for a hero without sheets', () => {
+    const { pose, keys } = setup({ walks: false, attacks: false, dies: false })
+    pose.die()
     expect(pose.attack('left')).toBe(false)
     pose.step('left')
     pose.idle()
@@ -78,6 +89,11 @@ describe('hero sheets', () => {
   it.each(ATTACKERS)('%s has an attack frame for every direction and moment', async (id) => {
     const { width, height } = await sharp(`public/assets/heroes/${id}_attack.png`).metadata()
     expect([width, height]).toEqual([ATTACK_MS.length * ATTACK_FRAME.frameWidth, WALK_ROWS.length * ATTACK_FRAME.frameHeight])
+  })
+
+  it.each(DIERS)('%s has every death frame', async (id) => {
+    const { width, height } = await sharp(`public/assets/heroes/${id}_death.png`).metadata()
+    expect([width, height]).toEqual([DEATH_MS.length * ATTACK_FRAME.frameWidth, ATTACK_FRAME.frameHeight])
   })
 
   it.each(WALKERS)('%s has a walk frame for every direction and column', async (id) => {
