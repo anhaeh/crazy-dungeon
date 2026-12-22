@@ -747,6 +747,28 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   #ui .gothic-btn { min-height: 46px; }
 }
 
+/* Death: a red flush that closes to black while the end screen waits (duration set in death-fade.ts). */
+.death-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 40; /* over the HUD, sheets and toasts */
+  pointer-events: auto; /* the run is over: no more taps on the HUD */
+  background: radial-gradient(circle, rgb(90 0 0 / 35%), rgb(40 0 0 / 90%));
+  animation: death-flush ease-out both;
+}
+.death-fade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  animation: death-black ease-in both;
+  animation-duration: inherit;
+}
+@keyframes death-flush { from { opacity: 0; } 35%, to { opacity: 1; } }
+@keyframes death-black { from, 25% { opacity: 0; } 90%, to { opacity: 1; } }
+.end-screen.is-dead > * { animation: end-screen-in 500ms ease-out both; }
+@keyframes end-screen-in { from { opacity: 0; } }
+
 /* Old GameOver.vue */
 .end-screen { justify-content: center; }
 .end-screen h1 { font-size: 40px; }

@@ -8,7 +8,7 @@ import type { HeroPose } from '../render/hero-pose'
 import { isFogged } from '../render/relief'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { computeZoom, TILE } from '../zoom'
-import { STRETCH } from './geometry'
+import { PITCH, STRETCH, WALL_H } from './geometry'
 
 const BLOB_KEY = 'world3d:blob'
 const BLOB_Y = 0.02
@@ -19,13 +19,21 @@ const BEHIND = -0.02
 /** The hero stands a hair forward, so a weapon swung over a neighbour in the same row is drawn on top. */
 export const HERO_DZ = 0.01
 const BAR_Z = 0.35 // the health bar lies in front of the feet
+const BAR_H = BAR_PX / TILE
+/** Where the bottom of the bar meets the floor, as the camera sees it. */
+const BAR_BOTTOM_Z = BAR_Z + BAR_H / Math.sin(PITCH)
+const BAR_Y = 0.04 // over the selection outline
 
 export interface View3D {
   body: Phaser.GameObjects.Billboard3D
   shadow: Phaser.GameObjects.Mesh3D
   level?: Phaser.GameObjects.Text
   monster?: MonsterState
+  bar?: HealthBar
 }
+
+/** What is left and what is lost, side by side. They stand in the world so whoever is in front covers them. */
+interface HealthBar { left: Phaser.GameObjects.Billboard3D; lost: Phaser.GameObjects.Billboard3D; y: number }
 
 /** Upright sprites with a blob shadow for the hero, monsters, NPCs and floor items, plus their 2D labels. */
 export class EntityLayer3D {
@@ -36,10 +44,8 @@ export class EntityLayer3D {
   private monsters = new Map<string, View3D>()
   private npcs = new Map<string, View3D>()
   private items = new Map<string, View3D>() // `${cellKey}:${itemId}`
-  private bars: Phaser.GameObjects.Graphics
 
   constructor(private scene: Phaser.Scene, private world: Phaser.GameObjects.World3D) {
-    this.bars = scene.add.graphics().setDepth(1)
     if (scene.textures.exists(BLOB_KEY)) return
     const blob = scene.textures.createCanvas(BLOB_KEY, 16, 16)!
     const ctx = blob.getContext()
@@ -75,6 +81,8 @@ export class EntityLayer3D {
       let v = this.monsters.get(m.id)
       if (!v) this.monsters.set(m.id, v = this.createMonster(m))
       this.place(v, m.pos, visible(m.pos))
+      // A wall to the south would hide the bar, so it goes over it; the hero can't be standing there.
+      v.bar!.y = d.tiles[m.pos.r + 1]?.[m.pos.c] === 1 ? WALL_H + BAR_Y : BAR_Y
     }
     this.prune(this.monsters, seenMonsters)
 
@@ -104,20 +112,33 @@ export class EntityLayer3D {
     const { body, shadow } = this.hero
     shadow.setPosition(body.x, BLOB_Y, body.z)
     const px = computeZoom(this.scene.scale.width)
-    this.bars.clear()
     for (const v of this.monsters.values()) {
-      const m = v.monster!
+      this.updateBar(v)
       const level = v.level!.setVisible(v.body.visible)
       if (!v.body.visible) continue
       const foot = this.world.camera.project(v.body.x, 0, v.body.z + BAR_Z)
-      const [w, h, left] = [TILE * px, BAR_PX * px, foot.x - (TILE * px) / 2]
       if (level.style.fontSize !== `${LEVEL_PX * px}px`) level.setFontSize(LEVEL_PX * px)
-      level.setPosition(left, foot.y - TILE * px)
-      if (m.damage <= 0) continue
-      const max = monsterMaxHealth(m)
-      this.bars.fillStyle(0x000000, 0.8).fillRect(left, foot.y, w, h)
-      this.bars.fillStyle(0x960000).fillRect(left, foot.y, (w * Math.max(0, max - m.damage)) / max, h)
+      level.setPosition(foot.x - (TILE * px) / 2, foot.y - TILE * px)
     }
+  }
+
+  private updateBar({ body, bar, monster }: View3D): void {
+    const { left, lost, y } = bar!
+    const shown = body.visible && monster!.damage > 0
+    left.setVisible(shown)
+    lost.setVisible(shown)
+    if (!shown) return
+    const max = monsterMaxHealth(monster!)
+    const ratio = Math.max(0, max - monster!.damage) / max
+    // Raised along the line of sight, and shrunk to match: it looks the same at any height.
+    const cam = this.world.camera
+    const t = y / cam.y
+    const at = (x: number) => x + (cam.x - x) * t
+    const z = body.z + BAR_BOTTOM_Z
+    const barZ = z + (cam.z - z) * t
+    const [w, h] = [1 - t, BAR_H * STRETCH * (1 - t)]
+    left.setPosition(at(body.x - 0.5), y, barZ).setSize(w * ratio, h)
+    lost.setPosition(at(body.x - 0.5 + ratio), y, barZ).setSize(w * (1 - ratio), h)
   }
 
   monster(id: string): View3D | undefined { return this.monsters.get(id) }
@@ -128,16 +149,24 @@ export class EntityLayer3D {
   detachMonster(id: string): View3D | undefined {
     const v = this.monsters.get(id)
     this.monsters.delete(id)
-    v?.level?.destroy()
-    if (v) v.body.z += BEHIND
+    if (!v) return undefined
+    this.removeLabels(v)
+    v.body.z += BEHIND
     return v
   }
 
   /** Safe to call after a rebuild has already destroyed the view. */
   remove(v: View3D): void {
-    v.level?.destroy()
+    this.removeLabels(v)
     v.body.destroy()
     v.shadow.destroy()
+  }
+
+  private removeLabels(v: View3D): void {
+    v.level?.destroy()
+    v.bar?.left.destroy()
+    v.bar?.lost.destroy()
+    v.level = v.bar = undefined
   }
 
   private create(texture: string, animated = true): View3D {
@@ -154,7 +183,9 @@ export class EntityLayer3D {
     const level = this.scene.add.text(0, 0, String(m.level), {
       fontFamily: PIXEL_FONT, fontSize: `${LEVEL_PX}px`, color: '#bfa561', backgroundColor: '#000000eb', padding: { x: 3, y: 0 },
     }).setDepth(2)
-    return { ...this.create(`monsters/${monsters[m.kind].image}`), level, monster: m }
+    const part = (color: number) => this.world.addBillboard(0, 0, 0, '__WHITE').setOrigin(0, 1).setLighting(false).setTint(color).setVisible(false)
+    const bar = { left: part(0x960000), lost: part(0x000000), y: BAR_Y }
+    return { ...this.create(`monsters/${monsters[m.kind].image}`), level, monster: m, bar }
   }
 
   private place(v: View3D, { r, c }: Pos, visible: boolean, dz = 0): void {

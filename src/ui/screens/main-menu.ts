@@ -1,10 +1,7 @@
-import { otherView, switchLabel, type ViewOption } from '../../game/view-mode'
 import { h } from '../dom'
 
 export interface MainMenuOptions {
   onNew(): void; onLoad?(): void
-  /** Adds a button to switch how the dungeon is drawn. */
-  view?: ViewOption
   /** Shown under the buttons, e.g. why a `#save=` link did not load. */
   error?: string
 }
@@ -25,16 +22,7 @@ export function mountScreen(root: HTMLElement, screen: HTMLElement): HTMLElement
   return screen
 }
 
-function viewButton({ current, onChange }: ViewOption): HTMLButtonElement {
-  const b = introButton(switchLabel(current), () => {
-    current = otherView(current)
-    b.textContent = switchLabel(current)
-    onChange(current)
-  })
-  return b
-}
-
-/** Old intro: skull head, title, fire and hands over the brick background; menu frame with New Game (+ Load, 2D/3D switch). */
+/** Old intro: skull head, title, fire and hands over the brick background; menu frame with New Game (+ Load). */
 export function showMainMenu(root: HTMLElement, opts: MainMenuOptions): HTMLElement {
   return mountScreen(root, h('div', { class: 'intro' },
     h('img', { class: 'intro__skull', src: `${UI}intro__skullHead.gif`, alt: '' }),
@@ -44,7 +32,6 @@ export function showMainMenu(root: HTMLElement, opts: MainMenuOptions): HTMLElem
     h('div', { class: 'intro__menu' },
       introButton('New Game', opts.onNew),
       opts.onLoad && introButton('Load', opts.onLoad),
-      opts.view && viewButton(opts.view),
       opts.error && h('p', { class: 'intro__error', role: 'alert' }, opts.error),
     ),
   ))

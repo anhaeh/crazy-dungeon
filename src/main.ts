@@ -10,6 +10,7 @@ import type { GameEvent, GameState } from './core/types'
 import { createGame, showDungeon } from './game/config'
 import { chooseView, chosenView, hasWebGL, type ViewOption } from './game/view-mode'
 import { ASSETS_READY } from './game/scenes/BootScene'
+import { mountDeathFade } from './ui/death-fade'
 import { mountDesktopHud } from './ui/desktop-hud'
 import { mountDpad } from './ui/dpad'
 import { mountHud } from './ui/hud'
@@ -47,10 +48,10 @@ const confirmLeave = (e: BeforeUnloadEvent) => {
 }
 
 const canSwitchView = hasWebGL()
-/** The 2D/3D switch for a menu; `onSwitched` runs once the choice is saved. */
-function viewOption(onSwitched?: () => void): ViewOption | undefined {
+/** The 2D/3D switch for the in-game menu; `onSwitched` runs once the choice is saved. */
+function viewOption(onSwitched: () => void): ViewOption | undefined {
   if (!canSwitchView) return undefined
-  return { current: chosenView(), onChange: (view) => { chooseView(view); onSwitched?.() } }
+  return { current: chosenView(), onChange: (view) => { chooseView(view); onSwitched() } }
 }
 
 interface Run { state: GameState; bus: Bus; stop(): void }
@@ -59,7 +60,7 @@ let run: Run | null = null
 // Router: menu → classSelect | load → game → end → menu.
 function showMenu(error?: string): void {
   stopRun()
-  showMainMenu(ui, { onNew: showClasses, onLoad: showLoad, view: viewOption(), error })
+  showMainMenu(ui, { onNew: showClasses, onLoad: showLoad, error })
 }
 
 function showLoad(): void {
@@ -128,6 +129,7 @@ function startRun(from: string | SaveData): void {
   let endTimer: ReturnType<typeof setTimeout> | undefined
   const finish = (won: boolean) => {
     if (endTimer !== undefined) return
+    if (!won) mountDeathFade(ui, END_SCREEN_DELAY_MS)
     endTimer = setTimeout(() => {
       const { level, gold, score } = state.player
       const dungeon = state.dungeon.number
