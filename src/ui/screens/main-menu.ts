@@ -1,3 +1,4 @@
+import { version } from '../../../package.json'
 import { h } from '../dom'
 
 export interface MainMenuOptions {
@@ -34,5 +35,6 @@ export function showMainMenu(root: HTMLElement, opts: MainMenuOptions): HTMLElem
       opts.onLoad && introButton('Load', opts.onLoad),
       opts.error && h('p', { class: 'intro__error', role: 'alert' }, opts.error),
     ),
+    h('span', { class: 'intro__version' }, `v${version}`),
   ))
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cameraOffset, fogRange, FOV, inLineWithFloor, PITCH, roofKey, STAR_Y, starZone, TILES_ACROSS, WALL_H } from '../../src/game/render3d/geometry'
+import { cameraOffset, fogRange, FOV, inLineWithFloor, PITCH, roofKey, STAR_Y, starZone, WALL_H } from '../../src/game/render3d/geometry'
+import { TILES_ACROSS } from '../../src/game/zoom'
 
 describe('3D view geometry', () => {
   it.each([[412, 860], [412, 780], [768, 1024]])('shows 8 tiles across at %ix%i, from a 50° pitch', (w, h) => {
