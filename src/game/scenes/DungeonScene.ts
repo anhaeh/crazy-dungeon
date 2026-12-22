@@ -59,7 +59,7 @@ export class DungeonScene extends Phaser.Scene {
       bus.on('bumped', (e) => this.onBumped(e.dir)),
       bus.on('selected', () => this.updateSelection()),
       bus.on('damageDealt', (e) => this.onDamageDealt(e)),
-      bus.on('playerDamaged', (e) => this.onPlayerDamaged(e.amount)),
+      bus.on('playerDamaged', (e) => this.onPlayerDamaged(e)),
       bus.on('healed', (e) => this.onHealed(e)),
       bus.on('gameOver', () => this.entities.heroPose.die()),
       bus.on('monsterDied', (e) => this.onMonsterDied(e.monsterId)),
@@ -157,7 +157,10 @@ export class DungeonScene extends Phaser.Scene {
     if (e.skill) this.entities.heroPose.cast(e.skill)
   }
 
-  private onPlayerDamaged(amount: number) {
+  private onPlayerDamaged({ amount, monsterId }: Ev<'playerDamaged'>) {
+    const s = this.controller.getState()
+    const m = s.dungeon.monsters.find((x) => x.id === monsterId)
+    if (m) this.entities.monster(m.id)?.pose.attack(dirTo(m.pos, s.player.pos))
     void hitFlash(this.entities.hero)
     void floatText(this, this.heroTop(), damageText(amount, false), { color: COLORS.damage, ms: DAMAGE_FLOAT_MS })
   }

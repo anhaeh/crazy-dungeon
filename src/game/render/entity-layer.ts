@@ -5,8 +5,9 @@ import type { GameState, MonsterState, Pos } from '../../core/types'
 import { monsters } from '../../data'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { createHeroPose } from './hero-pose'
+import { createHeroPose, dirTo } from './hero-pose'
 import type { HeroPose } from './hero-pose'
+import { MonsterPose } from './monster-pose'
 import { DEPTH, isFogged, rowDepth } from './relief'
 
 const LEVEL_COLOR = '#bfa561'
@@ -29,7 +30,7 @@ function fitToTile<T extends Phaser.GameObjects.Sprite | Phaser.GameObjects.Imag
   return o
 }
 
-export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite; hpFill: Phaser.GameObjects.Rectangle; hpBg: Phaser.GameObjects.Rectangle; level: Phaser.GameObjects.Text }
+export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite; hpFill: Phaser.GameObjects.Rectangle; hpBg: Phaser.GameObjects.Rectangle; level: Phaser.GameObjects.Text; pose: MonsterPose }
 
 /** One sprite per hero, monster, NPC and floor item, kept in sync with the state. */
 export class EntityLayer {
@@ -85,6 +86,7 @@ export class EntityLayer {
       const view = this.monsters.get(m.id) ?? this.createMonster(m)
       this.monsters.set(m.id, view)
       this.updateMonster(view, m, !isFogged(s, m.pos))
+      view.pose.face(dirTo(m.pos, s.player.pos))
     }
     this.prune(this.monsters, seenMonsters, (v) => v.root.destroy())
 
@@ -133,7 +135,7 @@ export class EntityLayer {
       .text(-2, 0, String(m.level), { fontFamily: PIXEL_FONT, fontSize: '8px', color: LEVEL_COLOR, backgroundColor: LEVEL_BG, padding: { x: 1, y: 0 }, resolution: this.scene.cameras.main.zoom })
       .setOrigin(0)
     const root = this.scene.add.container(0, 0, [this.shadow(TILE / 2, TILE), sprite, hpBg, hpFill, level])
-    return { root, sprite, hpFill, hpBg, level }
+    return { root, sprite, hpFill, hpBg, level, pose: new MonsterPose(this.scene.anims, sprite, k) }
   }
 
   /** Redraws the level labels at the camera's zoom, so they aren't scaled up. */

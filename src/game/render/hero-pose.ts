@@ -59,13 +59,13 @@ export function dirTo(from: Pos, to: Pos): Dir {
   return dr < 0 ? 'up' : 'down'
 }
 
-interface Anims { exists(key: string): boolean; get(key: string): { frames: unknown[] } | undefined }
-interface Animated {
+export interface Anims { exists(key: string): boolean; get(key: string): { frames: unknown[] } | undefined }
+export interface Animated {
   play(config: { key: string; startFrame?: number }): unknown
   on(event: string, fn: (anim: { key: string }) => void): unknown
 }
 /** Phaser's `Animations.Events.ANIMATION_COMPLETE`; a literal keeps this file free of Phaser. */
-const ANIMATION_COMPLETE = 'animationcomplete'
+export const ANIMATION_COMPLETE = 'animationcomplete'
 /** What each hero sprite can play besides its front-facing loop. */
 export interface Moves {
   walks: boolean; attacks: boolean; dies: boolean

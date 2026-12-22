@@ -6,6 +6,7 @@ import {
   MOVE_MS, WALK_COLS, WALK_FRAME_PX, WALK_POSES, WALK_ROWS, walkAnim, WALKERS, walkSheet,
 } from '../render/hero-pose'
 import type { WalkPose } from '../render/hero-pose'
+import { MONSTER_ATTACKS, monsterAttackAnim, monsterAttackFrame, monsterAttackSheet, TURN_ROWS, turnAnim, turnSheet } from '../render/monster-pose'
 
 export interface SheetInfo {
   url: string; frameWidth: number; frameHeight: number
@@ -33,6 +34,8 @@ function gameSheets(manifest: Record<string, SheetInfo>): Record<string, SheetIn
   return Object.fromEntries(Object.entries(manifest).filter(([k]) => !k.startsWith('ui/')))
 }
 
+const isMonsterLoop = (key: string) => key.startsWith('monsters/') && !key.endsWith('_death')
+
 /** Game event emitted once every asset is loaded and every animation exists. */
 export const ASSETS_READY = 'assets-ready'
 
@@ -54,8 +57,15 @@ export class BootScene extends Phaser.Scene {
     this.load.font(PIXEL_FONT, 'font/OpenSansPXBold.ttf', 'truetype')
     this.load.json('manifest', 'sprites/manifest.json')
     this.load.once('filecomplete-json-manifest', (_k: string, _t: string, manifest: Record<string, SheetInfo>) => {
-      for (const [key, s] of Object.entries(gameSheets(manifest)))
-        this.load.spritesheet(key, s.url.replace(/^assets\//, ''), { frameWidth: s.frameWidth, frameHeight: s.frameHeight })
+      for (const [key, s] of Object.entries(gameSheets(manifest))) {
+        const size = { frameWidth: s.frameWidth, frameHeight: s.frameHeight }
+        this.load.spritesheet(key, s.url.replace(/^assets\//, ''), size)
+        if (isMonsterLoop(key)) this.load.spritesheet(turnSheet(key), `${turnSheet(key)}.png`, size)
+      }
+      for (const { image } of MONSTER_ATTACKS) {
+        const key = monsterAttackSheet(`monsters/${image}`)
+        this.load.spritesheet(key, `${key}.png`, monsterAttackFrame(manifest[`monsters/${image}`]))
+      }
     })
   }
 
@@ -68,6 +78,7 @@ export class BootScene extends Phaser.Scene {
         frames: s.durations.map((duration, frame) => ({ key, frame, duration })),
         repeat: key.endsWith('_death') ? 0 : -1,
       })
+      if (isMonsterLoop(key)) this.createTurning(turnSheet(key), s.durations, (dir) => turnAnim(key, dir), TURN_ROWS, -1)
     }
     for (const id of WALKERS) this.createWalk(`heroes/${id}`)
     for (const id of ATTACKERS) this.createTurning(attackSheet(`heroes/${id}`), ATTACK_MS, (dir) => attackAnim(`heroes/${id}`, dir))
@@ -80,14 +91,17 @@ export class BootScene extends Phaser.Scene {
       if (turns) this.createTurning(key, ms, (dir) => skillAnim(`heroes/${hero}`, skill, dir))
       else this.anims.create({ key: skillAnim(`heroes/${hero}`, skill), frames: ms.map((duration, frame) => ({ key, frame, duration })) })
     }
+    for (const { image, ms } of MONSTER_ATTACKS)
+      this.createTurning(monsterAttackSheet(`monsters/${image}`), ms, (dir) => monsterAttackAnim(`monsters/${image}`, dir))
     this.game.events.emit(ASSETS_READY)
   }
 
   /** One animation per direction from a sheet with a row for each and a column per `ms`. */
-  private createTurning(key: string, ms: readonly number[], animKey: (dir: Dir) => string) {
-    WALK_ROWS.forEach((dir, row) => this.anims.create({
+  private createTurning(key: string, ms: readonly number[], animKey: (dir: Dir) => string, rows = WALK_ROWS, repeat = 0) {
+    rows.forEach((dir, row) => this.anims.create({
       key: animKey(dir),
       frames: ms.map((duration, col) => ({ key, frame: row * ms.length + col, duration })),
+      repeat,
     }))
   }
 

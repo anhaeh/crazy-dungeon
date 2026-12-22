@@ -3,8 +3,9 @@ import { monsterMaxHealth } from '../../core/rules/combat'
 import { key } from '../../core/types'
 import type { GameState, MonsterState, Pos } from '../../core/types'
 import { monsters } from '../../data'
-import { createHeroPose } from '../render/hero-pose'
-import type { HeroPose } from '../render/hero-pose'
+import { createHeroPose, dirTo } from '../render/hero-pose'
+import type { Animated, HeroPose } from '../render/hero-pose'
+import { MonsterPose } from '../render/monster-pose'
 import { isFogged } from '../render/relief'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { computeZoom, TILE } from '../zoom'
@@ -30,6 +31,8 @@ export interface View3D {
   level?: Phaser.GameObjects.Text
   monster?: MonsterState
   bar?: HealthBar
+  /** Monsters only. */
+  pose?: MonsterPose
 }
 
 /** What is left and what is lost, side by side. They stand in the world so whoever is in front covers them. */
@@ -81,6 +84,7 @@ export class EntityLayer3D {
       let v = this.monsters.get(m.id)
       if (!v) this.monsters.set(m.id, v = this.createMonster(m))
       this.place(v, m.pos, visible(m.pos))
+      v.pose!.face(dirTo(m.pos, s.player.pos))
       // A wall to the south would hide the bar, so it goes over it; the hero can't be standing there.
       v.bar!.y = d.tiles[m.pos.r + 1]?.[m.pos.c] === 1 ? WALL_H + BAR_Y : BAR_Y
     }
@@ -185,7 +189,9 @@ export class EntityLayer3D {
     }).setDepth(2)
     const part = (color: number) => this.world.addBillboard(0, 0, 0, '__WHITE').setOrigin(0, 1).setLighting(false).setTint(color).setVisible(false)
     const bar = { left: part(0x960000), lost: part(0x000000), y: BAR_Y }
-    return { ...this.create(`monsters/${monsters[m.kind].image}`), level, monster: m, bar }
+    const texture = `monsters/${monsters[m.kind].image}`
+    const view = this.create(texture)
+    return { ...view, level, monster: m, bar, pose: new MonsterPose(this.scene.anims, view.body as unknown as Animated, texture) }
   }
 
   private place(v: View3D, { r, c }: Pos, visible: boolean, dz = 0): void {
