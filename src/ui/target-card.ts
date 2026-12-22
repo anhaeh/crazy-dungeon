@@ -1,28 +1,29 @@
 import type { Bus } from '../bridge/bus'
 import type { Controller } from '../bridge/controller'
-import { MONSTER_EXP, monsterAttack, monsterGold, monsterMaxHealth } from '../core/rules/combat'
+import { monsterAttack, monsterGold, monsterMaxHealth } from '../core/rules/combat'
 import { monsters } from '../data'
 import { h } from './dom'
 
-/** Compact card under the top bar for the selected monster (level, HP and a framed attack | gold | exp row) or NPC. */
+/** Card under the top bar. Monster: the hero's panel with the portrait instead of the heart and rows for name, HP and attack | gold | level. NPC: portrait and name. */
 export function mountTargetCard(root: HTMLElement, ctrl: Controller, bus: Bus): HTMLElement {
   const img = h('img', { class: 'target-card__portrait', alt: '' }) as HTMLImageElement
   const name = h('div', { class: 'target-card__name' })
   const level = h('span', { class: 'target-card__level' })
   const fill = h('div', { class: 'hpbar__fill' })
   const hpText = h('span', { class: 'hpbar__text' })
-  const bar = h('div', { class: 'hpbar hpbar--target' }, fill, hpText)
+  const bar = h('div', { class: 'hpbar hpbar--hud' }, h('div', { class: 'hpbar__track' }, fill), hpText)
   const attack = h('span', { class: 'target-card__attack' })
   const gold = h('span', { class: 'target-card__gold' })
-  const exp = h('span', { class: 'target-card__exp' }, `Exp ${MONSTER_EXP}`)
-  const statsRow = h('div', { class: 'target-card__stats' },
+  const statsRow = h('div', { class: 'topbar__row target-card__stats' },
     h('span', {}, h('img', { class: 'target-card__icon', src: 'assets/ui/hud/ability-swords.png', alt: 'Attack' }), attack),
     h('span', {}, h('img', { class: 'target-card__icon', src: 'assets/ui/hud/gold-coins.png', alt: 'Gold' }), gold),
-    exp,
+    level,
   )
+  const panel = h('div', { class: 'topbar__info target-card__panel' }, bar, statsRow)
   const el = h('div', { class: 'target-card', hidden: true },
     h('div', { class: 'target-card__frame' }, img),
-    h('div', { class: 'target-card__body' }, h('div', { class: 'target-card__title' }, name, level), bar, statsRow),
+    name,
+    panel,
   )
 
   const refresh = () => {
@@ -31,6 +32,7 @@ export function mountTargetCard(root: HTMLElement, ctrl: Controller, bus: Bus): 
     const m = sel?.kind === 'monster' ? s.dungeon.monsters.find((x) => x.id === sel.id && x.alive) : undefined
     const n = sel?.kind === 'npc' ? s.dungeon.npcs.find((x) => x.id === sel.id) : undefined
     el.hidden = !m && !n
+    el.classList.toggle('target-card--npc', !!n)
     if (m) {
       const def = monsters[m.kind]
       const max = monsterMaxHealth(m)
@@ -42,16 +44,12 @@ export function mountTargetCard(root: HTMLElement, ctrl: Controller, bus: Bus): 
       hpText.textContent = `${hp}/${max}`
       attack.textContent = String(monsterAttack(m))
       gold.textContent = String(monsterGold(m, s.player))
-      level.hidden = false
-      bar.hidden = false
-      statsRow.hidden = false
+      panel.hidden = false
     }
     else if (n) {
       img.src = `assets/npcs/portraits/${n.type}.png`
       name.textContent = n.type[0].toUpperCase() + n.type.slice(1)
-      level.hidden = true
-      bar.hidden = true
-      statsRow.hidden = true
+      panel.hidden = true
     }
   }
   bus.on('selected', refresh)

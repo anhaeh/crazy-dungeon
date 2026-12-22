@@ -111,7 +111,7 @@ body { overscroll-behavior: none; }
 .hpbar--hud .hpbar__fill { background: url('/assets/ui/hud/health-fill.png') -2.5px -1.6px / 156px 16.2px no-repeat; image-rendering: auto; }
 .hpbar--hud .hpbar__text { font-size: 14px; color: #f5e7cb; }
 .topbar__row { position: absolute; left: 11px; top: 49px; width: 193px; height: 19px; display: flex; white-space: nowrap; }
-.topbar__row > *, .target-card__stats > * {
+.topbar__row > * {
   flex: 1 0 auto; /* share the spare width */
   display: inline-flex;
   align-items: center;
@@ -122,7 +122,7 @@ body { overscroll-behavior: none; }
   color: #f5e7cb;
 }
 /* Bronze dividers between the segments */
-.topbar__row > * + *, .target-card__stats > * + * { border-left: 2px solid #a07c48; }
+.topbar__row > * + * { border-left: 2px solid #a07c48; }
 /* The kit art is drawn at ~4× and shown downscaled: smooth filtering, not nearest. */
 #ui .topbar__icon { width: 20px; height: 16px; image-rendering: auto; }
 #ui .topbar__menu {
@@ -136,63 +136,37 @@ body { overscroll-behavior: none; }
 }
 #ui .topbar__menu:active { filter: brightness(1.4); }
 
-/* ---------- Target card ---------- */
+/* ---------- Target card: the hero panel (.topbar__info) with a name row over the HP bar and the portrait instead of the heart ---------- */
+/* 216 px wide, within TARGET_CARD_RESERVE in minimap-hud.ts. */
 .target-card {
   position: absolute;
-  top: calc(var(--safe-top) + 96px);
-  left: calc(var(--safe-left) + 8px);
-  display: flex;
-  align-items: center;
-  gap: var(--ui-gap);
-  padding: 0;
+  top: calc(var(--safe-top) + 84px);
+  left: calc(var(--safe-left) + 6px);
 }
-.target-card[hidden] { display: none; }
-/* Same gothic 9-slice as the skill slots (ability-slot.png, window 24–192 × 24–187): 56 px box, 40 px portrait (20 px art at 2×). */
+.target-card[hidden], .target-card__panel[hidden] { display: none; }
+.target-card__name { position: absolute; z-index: 1; left: 50px; top: 16px; line-height: 18px; white-space: nowrap; color: #f5e7cb; }
+/* target-frame.png (tools/gen-target-frame.mjs): pj-frame.png 18 px taller, so the bar and the stats sit 18 px lower. */
+.target-card__panel { height: 92px; background-image: url('/assets/ui/hud/target-frame.png'); }
+.target-card__panel .hpbar--hud { top: 40px; }
+.target-card__stats { top: 67px; }
+/* Same gothic 9-slice as the skill slots (ability-slot.png, window 24–192 × 24–187), beside the name and the HP bar. */
 .target-card__frame {
-  width: 56px;
-  height: 56px;
-  padding: 1px;
+  position: absolute;
+  z-index: 1; /* over the panel */
+  left: 0;
+  top: 8px; /* its corner covers the panel's, so the top edge starts from it */
+  width: 46px;
+  height: 53px; /* down to the bottom of the HP bar's frame */
   box-sizing: border-box;
-  border: 7px solid transparent;
-  border-image: url('/assets/ui/hud/ability-slot.png') 24 26 24 24 / 7px stretch;
-  background: rgb(16 12 14 / 80%) padding-box;
+  border: 6px solid transparent;
+  border-image: url('/assets/ui/hud/ability-slot.png') 24 26 24 24 / 6px stretch;
+  background: rgb(16 12 14) padding-box;
 }
-.target-card__portrait { width: 100%; height: 100%; display: block; }
-.target-card__body { display: flex; flex-direction: column; gap: 4px; }
-.hpbar--target[hidden] { display: none; }
-/* Card is 224 px wide (56 frame + 8 gap + 160 body), within TARGET_CARD_RESERVE in minimap-hud.ts. */
-.target-card__body { width: 160px; }
-.target-card__title { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
-.target-card__name { color: #f5e7cb; }
-.target-card__level { font-size: 14px; color: #ddd; }
-/* HP bar in the stat-panel 9-slice (275×93, window 42–234 × 16–75) with the kit's red fill. */
-.hpbar--target {
-  width: 160px;
-  height: 22px;
-  box-sizing: border-box;
-  border-style: solid;
-  border-color: transparent;
-  border-width: 5px 12px 5px 13px;
-  border-image: url('/assets/ui/hud/stat-panel.png') 16 40 17 42 fill / 5px 12px 5px 13px stretch;
-  background: none;
-}
-.hpbar--target .hpbar__fill { background: url('/assets/ui/hud/health-fill.png') -2.3px -1.2px / 140px 15px no-repeat; }
-.hpbar--target .hpbar__text { font-size: 13px; color: #f5e7cb; }
-
-/* Attack | gold | exp under the HP bar: the hero panel's stats window (pj-stats.png, cut from pj-frame.png by
-   tools/gen-pj-stats.mjs) as a 9-slice at the same scale, with the same segments as .topbar__row. */
-.target-card__stats {
-  display: flex;
-  height: 29px;
-  box-sizing: border-box;
-  border-style: solid;
-  border-color: transparent;
-  border-width: 4px 10px 6px 11px;
-  border-image: url('/assets/ui/hud/pj-stats.png') 12 30 17 31 fill / 4px 10px 6px 11px stretch;
-  white-space: nowrap;
-}
-.target-card__stats[hidden], .target-card__level[hidden] { display: none; }
+.target-card__portrait { width: 100%; height: 100%; display: block; object-fit: cover; }
 #ui .target-card__icon { width: 18px; height: 16px; object-fit: contain; image-rendering: auto; }
+/* NPCs have no stats: just the portrait with the name beside it. */
+.target-card--npc .target-card__frame { top: 0; height: 46px; }
+.target-card--npc .target-card__name { position: static; padding-left: 54px; line-height: 46px; }
 
 /* ---------- Corner map (minimap-hud.ts): minimap-frame.png 9-slice, side from minimapHudBox ---------- */
 #ui .minimap-hud {

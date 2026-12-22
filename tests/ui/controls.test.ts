@@ -183,11 +183,13 @@ describe('mountTargetCard', () => {
     const bus = createBus()
     mountTargetCard(root, fakeCtrl(s), bus)
     const row = root.querySelector<HTMLElement>('.target-card__stats')!
-    expect(row.hidden).toBe(false)
+    const panel = root.querySelector<HTMLElement>('.target-card__panel')!
+    expect(panel.hidden).toBe(false)
     expect(root.querySelector('.target-card__attack')!.textContent).toBe('5') // 2 + level 3
     expect(root.querySelector('.target-card__gold')!.textContent).toBe('35')
-    expect(root.querySelector('.target-card__exp')!.textContent).toBe('Exp 1')
-    expect(row.children).toHaveLength(3) // attack | gold | exp
+    expect(row.querySelector('.target-card__level')!.textContent).toBe('Lv 3')
+    expect(row.textContent).not.toContain('Exp')
+    expect(row.children).toHaveLength(3) // attack | gold | level
 
     const goldItem = Object.keys(items).find((id) => items[id].type === 'gold')!
     s.player.inventory = [goldItem]
@@ -198,8 +200,7 @@ describe('mountTargetCard', () => {
     s.dungeon.npcs = [{ id: 'n1', pos: { r: 3, c: 3 }, type: 'monk' }]
     s.selection = { kind: 'npc', id: 'n1' }
     bus.emit({ type: 'selected', selection: s.selection })
-    expect(row.hidden).toBe(true)
-    expect(root.querySelector<HTMLElement>('.target-card__level')!.hidden).toBe(true)
+    expect(panel.hidden).toBe(true)
   })
 
   it('shows the selected monster with portrait, name, level and HP; hides without selection', () => {

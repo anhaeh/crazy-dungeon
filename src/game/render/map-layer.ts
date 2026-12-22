@@ -55,7 +55,7 @@ export class MapLayer {
       if (existing) { existing.setText(letter); continue }
       const [r, c] = k.split('_').map(Number)
       this.hints.set(k, this.scene.add
-        .text(c * TILE + TILE / 2, r * TILE + TILE / 2, letter, { fontFamily: PIXEL_FONT, fontSize: '16px', color: HINT_COLOR, resolution: this.scene.cameras.main.zoom })
+        .text(c * TILE + TILE / 2, r * TILE + TILE / 2, letter, { fontFamily: PIXEL_FONT, fontSize: '12px', color: HINT_COLOR, resolution: this.scene.cameras.main.zoom })
         .setOrigin(0.5)
         .setDepth(DEPTH.hint))
     }

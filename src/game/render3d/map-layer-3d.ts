@@ -15,7 +15,7 @@ const EDGE_TINTS = [0x000000, 0x666666, 0xb3b3b3, 0xffffff]
 const HINT_COLOR = 0xf0c868 // the 2D view's gold, brighter to make up for the shading
 const HINT_Y = WALL_H + 0.02 // over the walls, so none hides it
 /** Solid upright letters, turned a little so the side away from the light shows. */
-const HINT = { width: 0.62, height: 0.9, depth: 0.26, turn: -0.35 } as const
+const HINT = { width: 0.465, height: 0.675, depth: 0.195, turn: -0.35 } as const
 /** In the wall art, rows from here down are the south face; the rows just above are the roof's lip. */
 const FACE_ROW = 12
 const LIP = 4
