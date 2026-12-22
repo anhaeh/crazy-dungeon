@@ -1,0 +1,794 @@
+{
+  "heroes/archer": {
+    "url": "assets/sprites/heroes__archer.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 1,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      2000
+    ]
+  },
+  "heroes/paladin": {
+    "url": "assets/sprites/heroes__paladin.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 1,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      2000
+    ]
+  },
+  "heroes/priest": {
+    "url": "assets/sprites/heroes__priest.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 1,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      2000
+    ]
+  },
+  "heroes/wizard": {
+    "url": "assets/sprites/heroes__wizard.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 1,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      2000
+    ]
+  },
+  "monsters/Bat": {
+    "url": "assets/sprites/monsters__Bat.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 9,
+    "frameRate": 5,
+    "durations": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ]
+  },
+  "monsters/Bat_death": {
+    "url": "assets/sprites/monsters__Bat_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 11,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/BlackKnight": {
+    "url": "assets/sprites/monsters__BlackKnight.png",
+    "frameWidth": 18,
+    "frameHeight": 20,
+    "frames": 14,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/BlackKnight_death": {
+    "url": "assets/sprites/monsters__BlackKnight_death.png",
+    "frameWidth": 18,
+    "frameHeight": 20,
+    "frames": 11,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/Boss_1": {
+    "url": "assets/sprites/monsters__Boss_1.png",
+    "frameWidth": 20,
+    "frameHeight": 20,
+    "frames": 3,
+    "frameRate": 1,
+    "durations": [
+      1000,
+      1000,
+      1000
+    ]
+  },
+  "monsters/Boss_1_death": {
+    "url": "assets/sprites/monsters__Boss_1_death.png",
+    "frameWidth": 20,
+    "frameHeight": 20,
+    "frames": 10,
+    "frameRate": 10,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+    ]
+  },
+  "monsters/FireElemental": {
+    "url": "assets/sprites/monsters__FireElemental.png",
+    "frameWidth": 17,
+    "frameHeight": 34,
+    "frames": 5,
+    "frameRate": 5,
+    "durations": [
+      200,
+      200,
+      200,
+      200,
+      200
+    ]
+  },
+  "monsters/FireElemental_death": {
+    "url": "assets/sprites/monsters__FireElemental_death.png",
+    "frameWidth": 17,
+    "frameHeight": 34,
+    "frames": 11,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/Goblin": {
+    "url": "assets/sprites/monsters__Goblin.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 2,
+    "durations": [
+      1000,
+      500,
+      200,
+      200,
+      500
+    ]
+  },
+  "monsters/GoblinMarauder": {
+    "url": "assets/sprites/monsters__GoblinMarauder.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 2,
+    "durations": [
+      1000,
+      500,
+      200,
+      200,
+      500
+    ]
+  },
+  "monsters/GoblinMarauder_death": {
+    "url": "assets/sprites/monsters__GoblinMarauder_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 10,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/Goblin_death": {
+    "url": "assets/sprites/monsters__Goblin_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 6,
+    "frameRate": 7,
+    "durations": [
+      200,
+      200,
+      100,
+      100,
+      100,
+      100
+    ]
+  },
+  "monsters/Golem": {
+    "url": "assets/sprites/monsters__Golem.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 2,
+    "frameRate": 1,
+    "durations": [
+      2000,
+      500
+    ]
+  },
+  "monsters/Golem_death": {
+    "url": "assets/sprites/monsters__Golem_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "frameRate": 7,
+    "durations": [
+      200,
+      200,
+      100,
+      100,
+      100,
+      100,
+      100,
+      200
+    ]
+  },
+  "monsters/Gorgon": {
+    "url": "assets/sprites/monsters__Gorgon.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 11,
+    "frameRate": 6,
+    "durations": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      100,
+      100,
+      100,
+      100,
+      200
+    ]
+  },
+  "monsters/Gorgon_death": {
+    "url": "assets/sprites/monsters__Gorgon_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 13,
+    "frameRate": 16,
+    "durations": [
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70
+    ]
+  },
+  "monsters/IceGolem": {
+    "url": "assets/sprites/monsters__IceGolem.png",
+    "frameWidth": 16,
+    "frameHeight": 22,
+    "frames": 18,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/IceGolem_death": {
+    "url": "assets/sprites/monsters__IceGolem_death.png",
+    "frameWidth": 16,
+    "frameHeight": 22,
+    "frames": 10,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/Imp": {
+    "url": "assets/sprites/monsters__Imp.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 19,
+    "frameRate": 5,
+    "durations": [
+      500,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      100,
+      100,
+      100,
+      100
+    ]
+  },
+  "monsters/Imp_death": {
+    "url": "assets/sprites/monsters__Imp_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 7,
+    "frameRate": 9,
+    "durations": [
+      200,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+    ]
+  },
+  "monsters/IronGolem": {
+    "url": "assets/sprites/monsters__IronGolem.png",
+    "frameWidth": 17,
+    "frameHeight": 23,
+    "frames": 7,
+    "frameRate": 5,
+    "durations": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ]
+  },
+  "monsters/IronGolem_death": {
+    "url": "assets/sprites/monsters__IronGolem_death.png",
+    "frameWidth": 17,
+    "frameHeight": 23,
+    "frames": 10,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/Leech": {
+    "url": "assets/sprites/monsters__Leech.png",
+    "frameWidth": 18,
+    "frameHeight": 18,
+    "frames": 6,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/Leech_death": {
+    "url": "assets/sprites/monsters__Leech_death.png",
+    "frameWidth": 18,
+    "frameHeight": 18,
+    "frames": 10,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/Viper": {
+    "url": "assets/sprites/monsters__Viper.png",
+    "frameWidth": 19,
+    "frameHeight": 24,
+    "frames": 11,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "monsters/Viper_death": {
+    "url": "assets/sprites/monsters__Viper_death.png",
+    "frameWidth": 19,
+    "frameHeight": 24,
+    "frames": 11,
+    "frameRate": 13,
+    "durations": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ]
+  },
+  "npcs/chest": {
+    "url": "assets/sprites/npcs__chest.png",
+    "frameWidth": 18,
+    "frameHeight": 18,
+    "frames": 1,
+    "frameRate": 10,
+    "durations": [
+      100
+    ]
+  },
+  "npcs/merchant": {
+    "url": "assets/sprites/npcs__merchant.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 1,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      2000
+    ]
+  },
+  "npcs/monk": {
+    "url": "assets/sprites/npcs__monk.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 1,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      2000
+    ]
+  },
+  "npcs/necromancer": {
+    "url": "assets/sprites/npcs__necromancer.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 11,
+    "frameRate": 2,
+    "durations": [
+      2000,
+      100,
+      100,
+      100,
+      100,
+      100,
+      200,
+      2000,
+      100,
+      100,
+      100
+    ]
+  },
+  "npcs/viking": {
+    "url": "assets/sprites/npcs__viking.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 1,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      2000
+    ]
+  },
+  "npcs/zombie": {
+    "url": "assets/sprites/npcs__zombie.png",
+    "frameWidth": 42,
+    "frameHeight": 42,
+    "frames": 4,
+    "frameRate": 2,
+    "durations": [
+      500,
+      500,
+      500,
+      500
+    ]
+  },
+  "ui/intro__fire": {
+    "url": "assets/sprites/ui__intro__fire.png",
+    "frameWidth": 109,
+    "frameHeight": 95,
+    "frames": 125,
+    "frameRate": 10,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+    ]
+  },
+  "ui/intro__hands": {
+    "url": "assets/sprites/ui__intro__hands.png",
+    "frameWidth": 224,
+    "frameHeight": 132,
+    "frames": 14,
+    "frameRate": 10,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+    ]
+  },
+  "ui/intro__skullHead": {
+    "url": "assets/sprites/ui__intro__skullHead.png",
+    "frameWidth": 224,
+    "frameHeight": 194,
+    "frames": 8,
+    "frameRate": 10,
+    "durations": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+    ]
+  }
+}
