@@ -9,7 +9,7 @@ export const WALL_H = 6
 /** Source row where the roof (with its drawn rim) ends and the front begins in south-facing wall tiles. */
 const FRONT_ROW = 12
 
-export const DEPTH = { fog: 0, map: 1, hint: 2, shadow: 3, select: 4, entity: 10 } as const
+export const DEPTH = { fog: 0, map: 1, shadow: 3, select: 4, entity: 10, marker: 11 } as const
 
 /** Later rows draw over earlier ones so tall sprites and raised walls overlap correctly. */
 export const rowDepth = (r: number) => DEPTH.entity + r / 1000

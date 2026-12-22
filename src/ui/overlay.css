@@ -168,6 +168,27 @@ body { overscroll-behavior: none; }
 .target-card--npc .target-card__frame { top: 0; height: 46px; }
 .target-card--npc .target-card__name { position: static; padding-left: 54px; line-height: 46px; }
 
+/* Props: like the NPCs, with the button under the name. */
+.target-card--prop .target-card__frame { top: 0; height: 46px; }
+.target-card--prop .target-card__name { position: static; padding-left: 54px; line-height: 20px; }
+#ui .target-card__interact {
+  display: block;
+  margin: 2px 0 0 54px;
+  min-width: 96px;
+  height: 36px;
+  padding: 0 6px;
+  font-size: 16px;
+  border: 8px solid transparent;
+  border-image: url('/assets/ui/hud/dialog-btn.png') 6 fill / 8px stretch;
+  box-sizing: border-box;
+  color: #f5e7cb;
+  line-height: 1;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+#ui .target-card__interact[hidden] { display: none; }
+#ui .target-card__interact:active { transform: translateY(2px); filter: brightness(1.3); }
+
 /* ---------- Corner map (minimap-hud.ts): minimap-frame.png 9-slice, side from minimapHudBox ---------- */
 #ui .minimap-hud {
   position: absolute;
@@ -333,6 +354,7 @@ body { overscroll-behavior: none; }
 }
 #ui .dpad__center[data-mode='attack']::after { background-image: url('/assets/ui/hud/ability-swords.png'); }
 #ui .dpad__center[data-mode='talk']::after { background-image: url('/assets/ui/dungeonUI__controlsTalk.png'); image-rendering: pixelated; background-size: 28px 28px; }
+#ui .dpad__center[data-mode='interact']::after { background-image: url('/assets/ui/cursor__pick.png'); background-size: 32px 32px; }
 #ui .dpad__center:active { filter: brightness(1.4); }
 
 /* ---------- Rotate notice ---------- */
@@ -802,13 +824,12 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
 @media (pointer: fine) {
   #ui {
     --hud-margin: clamp(12px, 1.5vw, 28px);
-    /* One skill slot. Tracks the viewport so the cluster keeps the reference's share of the view. */
-    --slot: round(min(4.8vw, 8.6vh), 1px);
-    --hot-gap: round(calc(var(--slot) * 0.14), 1px);
-    /* The framed row is the six skills. The bag hangs off its left side. */
-    --cluster: calc(6 * var(--slot) + 5 * var(--hot-gap) + var(--slot) * 0.7);
+    /* One skill slot. Height-capped so bag + six skills fit under the corner map. */
+    --slot: round(min(4.6vw, 7.2vh, 70px), 1px);
+    --hot-gap: round(calc(var(--slot) * 0.16), 1px);
     --status-w: round(clamp(132px, min(14vw, 20vh), 260px), 1px);
-    --desk-combat-h: calc(var(--cluster) * 140 / 565 + var(--slot) * 2.15);
+    --vitals-w: round(clamp(240px, 26vw, 400px), 1px);
+    --rail-w: calc(var(--slot) + var(--slot) * 0.54);
   }
 
   .desk-hud { display: contents; }
@@ -907,30 +928,30 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     left: 0;
     right: 0;
     margin-inline: auto;
-    bottom: calc(var(--safe-bottom) + var(--hud-margin) + var(--desk-combat-h) + 8px);
+    bottom: calc(var(--safe-bottom) + var(--hud-margin));
   }
   .toasts {
     align-items: center;
-    max-width: min(420px, calc(100vw - 48px));
+    max-width: min(420px, calc(100vw - var(--vitals-w) - var(--rail-w) - 4 * var(--hud-margin)));
   }
 
-  .desk-combat {
+  .desk-combat { display: contents; }
+
+  .desk-vitals {
     position: absolute;
-    left: 0;
-    right: 0;
+    left: calc(var(--safe-left) + var(--hud-margin));
     bottom: calc(var(--safe-bottom) + var(--hud-margin));
-    width: max-content;
-    margin-inline: auto;
+    width: var(--vitals-w);
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 2px;
     pointer-events: none;
   }
 
   .desk-hp {
     position: relative;
-    width: var(--cluster);
+    width: 100%;
     aspect-ratio: 565 / 140;
     flex: none;
     background: url('/assets/ui/hud/desktop/hp-frame.png') center / 100% 100% no-repeat;
@@ -975,13 +996,13 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   }
 
   .desk-xp {
-    width: var(--cluster);
+    width: 100%;
     box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: calc(var(--slot) * 0.16);
     color: #f5e7cb;
-    padding: 0 calc(var(--slot) * 0.2);
+    padding: 0 calc(var(--slot) * 0.12);
   }
   .desk-xp__level,
   .desk-xp__text { font-size: calc(var(--slot) * 0.3); line-height: 1; white-space: nowrap; }
@@ -1002,18 +1023,20 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   .desk-xp__fill { height: 100%; width: 0; background: #d7a441; }
 
   .desk-plate {
-    position: relative;
-    width: var(--cluster);
-    box-sizing: border-box;
-    padding: calc(var(--slot) * 0.16) calc(var(--slot) * 0.35) calc(var(--slot) * 0.36);
-    background: url('/assets/ui/hud/desktop/hotbar-backing.png') center / 100% 100% no-repeat;
-    image-rendering: pixelated;
+    position: absolute;
+    right: calc(var(--safe-right) + var(--hud-margin));
+    bottom: calc(var(--safe-bottom) + var(--hud-margin));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: calc(var(--hot-gap) * 1.4);
     pointer-events: none;
   }
 
   .desk-hotbar {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: flex-end;
     gap: var(--hot-gap);
     pointer-events: none;
   }
@@ -1072,6 +1095,14 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     line-height: 1;
     pointer-events: none;
   }
+  /* Side rail: keycaps sit toward the playfield so they stay on screen. */
+  .desk-slot .desk-keycap,
+  .desk-bag .desk-keycap {
+    left: auto;
+    right: calc(100% + var(--slot) * 0.08);
+    bottom: 50%;
+    translate: 0 50%;
+  }
   /* After .desk-keycap so the corner anchor and the map-sized cap win over the slot keycaps. */
   .desk-mapkey.desk-keycap {
     left: auto;
@@ -1083,9 +1114,7 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   }
 
   #ui .desk-bag {
-    position: absolute;
-    right: calc(100% + var(--hot-gap));
-    bottom: calc(var(--slot) * 0.36);
+    position: relative;
     width: var(--slot);
     height: var(--slot);
     background: url('/assets/ui/hud/desktop/slot-default.png') center / 100% 100% no-repeat;

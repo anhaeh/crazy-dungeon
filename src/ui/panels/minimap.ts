@@ -3,7 +3,7 @@ import { key } from '../../core/types'
 import { h } from '../dom'
 import { openSheet, type PanelDeps } from './sheet'
 
-export const MINIMAP_COLORS = { player: '#fff', portal: '#3c3', wall: '#2a2a2a', floor: '#888' } as const
+export const MINIMAP_COLORS = { player: '#fff', portal: '#3c3', wall: '#2a2a2a', floor: '#888', prop: '#5a5a5a' } as const
 
 /** CSS px per cell so the map fills the available width: clamp(floor(width / cols), 2, 8). */
 export function minimapCellSize(availableWidth: number, cols: number): number {
@@ -17,7 +17,8 @@ export function cellColor(s: GameState, r: number, c: number): string | null {
   if (s.player.pos.r === r && s.player.pos.c === c) return MINIMAP_COLORS.player
   if (s.fogEnabled && !s.discovered.has(key({ r, c }))) return null
   if (tile === 'P') return MINIMAP_COLORS.portal
-  return tile === 1 ? MINIMAP_COLORS.wall : MINIMAP_COLORS.floor
+  if (tile === 1) return MINIMAP_COLORS.wall
+  return s.dungeon.props[key({ r, c })] ? MINIMAP_COLORS.prop : MINIMAP_COLORS.floor
 }
 
 /** Device-pixel ratio rounded to an integer ≥ 1, so cells stay crisp. */

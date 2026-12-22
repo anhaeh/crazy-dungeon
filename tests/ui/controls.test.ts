@@ -221,6 +221,28 @@ describe('mountTargetCard', () => {
     expect(card.hidden).toBe(true)
   })
 
+  it('shows a prop with a button to search it, until it is searched', () => {
+    const s = setup()
+    s.dungeon.theme = 'cave'
+    s.dungeon.props = { '1_1': 'giant_mushroom' }
+    s.selection = { kind: 'prop', id: '1_1' }
+    const ctrl = fakeCtrl(s)
+    const bus = createBus()
+    mountTargetCard(root, ctrl, bus)
+    mountDpad(root, ctrl, bus)
+    const card = root.querySelector<HTMLElement>('.target-card')!
+    const button = card.querySelector<HTMLElement>('.target-card__interact')!
+    expect(card.querySelector('img')!.getAttribute('src')).toBe('assets/terrains/cave/portraits/giant_mushroom.png')
+    expect(card.querySelector('.target-card__name')!.textContent).toBe('Giant mushroom')
+    expect(button.hidden).toBe(false)
+    expect(root.querySelector<HTMLElement>('.dpad__center')!.dataset.mode).toBe('interact')
+    down(button)
+    expect(ctrl.dispatched).toEqual([{ kind: 'confirm' }])
+    s.searched.set('1_1', null)
+    bus.emit({ type: 'stateChanged' })
+    expect(card.hidden).toBe(true)
+  })
+
   it('shows an NPC portrait and name', () => {
     const s = setup()
     s.dungeon.npcs = [{ id: 'n1', pos: { r: 1, c: 1 }, type: 'merchant' }]

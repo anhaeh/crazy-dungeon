@@ -12,6 +12,7 @@ export interface Dungeon {
   tiles: Tile[][]; wallSprites: Record<string, WallSprite>
   portal: Pos; playerStart: Pos
   monsters: MonsterState[]; npcs: NpcState[]; items: Record<string, string> // key(pos) -> itemId
+  props: Record<string, string> // key(pos) -> id of the scenery that blocks the cell
 }
 export interface SkillSlot { id: string; charges: number }
 export interface PlayerState {
@@ -20,10 +21,15 @@ export interface PlayerState {
   damage: number; gold: number; score: number; area: number
   skills: SkillSlot[]; inventory: string[] // itemIds, max 10
 }
-export type Selection = { kind: 'monster' | 'npc'; id: string } | null
+/** Things a hero's passive skill senses through the fog. */
+export type Marker = 'monster' | 'npc' | 'exit'
+/** The id of a prop is the key of its cell. */
+export type Selection = { kind: 'monster' | 'npc' | 'prop'; id: string } | null
 export interface GameState {
   phase: 'playing' | 'dead' | 'won'
   player: PlayerState; dungeon: Dungeon
+  /** Props already searched in this dungeon, by cell: the item left inside for lack of room, or null when there is nothing left. */
+  searched: Map<string, string | null>
   discovered: Set<string>; fogEnabled: boolean; selection: Selection
   /** The player as they entered the current dungeon: what Save writes. */
   entrySnapshot: SaveData | null
@@ -50,15 +56,17 @@ export type LogKind =
 export type GameEvent =
   | { type: 'moved'; from: Pos; to: Pos } | { type: 'bumped'; dir: Dir }
   | { type: 'selected'; selection: Selection }
-  /** `skill`: the hit came from a skill, not a basic attack. */
-  | { type: 'damageDealt'; monsterId: string; amount: number; critical: boolean; skill?: boolean }
-  | { type: 'playerDamaged'; amount: number; monsterId?: string } | { type: 'healed'; amount: number }
+  /** `skill`: id of the skill the hit or the healing came from; absent for basic attacks and potions. */
+  | { type: 'damageDealt'; monsterId: string; amount: number; critical: boolean; skill?: string }
+  | { type: 'playerDamaged'; amount: number; monsterId?: string } | { type: 'healed'; amount: number; skill?: string }
   | { type: 'monsterDied'; monsterId: string } | { type: 'itemDropped'; itemId: string; pos: Pos; monsterId: string }
   | { type: 'itemDiscarded'; itemId: string }
   | { type: 'itemPicked'; itemId: string; pos: Pos } | { type: 'levelUp'; level: number }
   | { type: 'fogChanged' } | { type: 'dungeonEntered' }
   | { type: 'npcDialog'; dialog: NpcDialog } | { type: 'npcRemoved'; npcId: string }
   | { type: 'shopOpened'; npcId: string }
+  /** Without `itemId` nor `gold`, there was nothing. */
+  | { type: 'propSearched'; pos: Pos; itemId?: string; gold?: number }
   /** `log`: the toast also goes to the quest log, as that kind. */
   | { type: 'toast'; text: string; log?: LogKind } | { type: 'stateChanged' }
   | { type: 'gameOver' } | { type: 'victory' }

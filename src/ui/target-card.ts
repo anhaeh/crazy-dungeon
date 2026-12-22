@@ -1,10 +1,11 @@
 import type { Bus } from '../bridge/bus'
 import type { Controller } from '../bridge/controller'
 import { monsterAttack, monsterGold, monsterMaxHealth } from '../core/rules/combat'
-import { monsters } from '../data'
-import { h } from './dom'
+import { searchable } from '../core/rules/props'
+import { monsters, props } from '../data'
+import { h, onTap } from './dom'
 
-/** Card under the top bar. Monster: the hero's panel with the portrait instead of the heart and rows for name, HP and attack | gold | level. NPC: portrait and name. */
+/** Card under the top bar. Monster: the hero's panel with the portrait instead of the heart and rows for name, HP and attack | gold | level. NPC: portrait and name. Prop: also a button to search it. */
 export function mountTargetCard(root: HTMLElement, ctrl: Controller, bus: Bus): HTMLElement {
   const img = h('img', { class: 'target-card__portrait', alt: '' }) as HTMLImageElement
   const name = h('div', { class: 'target-card__name' })
@@ -20,10 +21,13 @@ export function mountTargetCard(root: HTMLElement, ctrl: Controller, bus: Bus): 
     level,
   )
   const panel = h('div', { class: 'topbar__info target-card__panel' }, bar, statsRow)
+  const interact = h('button', { class: 'target-card__interact ui-control', type: 'button' }, 'Interact')
+  onTap(interact, () => ctrl.dispatch({ kind: 'confirm' }))
   const el = h('div', { class: 'target-card', hidden: true },
     h('div', { class: 'target-card__frame' }, img),
     name,
     panel,
+    interact,
   )
 
   const refresh = () => {
@@ -31,8 +35,11 @@ export function mountTargetCard(root: HTMLElement, ctrl: Controller, bus: Bus): 
     const sel = s.selection
     const m = sel?.kind === 'monster' ? s.dungeon.monsters.find((x) => x.id === sel.id && x.alive) : undefined
     const n = sel?.kind === 'npc' ? s.dungeon.npcs.find((x) => x.id === sel.id) : undefined
-    el.hidden = !m && !n
+    const prop = sel?.kind === 'prop' && searchable(s, sel.id) ? props[s.dungeon.theme].find((x) => x.id === s.dungeon.props[sel.id]) : undefined
+    el.hidden = !m && !n && !prop
     el.classList.toggle('target-card--npc', !!n)
+    el.classList.toggle('target-card--prop', !!prop)
+    interact.hidden = !prop
     if (m) {
       const def = monsters[m.kind]
       const max = monsterMaxHealth(m)
@@ -49,6 +56,11 @@ export function mountTargetCard(root: HTMLElement, ctrl: Controller, bus: Bus): 
     else if (n) {
       img.src = `assets/npcs/portraits/${n.type}.png`
       name.textContent = n.type[0].toUpperCase() + n.type.slice(1)
+      panel.hidden = true
+    }
+    else if (prop) {
+      img.src = `assets/terrains/${s.dungeon.theme}/portraits/${prop.id}.png`
+      name.textContent = prop.name
       panel.hidden = true
     }
   }

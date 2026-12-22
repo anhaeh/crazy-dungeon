@@ -4,6 +4,7 @@ import { createRng } from '../rng'
 import { key } from '../types'
 import type { Dungeon as DungeonState, MonsterState, NpcState, NpcType, Pos, Rng, Theme, Tile } from '../types'
 import { generateBossRoom } from './boss'
+import { placeProps } from './props'
 import { computeWallSprites } from './walls'
 
 export interface GenInput { number: number; area: number; playerLevel: number; learnedSkills: string[]; seed: number }
@@ -137,8 +138,9 @@ export function generateDungeon(i: GenInput): DungeonState {
     dropItems[key(pos)] = item
   }
 
-  return {
+  const d = {
     number: i.number, seed: i.seed, bossId: null, theme, tiles, wallSprites,
     portal, playerStart: start, monsters, npcs, items: dropItems,
   }
+  return { ...d, props: placeProps(d) }
 }

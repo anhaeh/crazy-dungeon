@@ -20,6 +20,9 @@ export function monsterGold(m: MonsterState, p: PlayerState): number {
   return Math.ceil(monsters[m.kind].gold * stats(p).goldMultiplier)
 }
 
+/** Rolls whether the player finds an item, in a dead monster or in the scenery. */
+export const dropsItem = (p: PlayerState, rng: Rng): boolean => rng.next() > (p.level < 5 ? 0.85 : 0.95)
+
 export function levelUp(p: PlayerState): GameEvent[] {
   const inc = heroes[p.classId].incrementalStats
   p.baseAttack += inc.attack
@@ -37,17 +40,17 @@ export function levelUp(p: PlayerState): GameEvent[] {
 }
 
 /** Restores up to `n` HP. Emits `healed` with the amount actually restored. */
-export function restoreLife(p: PlayerState, n: number): GameEvent[] {
+export function restoreLife(p: PlayerState, n: number, skill?: string): GameEvent[] {
   if (p.damage <= 0) return [{ type: 'toast', text: 'Player has full health' }]
   const amount = Math.min(n, p.damage)
   p.damage -= amount
   return [
-    { type: 'healed', amount },
+    { type: 'healed', amount, skill },
     { type: 'toast', text: `Player restored ${amount} HP`, log: 'heal' },
   ]
 }
 
-export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: boolean; skill?: boolean }): GameEvent[] {
+export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: boolean; skill?: string }): GameEvent[] {
   if (s.phase !== 'playing' || s.selection?.kind !== 'monster') return []
   const id = s.selection.id
   const monster = s.dungeon.monsters.find((m) => m.id === id)
@@ -76,9 +79,8 @@ export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: 
     )
     p.exp += MONSTER_EXP
     if (p.exp >= p.nextLevelExp) events.push(...levelUp(p))
-    const dropThreshold = p.level < 5 ? 0.85 : 0.95
     const k = key(monster.pos)
-    if (rng.next() > dropThreshold && !(k in s.dungeon.items)) {
+    if (dropsItem(p, rng) && !(k in s.dungeon.items)) {
       s.dungeon.items[k] = 'potion'
       events.push({ type: 'itemDropped', itemId: 'potion', pos: { ...monster.pos }, monsterId: monster.id })
     }

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { heroes } from '../../src/data'
-import { cameraOffset, fogRange, FOV, inLineWithFloor, LETTER_OUTLINES, PITCH, roofKey, STAR_Y, starZone, WALL_H } from '../../src/game/render3d/geometry'
+import { cameraOffset, fogRange, FOV, inLineWithFloor, PITCH, roofKey, STAR_Y, starZone, WALL_H } from '../../src/game/render3d/geometry'
 import { TILES_ACROSS } from '../../src/game/zoom'
 
 describe('3D view geometry', () => {
@@ -22,9 +21,6 @@ describe('3D view geometry', () => {
   it('names a roof by its open sides and corner dots', () => {
     expect(roofKey()).toBe('top|')
     expect(roofKey({ imageWall: '_ns', dotClass: 'ew', diagonalClass: 'e' })).toBe('top_ns|ew')
-  })
-  it('has an outline for every hero\'s passive hint letter', () => {
-    for (const h of Object.values(heroes)) expect(LETTER_OUTLINES).toHaveProperty(h.passiveSkills[0].mapLetter)
   })
   it.each([[390, 844], [768, 1024], [844, 390]])('covers with stars everything the camera sees, one step ahead included, at %ix%i', (w, h) => {
     const cam = cameraOffset(w, h)

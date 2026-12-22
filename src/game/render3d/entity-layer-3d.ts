@@ -3,11 +3,13 @@ import { monsterMaxHealth } from '../../core/rules/combat'
 import { key } from '../../core/types'
 import type { GameState, MonsterState, Pos } from '../../core/types'
 import { monsters } from '../../data'
-import { createHeroPose } from '../render/hero-pose'
-import type { HeroPose } from '../render/hero-pose'
+import { createHeroPose, dirTo } from '../render/hero-pose'
+import type { Animated, HeroPose } from '../render/hero-pose'
+import { MonsterPose } from '../render/monster-pose'
 import { isFogged } from '../render/relief'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { computeZoom, TILE } from '../zoom'
+import { Chest3D } from './chest-3d'
 import { PITCH, STRETCH, WALL_H } from './geometry'
 
 const BLOB_KEY = 'world3d:blob'
@@ -30,6 +32,8 @@ export interface View3D {
   level?: Phaser.GameObjects.Text
   monster?: MonsterState
   bar?: HealthBar
+  /** Monsters only. */
+  pose?: MonsterPose
 }
 
 /** What is left and what is lost, side by side. They stand in the world so whoever is in front covers them. */
@@ -43,6 +47,7 @@ export class EntityLayer3D {
   heroLocked = false
   private monsters = new Map<string, View3D>()
   private npcs = new Map<string, View3D>()
+  private chests = new Map<string, Chest3D>()
   private items = new Map<string, View3D>() // `${cellKey}:${itemId}`
 
   constructor(private scene: Phaser.Scene, private world: Phaser.GameObjects.World3D) {
@@ -58,7 +63,7 @@ export class EntityLayer3D {
   /** Expects an empty world: the scene clears it, as it also holds the map. */
   build(s: GameState): void {
     for (const v of this.monsters.values()) v.level?.destroy()
-    for (const m of [this.monsters, this.npcs, this.items]) m.clear()
+    for (const m of [this.monsters, this.npcs, this.chests, this.items]) m.clear()
     this.heroLocked = false
     const heroKey = `heroes/${s.player.classId}`
     this.hero = this.create(heroKey)
@@ -81,6 +86,7 @@ export class EntityLayer3D {
       let v = this.monsters.get(m.id)
       if (!v) this.monsters.set(m.id, v = this.createMonster(m))
       this.place(v, m.pos, visible(m.pos))
+      v.pose!.face(dirTo(m.pos, s.player.pos))
       // A wall to the south would hide the bar, so it goes over it; the hero can't be standing there.
       v.bar!.y = d.tiles[m.pos.r + 1]?.[m.pos.c] === 1 ? WALL_H + BAR_Y : BAR_Y
     }
@@ -89,11 +95,18 @@ export class EntityLayer3D {
     const seenNpcs = new Set<string>()
     for (const n of d.npcs) {
       seenNpcs.add(n.id)
+      if (n.type === 'chest') {
+        let chest = this.chests.get(n.id)
+        if (!chest) this.chests.set(n.id, chest = new Chest3D(this.scene, this.world, n.pos))
+        chest.setVisible(visible(n.pos))
+        continue
+      }
       let v = this.npcs.get(n.id)
       if (!v) this.npcs.set(n.id, v = this.create(`npcs/${n.type}`))
       this.place(v, n.pos, visible(n.pos))
     }
     this.prune(this.npcs, seenNpcs)
+    for (const [id, chest] of this.chests) if (!seenNpcs.has(id)) { chest.destroy(); this.chests.delete(id) }
 
     const seenItems = new Set<string>()
     for (const [cell, itemId] of Object.entries(d.items)) {
@@ -107,10 +120,11 @@ export class EntityLayer3D {
     this.prune(this.items, seenItems)
   }
 
-  /** Every frame, once the camera has moved: the hero's shadow, the health bars and the level labels. */
+  /** Every frame, once the camera has moved: the hero's shadow, the light of the chests, the health bars and the level labels. */
   updateOverlay(): void {
     const { body, shadow } = this.hero
     shadow.setPosition(body.x, BLOB_Y, body.z)
+    for (const chest of this.chests.values()) chest.update(this.scene.time.now)
     const px = computeZoom(this.scene.scale.width)
     for (const v of this.monsters.values()) {
       this.updateBar(v)
@@ -185,7 +199,9 @@ export class EntityLayer3D {
     }).setDepth(2)
     const part = (color: number) => this.world.addBillboard(0, 0, 0, '__WHITE').setOrigin(0, 1).setLighting(false).setTint(color).setVisible(false)
     const bar = { left: part(0x960000), lost: part(0x000000), y: BAR_Y }
-    return { ...this.create(`monsters/${monsters[m.kind].image}`), level, monster: m, bar }
+    const texture = `monsters/${monsters[m.kind].image}`
+    const view = this.create(texture)
+    return { ...view, level, monster: m, bar, pose: new MonsterPose(this.scene.anims, view.body as unknown as Animated, texture) }
   }
 
   private place(v: View3D, { r, c }: Pos, visible: boolean, dz = 0): void {
