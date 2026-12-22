@@ -24,9 +24,11 @@ Mobile:
 ![Attack](screens/mobile_attack.png)
 ![Bag](screens/mobile_bag.png)
 
-## Live demo link
+## Live demo
 
 https://crazydungeons.web.app/ (still the original Vue version)
+https://crazydungeons.andreshaehnel.com.ar (V2 phaser version)
+
 
 ## Run locally
 
