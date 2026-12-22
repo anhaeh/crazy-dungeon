@@ -34,6 +34,15 @@ Sprite sheets: Phaser cannot play GIFs, so the animated GIFs under `public/asset
 npm run assets     # node tools/gif-to-sheet.mjs
 ```
 
+The walk, turn, attack, skill and death sprites added to the original art are drawn by the scripts in `tools/sprites/`. Edit the drawing and re-run its script, which overwrites the sheets in `public/assets/` and leaves enlarged previews in `crazy-dungeon-sprites/` inside the system's temp folder:
+
+```bash
+node tools/sprites/gen-monster-attacks.mjs
+node tools/sprites/gen-monster-deaths.mjs && npm run assets   # deaths are GIFs
+```
+
+A sheet retouched in an image editor loses those changes when its script runs again. `paladin_walk.png` and `paladin_attack.png` were, so their scripts only write to the preview folder.
+
 The dungeon is drawn in 3D with Phaser's `World3D`. The in-game menu has a button to switch to the 2D view and back; the choice is remembered. 2D is also used without WebGL or with `?2d` in the URL.
 
 In dev builds `window.__debug` exposes `kill()`, `goto(n)`, `win()` and `state()` for manual testing; it is stripped from production builds.
@@ -53,7 +62,7 @@ src/ui       DOM/CSS overlay: HUD, D-pad, skills bar, toasts, bottom-sheet panel
 src/data     game data JSON (heroes, items, monsters, NPCs, skills, terrains).
 src/main.ts  router: main menu → class select / load → game → end screen.
 tests/       Vitest suites mirroring src/.
-tools/       asset pipeline (gif-to-sheet).
+tools/       asset pipeline (gif-to-sheet) and sprite generators (sprites/).
 ```
 
 ## Controls
