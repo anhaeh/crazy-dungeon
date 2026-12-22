@@ -46,7 +46,7 @@ const buf=Buffer.alloc(W*N*H*4)
 f.forEach((img,i)=>img.forEach((l,y)=>l.forEach((p,x)=>{if(p)buf.set(p,(y*W*N+i*W+x)*4)})))
 const png=await sharp(buf,{raw:{width:W*N,height:H,channels:4}}).png().toBuffer()
 await sharp(png).toFile(ROOT+'public/assets/heroes/paladin_death.png')
-const tile=await sharp(ROOT+'public/assets/terrains/crypt/base.png').resize(16,16,{kernel:'nearest'}).png().toBuffer()
+const tile=await sharp(ROOT+'public/assets/terrains/crypt/floors.png').extract({ left: 0, top: 0, width: 20, height: 20 }).resize(16,16,{kernel:'nearest'}).png().toBuffer()
 const floor=async(w,h,layers,k,file)=>{const a=await sharp({create:{width:w,height:h,channels:4,background:'#000'}}).composite([{input:tile,tile:true,gravity:'northwest'},...layers]).png().toBuffer();await sharp(a).resize(w*k,h*k,{kernel:'nearest'}).png().toFile(OUT+file)}
 await floor(W*N,H,[{input:png}],8,'death_x8.png')
 for(let i=0;i<N;i++)await floor(W,H,[{input:await sharp(png).extract({left:i*W,top:0,width:W,height:H}).toBuffer()}],8,`death_${i}.png`)

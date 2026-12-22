@@ -41,6 +41,8 @@ node tools/sprites/gen-monster-attacks.mjs
 node tools/sprites/gen-monster-deaths.mjs && npm run assets   # deaths are GIFs
 ```
 
+The floors and walls of each theme are drawn by `node tools/gen-terrains.mjs [theme ...]`, from the palettes and drawings in `tools/terrains/`. `src/game/render/skin.ts` picks the variant of each cell.
+
 A sheet retouched in an image editor loses those changes when its script runs again. `paladin_walk.png` and `paladin_attack.png` were, so their scripts only write to the preview folder.
 
 The dungeon is drawn in 3D with Phaser's `World3D`. The in-game menu has a button to switch to the 2D view and back; the choice is remembered. 2D is also used without WebGL or with `?2d` in the URL.
@@ -62,7 +64,7 @@ src/ui       DOM/CSS overlay: HUD, D-pad, skills bar, toasts, bottom-sheet panel
 src/data     game data JSON (heroes, items, monsters, NPCs, skills, terrains).
 src/main.ts  router: main menu → class select / load → game → end screen.
 tests/       Vitest suites mirroring src/.
-tools/       asset pipeline (gif-to-sheet) and sprite generators (sprites/).
+tools/       asset pipeline (gif-to-sheet), sprite generators (sprites/) and terrain generator (gen-terrains, terrains/).
 ```
 
 ## Controls

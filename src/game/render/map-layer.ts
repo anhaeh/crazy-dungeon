@@ -2,10 +2,11 @@ import * as Phaser from 'phaser'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
 import type { Dungeon, GameState, Pos, Tile } from '../../core/types'
-import { terrains } from '../../data'
 import { PIXEL_FONT, PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { coveringWalls, DEPTH, floorShadows, isFogged, shadowVisible, WALL_H, wallDepth, wallPieces } from './relief'
+import { dungeonSkin, WALL_SUFFIXES } from './skin'
+import type { Skin } from './skin'
 
 const HINT_COLOR = '#bfa561'
 
@@ -27,7 +28,8 @@ export class MapLayer {
 
   build(d: Dungeon): void {
     this.clear()
-    d.tiles.forEach((row, r) => row.forEach((tile, c) => this.cells.set(key({ r, c }), this.buildCell(d, r, c, tile))))
+    const skin = dungeonSkin(d)
+    d.tiles.forEach((row, r) => row.forEach((tile, c) => this.cells.set(key({ r, c }), this.buildCell(d, skin, r, c, tile))))
   }
 
   /** Redraws the hint letters at the camera's zoom, so they aren't scaled up. */
@@ -61,12 +63,13 @@ export class MapLayer {
     }
   }
 
-  private buildCell(d: Dungeon, r: number, c: number, tile: Tile): Phaser.GameObjects.Image[] {
-    if (tile === 1) return this.buildWall(d, r, c)
+  private buildCell(d: Dungeon, skin: Skin, r: number, c: number, tile: Tile): Phaser.GameObjects.Image[] {
+    if (tile === 1) return this.buildWall(d, r, c, skin.walls.get(key({ r, c }))!)
     const x = c * TILE
     const y = r * TILE
     // The image fills the tile (some sources aren't 20×20, e.g. Portal is 24×24).
-    const texture = tile === 'P' ? PORTAL_KEY : terrainKey(d.theme, terrains[tile].image)
+    const floor = skin.floors.get(key({ r, c }))
+    const texture = floor ? terrainKey(d.theme, floor.sheet) : PORTAL_KEY
     const shade = (wall: Pos, w: number, h: number, dy = 0) => this.shadows.push({
       rect: this.scene.add.rectangle(x, y + dy, w, h, 0x000000, SHADOW_ALPHA).setOrigin(0).setDepth(DEPTH.shadow),
       floor: { r, c }, wall,
@@ -74,18 +77,19 @@ export class MapLayer {
     const { north, west } = floorShadows(d.tiles, { r, c })
     if (north) shade({ r: r - 1, c }, TILE, SHADOW_NORTH)
     if (west) shade({ r, c: c - 1 }, SHADOW_WEST, north ? TILE - SHADOW_NORTH : TILE, north ? SHADOW_NORTH : 0)
-    return [this.scene.add.image(x, y, texture).setOrigin(0).setDisplaySize(TILE, TILE).setDepth(DEPTH.map)]
+    return [this.scene.add.image(x, y, texture, floor?.frame).setOrigin(0).setDisplaySize(TILE, TILE).setDepth(DEPTH.map)]
   }
 
-  private buildWall(d: Dungeon, r: number, c: number): Phaser.GameObjects.Image[] {
+  private buildWall(d: Dungeon, r: number, c: number, variant: number): Phaser.GameObjects.Image[] {
     const x = c * TILE
     const y = r * TILE
     const ws = d.wallSprites[key({ r, c })]
-    const img = (name: string, dy: number) =>
-      this.scene.add.image(x, y + dy, terrainKey(d.theme, name)).setOrigin(0).setDepth(wallDepth(r))
+    const img = (name: string, dy: number, frame?: number) =>
+      this.scene.add.image(x, y + dy, terrainKey(d.theme, name), frame).setOrigin(0).setDepth(wallDepth(r))
     const suffix = ws?.imageWall ?? ''
+    const frame = variant * WALL_SUFFIXES.length + WALL_SUFFIXES.indexOf(suffix)
     const out = wallPieces(suffix.includes('s')).map((p) => {
-      const piece = img(terrains[1].image + suffix, p.dy).setCrop(0, p.srcY, TILE, p.srcH)
+      const piece = img('walls', p.dy, frame).setCrop(0, p.srcY, TILE, p.srcH)
       if (p.cap) this.caps.set(key({ r, c }), piece)
       return piece
     })

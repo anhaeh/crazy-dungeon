@@ -61,7 +61,7 @@ async function sheet(id){
   await sharp(png).toFile(`${ROOT}public/assets/heroes/${id}_death.png`)
   return png
 }
-const tile=await sharp(ROOT+'public/assets/terrains/crypt/base.png').resize(16,16,{kernel:'nearest'}).png().toBuffer()
+const tile=await sharp(ROOT+'public/assets/terrains/crypt/floors.png').extract({ left: 0, top: 0, width: 20, height: 20 }).resize(16,16,{kernel:'nearest'}).png().toBuffer()
 const floor=async(w,h,layers,k)=>{const a=await sharp({create:{width:w,height:h,channels:4,background:'#000'}}).composite([{input:tile,tile:true,gravity:'northwest'},...layers]).png().toBuffer();return sharp(a).resize(w*k,h*k,{kernel:'nearest'}).png().toBuffer()}
 const sheets=[];for(const id of Object.keys(HEROES))sheets.push(await sheet(id))
 await sharp(await floor(W*N,H*3,sheets.map((input,i)=>({input,left:0,top:i*H})),8)).toFile(OUT+'deaths_x8.png')

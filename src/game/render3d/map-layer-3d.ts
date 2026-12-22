@@ -1,9 +1,10 @@
 import * as Phaser from 'phaser'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
-import type { Dungeon, GameState, Theme } from '../../core/types'
-import { terrains } from '../../data'
+import type { Dungeon, GameState, Theme, WallSprite } from '../../core/types'
 import { fogDistance, isFogged } from '../render/relief'
+import { dungeonSkin, FLOOR_SKINS, WALL_SUFFIXES, WALL_VARIANTS } from '../render/skin'
+import type { FloorSkin } from '../render/skin'
 import { PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { inLineWithFloor, LETTER_OUTLINES, roofKey, WALL_H } from './geometry'
@@ -19,10 +20,14 @@ const HINT = { width: 0.465, height: 0.675, depth: 0.195, turn: -0.35 } as const
 /** In the wall art, rows from here down are the south face; the rows just above are the roof's lip. */
 const FACE_ROW = 12
 const LIP = 4
-const WALL_SIDES = ['', '_e', '_es', '_esw', '_ew', '_n', '_ne', '_nes', '_nesw', '_new', '_ns', '_nsw', '_nw', '_s', '_sw', '_w']
-const ROOFS = WALL_SIDES.flatMap((imageWall) => ['', 'e', 'w', 'ew'].map((dotClass) => ({ imageWall, dotClass, diagonalClass: '' })))
-const FLOORS = ['base', 'base_a', 'base_b']
+const ROOFS = WALL_SUFFIXES.flatMap((imageWall) => ['', 'e', 'w', 'ew'].map((dotClass) => ({ imageWall, dotClass, diagonalClass: '' })))
 const CELL = TILE + 2 // atlas cells keep a 1 px gutter
+const ATLAS_COLS = 24
+const ATLAS_ROWS = Math.ceil((FLOOR_SKINS.length + WALL_VARIANTS * (1 + ROOFS.length)) / ATLAS_COLS)
+
+const floorFrame = (f: FloorSkin) => `${f.sheet}:${f.frame}`
+const roofFrame = (variant: number, ws?: WallSprite) => `${variant}:${roofKey(ws)}`
+const faceFrame = (variant: number) => `${variant}:face`
 
 /** Floors, walls and portal; passive hint letters float above. Fogged cells are hidden, which leaves room for the stars. */
 export class MapLayer3D {
@@ -36,11 +41,15 @@ export class MapLayer3D {
     this.cells.clear()
     this.hints.clear()
     const atlas = this.themeAtlas(d.theme)
-    d.tiles.forEach((row, r) => row.forEach((tile, c) => {
-      const mesh = tile === 'P' ? this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
-        : terrains[tile].available ? this.world.addPlane(c, 0, r, 1, 1, atlas, terrains[tile].image)
-        : this.world.addBox(c, WALL_H / 2, r, 1, WALL_H, 1, atlas, [roofKey(d.wallSprites[key({ r, c })]), roofKey(), 'face'])
-      this.cells.set(key({ r, c }), mesh)
+    const skin = dungeonSkin(d)
+    d.tiles.forEach((row, r) => row.forEach((_tile, c) => {
+      const at = key({ r, c })
+      const floor = skin.floors.get(at)
+      const wall = skin.walls.get(at)
+      const mesh = floor ? this.world.addPlane(c, 0, r, 1, 1, atlas, floorFrame(floor))
+        : wall === undefined ? this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
+        : this.world.addBox(c, WALL_H / 2, r, 1, WALL_H, 1, atlas, [roofFrame(wall, d.wallSprites[at]), roofFrame(wall), faceFrame(wall)])
+      this.cells.set(at, mesh)
     }))
   }
 
@@ -60,38 +69,44 @@ export class MapLayer3D {
     }
   }
 
-  /** One texture per theme (so walls and floors batch): floors, the shared wall face and every roof. */
+  /** One texture per theme (so walls and floors batch): every floor, and the face and roofs of each wall variant. */
   private themeAtlas(theme: Theme): string {
     const name = `world3d:${theme}`
     if (this.scene.textures.exists(name)) return name
     const src = (image: string) => this.scene.textures.get(terrainKey(theme, image)).getSourceImage() as HTMLImageElement
-    const tex = this.scene.textures.createCanvas(name, CELL * (FLOORS.length + 1 + ROOFS.length), CELL)!
+    const tex = this.scene.textures.createCanvas(name, CELL * ATLAS_COLS, CELL * ATLAS_ROWS)!
     const ctx = tex.getContext()
     ctx.imageSmoothingEnabled = false
-    let x = 1
-    const add = (frame: string, h: number, draw: () => void) => {
-      draw()
-      // Repeat the edge pixels into the gutter, or thin dark seams show between tiles.
-      ctx.drawImage(tex.canvas, x, 1, TILE, 1, x, 0, TILE, 1)
-      ctx.drawImage(tex.canvas, x, h, TILE, 1, x, h + 1, TILE, 1)
-      ctx.drawImage(tex.canvas, x, 0, 1, CELL, x - 1, 0, 1, CELL)
-      ctx.drawImage(tex.canvas, x + TILE - 1, 0, 1, CELL, x + TILE, 0, 1, CELL)
-      tex.add(frame, 0, x, 1, TILE, h)
-      x += CELL
+    let cell = 0
+    const add = (frame: string, h: number, draw: (x: number, y: number) => void) => {
+      const x = (cell % ATLAS_COLS) * CELL + 1
+      const y = Math.floor(cell / ATLAS_COLS) * CELL + 1
+      // Shifted copies underneath fill the gutter with the edge pixels, or thin dark seams show between tiles.
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]) draw(x + dx, y + dy)
+      tex.add(frame, 0, x, y, TILE, h)
+      cell++
     }
-    for (const f of FLOORS) add(f, TILE, () => ctx.drawImage(src(f), x, 1, TILE, TILE))
-    const faceH = TILE - FACE_ROW
-    add('face', faceH, () => ctx.drawImage(src('solid_s'), 0, FACE_ROW, TILE, faceH, x, 1, TILE, faceH))
+    /** Copies `h` rows of a sheet's tile, starting `from` rows down. */
+    const copy = (sheet: string, frame: number, x: number, y: number, from = 0, h = TILE) => {
+      const img = src(sheet)
+      const cols = img.width / TILE
+      ctx.drawImage(img, (frame % cols) * TILE, Math.floor(frame / cols) * TILE + from, TILE, h, x, y + from, TILE, h)
+    }
+    for (const f of FLOOR_SKINS) add(floorFrame(f), TILE, (x, y) => copy(f.sheet, f.frame, x, y))
     const dot = src('solid_dot_n')
-    for (const ws of ROOFS) {
-      add(roofKey(ws), TILE, () => {
+    for (let v = 0; v < WALL_VARIANTS; v++) {
+      const wall = (suffix: string) => v * WALL_SUFFIXES.length + WALL_SUFFIXES.indexOf(suffix)
+      add(faceFrame(v), TILE - FACE_ROW, (x, y) => copy('walls', wall('_s'), x, y - FACE_ROW, FACE_ROW, TILE - FACE_ROW))
+      for (const ws of ROOFS) {
         const flat = ws.imageWall.replace('s', '')
-        ctx.drawImage(src(`solid${flat === '_' ? '' : flat}`), x, 1, TILE, TILE)
-        // The drawn roof ends at FACE_ROW; move its lip to the real edge of the 3D roof.
-        if (ws.imageWall.includes('s')) ctx.drawImage(src(`solid${ws.imageWall}`), 0, FACE_ROW - LIP, TILE, LIP, x, 1 + TILE - LIP, TILE, LIP)
-        if (ws.dotClass.includes('w')) ctx.drawImage(dot, x, 1)
-        if (ws.dotClass.includes('e')) ctx.drawImage(dot, x + TILE - dot.width, 1)
-      })
+        add(roofFrame(v, ws), TILE, (x, y) => {
+          copy('walls', wall(flat === '_' ? '' : flat), x, y)
+          // The drawn roof ends at FACE_ROW; move its lip to the real edge of the 3D roof.
+          if (ws.imageWall.includes('s')) copy('walls', wall(ws.imageWall), x, y + TILE - FACE_ROW, FACE_ROW - LIP, LIP)
+          if (ws.dotClass.includes('w')) ctx.drawImage(dot, x, y)
+          if (ws.dotClass.includes('e')) ctx.drawImage(dot, x + TILE - dot.width, y)
+        })
+      }
     }
     tex.refresh()
     return name

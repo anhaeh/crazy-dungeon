@@ -6,6 +6,7 @@ import {
   MOVE_MS, WALK_COLS, WALK_FRAME_PX, WALK_POSES, WALK_ROWS, walkAnim, WALKERS, walkSheet,
 } from '../render/hero-pose'
 import type { WalkPose } from '../render/hero-pose'
+import { TILE } from '../zoom'
 import { MONSTER_ATTACKS, monsterAttackAnim, monsterAttackFrame, monsterAttackSheet, TURN_ROWS, turnAnim, turnSheet } from '../render/monster-pose'
 
 export interface SheetInfo {
@@ -14,14 +15,11 @@ export interface SheetInfo {
 }
 
 export const THEMES = ['cave', 'crypt', 'plateau', 'inferno'] as const
-const WALL_SUFFIXES = ['', '_e', '_es', '_esw', '_ew', '_n', '_ne', '_nes', '_nesw', '_new', '_ns', '_nsw', '_nw', '_s', '_sw', '_w']
-const THEME_IMAGES = [
-  'base', 'base_a', 'base_b', 'solid_dot_n',
-  'solid_diagonal_e', 'solid_diagonal_w', 'solid_diagonal_ne', 'solid_diagonal_nw',
-  ...WALL_SUFFIXES.map((s) => `solid${s}`),
-]
+/** Tiles in frames of `TILE` px; see `render/skin.ts` for which frame is what. */
+const THEME_SHEETS = ['floors', 'walls', 'motifs']
+const THEME_IMAGES = ['solid_dot_n', 'solid_diagonal_e', 'solid_diagonal_w', 'solid_diagonal_ne', 'solid_diagonal_nw']
 
-/** Texture key of a themed terrain image, e.g. `cave/solid_nes`. */
+/** Texture key of a themed terrain image, e.g. `cave/walls`. */
 export const terrainKey = (theme: string, image: string) => `${theme}/${image}`
 export const itemKey = (id: string) => `item:${id}`
 export const PORTAL_KEY = 'portal'
@@ -45,8 +43,11 @@ export class BootScene extends Phaser.Scene {
 
   preload() {
     this.load.setPath('assets/')
-    for (const theme of THEMES)
+    for (const theme of THEMES) {
+      for (const img of THEME_SHEETS)
+        this.load.spritesheet(terrainKey(theme, img), `terrains/${theme}/${img}.png`, { frameWidth: TILE, frameHeight: TILE })
       for (const img of THEME_IMAGES) this.load.image(terrainKey(theme, img), `terrains/${theme}/${img}.png`)
+    }
     this.load.image(PORTAL_KEY, 'terrains/Portal.png')
     for (const [id, def] of Object.entries(items)) this.load.image(itemKey(id), `items/${def.image}`)
     for (const id of WALKERS)

@@ -149,7 +149,7 @@ export { C, hex, W, H, big, put, line, art, stamp, low, body, without, view, sta
 
 if (isMain(import.meta.url)) {
   const [SW, SH] = [W * 3, H * 4]
-  const tile = await sharp(ROOT + 'public/assets/terrains/crypt/base.png').resize(16, 16, { kernel: 'nearest' }).png().toBuffer()
+  const tile = await sharp(ROOT + 'public/assets/terrains/crypt/floors.png').extract({ left: 0, top: 0, width: 20, height: 20 }).resize(16, 16, { kernel: 'nearest' }).png().toBuffer()
   async function onFloor(w, h, layers, k) {
     const flat = await sharp({ create: { width: w, height: h, channels: 4, background: '#000' } }).composite([{ input: tile, tile: true, gravity: 'northwest' }, ...layers]).png().toBuffer()
     return sharp(flat).resize(w * k, h * k, { kernel: 'nearest' }).png().toBuffer()
