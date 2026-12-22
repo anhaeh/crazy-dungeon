@@ -2,50 +2,78 @@
 
 ## Description
 
-Crazy Dungeons is a small roguelike engine/game built with Vue.js (Vue 2). It serves as a foundation for experimenting with procedurally generated dungeons, hero management, items, enemies, and abilities.
+Crazy Dungeons is a small turn-based roguelike: pick a hero class, walk down procedurally generated dungeons, fight monsters, gather loot and skills, and face a boss every 6 dungeons until the final one (`boss_7`).
 
-## Features
-- Turn-based combat mechanics.
-- Procedural dungeon generation.
-- Entity system: heroes, monsters, and NPCs (like merchant).
-- 4 playable hero classes (Warrior, Mage, Archer, Rogue) with unique stats and abilities.
-- Inventory system, supporting various item types (weapons, armor, potions, etc.).
-- 3 random themes for dungeons (currently only visual, no gameplay differences).
-- Boss fight each 5 levels with unique monsters.
-- Skill system with active and passive abilities.
-- Viewport-based rendering for performance optimization (more size for desktop mode).
-- Integration with Vue Router and Vuex for state management and navigation.
-- PWA support (Vue CLI PWA plugin included) — can be installed as an app.
-- Desktop UI with responsive design for different screen sizes.
+This branch is a rewrite of the original Vue 2 app into **Phaser 4 + TypeScript**, designed mobile-first: portrait only, full-screen map, a thin HTML overlay for the UI. The game rules, texts and pixel-art look are kept from the original.
 
-## screenshots
-![Mobile](/screens/mobile_mode.png)
-![Desktop](/screens/desktop_mode.png)
+## Screenshots
+
+![Dungeon](/screens/mobile_game.png)
+![Attack](/screens/mobile_attack.png)
+![Bag](/screens/mobile_bag.png)
 
 ## Live demo link
 
-https://crazydungeons.web.app/
+https://crazydungeons.web.app/ (still the original Vue version)
 
 ## Run locally
 
-Requirements:
-- Node.js <= 14
-- npm
-
-Install dependencies:
+Requirements: Node.js 22 and npm.
 
 ```bash
-npm install
+npm install        # install dependencies
+npm run dev        # dev server with hot reload (Vite)
+npm test           # unit tests (Vitest)
+npm run build      # type-check + production build into dist/
+npx vite preview   # serve dist/ locally
 ```
 
-Run the dev server with hot reload:
+Sprite sheets: Phaser cannot play GIFs, so the animated GIFs under `public/assets/` (heroes, monsters, NPCs, death animations…) are converted once into PNG strips plus `public/assets/sprites/manifest.json`. The output is committed; re-run it only after adding or changing a GIF:
 
 ```bash
-npm run serve
+npm run assets     # node tools/gif-to-sheet.mjs
 ```
 
-Build for production (outputs the `dist` folder):
+The dungeon is drawn in 3D with Phaser's `World3D`. The in-game menu has a button to switch to the 2D view and back; the choice is remembered. 2D is also used without WebGL or with `?2d` in the URL.
 
-```bash
-npm run build
+In dev builds `window.__debug` exposes `kill()`, `goto(n)`, `win()` and `state()` for manual testing; it is stripped from production builds.
+
+## Architecture
+
 ```
+src/core     pure TypeScript rules: state, seeded RNG, dungeon generation, combat,
+             skills, inventory, NPCs, save codes. No Phaser, no DOM. Returns domain events.
+src/bridge   event bus, input queue (max 1 pending action while animating) and the
+             controller that runs actions against the state and emits the events.
+src/game     Phaser scenes that only render the state and animate the events
+             (move tweens, damage numbers, death animations, fog). 3D view in render3d/,
+             2D fallback in render/.
+src/ui       DOM/CSS overlay: HUD, D-pad, skills bar, toasts, bottom-sheet panels
+             (bag, stats, map, merchant, NPC dialogs, save) and screens.
+src/data     game data JSON (heroes, items, monsters, NPCs, skills, terrains).
+src/main.ts  router: main menu → class select / load → game → end screen.
+tests/       Vitest suites mirroring src/.
+tools/       asset pipeline (gif-to-sheet).
+```
+
+## Controls
+
+- **D-pad** (bottom right) moves one tile per tap. Tapping the map does nothing.
+- **Attacks and talking take two steps:** moving towards a monster or NPC selects it; press the same direction again, or the D-pad center button, to attack / talk.
+- **Skills bar** (bottom left): tap a skill to use it on the selected monster (healing skills need no target).
+- **≡** (top right) opens the menu: Bag, Stats, Map, Save, Retreat.
+- Keyboard (desktop): `WASD` / arrow keys move, `Space` confirms, `1`–`6` use skills.
+
+The game is portrait only; in landscape on a phone it shows "Rotate your device" and ignores input.
+
+## Save and load
+
+There are no accounts and nothing is stored on a server. **Menu → Save** shows a save code, a copy button and a QR code:
+
+- The save holds your hero (class, level, stats, gold, inventory, skills) and the current dungeon number and seed. Loading resumes at the **start** of that dungeon, with the same map.
+- **Load** on the main menu accepts a pasted code. Scanning the QR opens the game with `#save=<code>` in the URL and loads it directly.
+- Codes are checksummed: a damaged, truncated or edited code, or one from another save version, is rejected with an error and nothing is loaded.
+
+## Out of scope for this MVP
+
+High scores, the Library, Credits, PWA / offline install, sound, and a desktop-specific layout.
