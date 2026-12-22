@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser'
+import type { Dir } from '../../core/types'
 import { items } from '../../data'
 import {
-  ATTACK_FRAME, ATTACK_MS, attackAnim, ATTACKERS, attackSheet, DEATH_MS, deathSheet, DIERS,
+  ATTACK_FRAME, ATTACK_MS, attackAnim, ATTACKERS, attackSheet, DEATH_MS, deathSheet, DIERS, SKILL_SHEETS, skillAnim, skillSheet,
   MOVE_MS, WALK_COLS, WALK_FRAME_PX, WALK_POSES, WALK_ROWS, walkAnim, WALKERS, walkSheet,
 } from '../render/hero-pose'
 import type { WalkPose } from '../render/hero-pose'
@@ -49,6 +50,7 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(walkSheet(`heroes/${id}`), `heroes/${id}_walk.png`, { frameWidth: WALK_FRAME_PX, frameHeight: WALK_FRAME_PX })
     for (const id of ATTACKERS) this.load.spritesheet(attackSheet(`heroes/${id}`), `heroes/${id}_attack.png`, ATTACK_FRAME)
     for (const id of DIERS) this.load.spritesheet(deathSheet(`heroes/${id}`), `heroes/${id}_death.png`, ATTACK_FRAME)
+    for (const { hero, skill } of SKILL_SHEETS) this.load.spritesheet(skillSheet(`heroes/${hero}`, skill), `heroes/${hero}_${skill}.png`, ATTACK_FRAME)
     this.load.font(PIXEL_FONT, 'font/OpenSansPXBold.ttf', 'truetype')
     this.load.json('manifest', 'sprites/manifest.json')
     this.load.once('filecomplete-json-manifest', (_k: string, _t: string, manifest: Record<string, SheetInfo>) => {
@@ -68,19 +70,24 @@ export class BootScene extends Phaser.Scene {
       })
     }
     for (const id of WALKERS) this.createWalk(`heroes/${id}`)
-    for (const id of ATTACKERS) this.createAttack(`heroes/${id}`)
+    for (const id of ATTACKERS) this.createTurning(attackSheet(`heroes/${id}`), ATTACK_MS, (dir) => attackAnim(`heroes/${id}`, dir))
     for (const id of DIERS) {
       const key = deathSheet(`heroes/${id}`)
       this.anims.create({ key, frames: DEATH_MS.map((duration, frame) => ({ key, frame, duration })) })
     }
+    for (const { hero, skill, ms, turns } of SKILL_SHEETS) {
+      const key = skillSheet(`heroes/${hero}`, skill)
+      if (turns) this.createTurning(key, ms, (dir) => skillAnim(`heroes/${hero}`, skill, dir))
+      else this.anims.create({ key: skillAnim(`heroes/${hero}`, skill), frames: ms.map((duration, frame) => ({ key, frame, duration })) })
+    }
     this.game.events.emit(ASSETS_READY)
   }
 
-  private createAttack(heroKey: string) {
-    const key = attackSheet(heroKey)
+  /** One animation per direction from a sheet with a row for each and a column per `ms`. */
+  private createTurning(key: string, ms: readonly number[], animKey: (dir: Dir) => string) {
     WALK_ROWS.forEach((dir, row) => this.anims.create({
-      key: attackAnim(heroKey, dir),
-      frames: ATTACK_MS.map((duration, col) => ({ key, frame: row * ATTACK_MS.length + col, duration })),
+      key: animKey(dir),
+      frames: ms.map((duration, col) => ({ key, frame: row * ms.length + col, duration })),
     }))
   }
 

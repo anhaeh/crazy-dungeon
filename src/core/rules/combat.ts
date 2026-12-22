@@ -37,17 +37,17 @@ export function levelUp(p: PlayerState): GameEvent[] {
 }
 
 /** Restores up to `n` HP. Emits `healed` with the amount actually restored. */
-export function restoreLife(p: PlayerState, n: number): GameEvent[] {
+export function restoreLife(p: PlayerState, n: number, skill?: string): GameEvent[] {
   if (p.damage <= 0) return [{ type: 'toast', text: 'Player has full health' }]
   const amount = Math.min(n, p.damage)
   p.damage -= amount
   return [
-    { type: 'healed', amount },
+    { type: 'healed', amount, skill },
     { type: 'toast', text: `Player restored ${amount} HP`, log: 'heal' },
   ]
 }
 
-export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: boolean; skill?: boolean }): GameEvent[] {
+export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: boolean; skill?: string }): GameEvent[] {
   if (s.phase !== 'playing' || s.selection?.kind !== 'monster') return []
   const id = s.selection.id
   const monster = s.dungeon.monsters.find((m) => m.id === id)

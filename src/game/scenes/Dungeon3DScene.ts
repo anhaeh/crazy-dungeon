@@ -70,7 +70,7 @@ export class Dungeon3DScene extends Phaser.Scene {
       bus.on('selected', () => this.updateSelection()),
       bus.on('damageDealt', (e) => this.onDamageDealt(e)),
       bus.on('playerDamaged', (e) => this.onPlayerDamaged(e.amount)),
-      bus.on('healed', (e) => this.fx.floatText(this.entities.hero, `+${e.amount}`, COLORS.heal)),
+      bus.on('healed', (e) => this.onHealed(e)),
       bus.on('gameOver', () => this.entities.heroPose.die()),
       bus.on('monsterDied', (e) => this.onMonsterDied(e.monsterId)),
       bus.on('itemDropped', (e) => this.onItemDropped(e)),
@@ -177,7 +177,12 @@ export class Dungeon3DScene extends Phaser.Scene {
     const m = s.dungeon.monsters.find((x) => x.id === e.monsterId)
     if (!m) return
     const dir = dirTo(s.player.pos, m.pos)
-    if (this.entities.heroPose.attack(dir) && e.skill) this.nudge(dir)
+    if (this.entities.heroPose.attack(dir, e.skill) && e.skill) this.nudge(dir)
+  }
+
+  private onHealed(e: Ev<'healed'>) {
+    this.fx.floatText(this.entities.hero, `+${e.amount}`, COLORS.heal)
+    if (e.skill) this.entities.heroPose.cast(e.skill)
   }
 
   private onPlayerDamaged(amount: number) {

@@ -60,7 +60,7 @@ export class DungeonScene extends Phaser.Scene {
       bus.on('selected', () => this.updateSelection()),
       bus.on('damageDealt', (e) => this.onDamageDealt(e)),
       bus.on('playerDamaged', (e) => this.onPlayerDamaged(e.amount)),
-      bus.on('healed', (e) => void floatText(this, this.heroTop(), `+${e.amount}`, { color: COLORS.heal })),
+      bus.on('healed', (e) => this.onHealed(e)),
       bus.on('gameOver', () => this.entities.heroPose.die()),
       bus.on('monsterDied', (e) => this.onMonsterDied(e.monsterId)),
       bus.on('itemDropped', (e) => this.onItemDropped(e)),
@@ -148,8 +148,13 @@ export class DungeonScene extends Phaser.Scene {
   }
 
   /** Swings the weapon, lunging on skills only: the camera follows the hero, so a lunge jolts the view. */
-  private attackTowards(dir: Dir, lunge = false) {
-    if (this.entities.heroPose.attack(dir) && lunge) this.animateHero((hero) => bump(this, hero, dir))
+  private attackTowards(dir: Dir, skill?: string) {
+    if (this.entities.heroPose.attack(dir, skill) && skill) this.animateHero((hero) => bump(this, hero, dir))
+  }
+
+  private onHealed(e: Ev<'healed'>) {
+    void floatText(this, this.heroTop(), `+${e.amount}`, { color: COLORS.heal })
+    if (e.skill) this.entities.heroPose.cast(e.skill)
   }
 
   private onPlayerDamaged(amount: number) {

@@ -11,7 +11,7 @@ describe('skills', () => {
     const s = setup()
     const ev = useSkill(s, 'fury_attack', fakeRng(NO_CRIT))
     expect(ev[0]).toEqual({ type: 'toast', text: 'Player use Fury Attack', log: 'skill' })
-    expect(ev).toContainEqual({ type: 'damageDealt', monsterId: 'm1', amount: 30, critical: false, skill: true })
+    expect(ev).toContainEqual({ type: 'damageDealt', monsterId: 'm1', amount: 30, critical: false, skill: 'fury_attack' })
     expect(s.player.damage).toBe(3)
     expect(charges(s, 'fury_attack')).toBe(2)
   })
@@ -19,7 +19,7 @@ describe('skills', () => {
     const s = setup()
     s.player.skills.push({ id: 'explosion', charges: 5 })
     const ev = useSkill(s, 'explosion', fakeRng(NO_CRIT))
-    expect(ev).toContainEqual({ type: 'damageDealt', monsterId: 'm1', amount: 20, critical: false, skill: true })
+    expect(ev).toContainEqual({ type: 'damageDealt', monsterId: 'm1', amount: 20, critical: false, skill: 'explosion' })
     expect(s.player.damage).toBe(0)
     expect(charges(s, 'explosion')).toBe(4)
   })
@@ -29,7 +29,7 @@ describe('skills', () => {
     s.player.damage = 20
     const ev = useSkill(s, 'drain_life', fakeRng(NO_CRIT))
     // counter-attack +3 -> 23, heal ceil(10*0.3)=3 -> 20
-    expect(ev).toContainEqual({ type: 'healed', amount: 3 })
+    expect(ev).toContainEqual({ type: 'healed', amount: 3, skill: 'drain_life' })
     expect(s.player.damage).toBe(20)
   })
   it('heal restores ceil(maxHealth*counter), clamped at 0 damage', () => {
@@ -37,7 +37,7 @@ describe('skills', () => {
     s.player.damage = 5
     const ev = useSkill(s, 'heal', fakeRng(NO_CRIT))
     expect(s.player.damage).toBe(0)
-    expect(ev).toContainEqual({ type: 'healed', amount: 5 })
+    expect(ev).toContainEqual({ type: 'healed', amount: 5, skill: 'heal' })
     expect(ev).toContainEqual({ type: 'toast', text: 'Player restored 5 HP', log: 'heal' })
     expect(charges(s, 'heal')).toBe(1)
   })
