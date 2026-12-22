@@ -1,5 +1,6 @@
 import type { WallSprite } from '../../core/types'
 import type { Zone } from '../render/stars'
+import { tilesAcross } from '../zoom'
 
 /** World3D units: 1 = one tile; column → x, row → z, up → y. Phaser-free so it can be unit-tested. */
 const rad = (deg: number) => (deg * Math.PI) / 180
@@ -8,16 +9,14 @@ const rad = (deg: number) => (deg * Math.PI) / 180
 export const PITCH = rad(50)
 /** Vertical field of view, in degrees. */
 export const FOV = 35
-/** Same width as the 2D view. */
-export const TILES_ACROSS = 8
 /** Low enough that a wall never hides the feet of someone in the middle of the cell behind it. */
 export const WALL_H = Math.min(0.6, 0.5 * Math.tan(PITCH))
 /** Upright sprites look squashed from above; stretching them restores their drawn proportions. */
 export const STRETCH = 1 / Math.cos(PITCH)
 
-/** Where the camera sits, up and back from the point it looks at, to fit `TILES_ACROSS` in the width. */
+/** Where the camera sits, up and back from the point it looks at, to fit as many tiles in the width as the 2D view. */
 export function cameraOffset(width: number, height: number): { y: number; z: number } {
-  const distance = TILES_ACROSS / (2 * Math.tan(rad(FOV) / 2) * (width / height))
+  const distance = tilesAcross() / (2 * Math.tan(rad(FOV) / 2) * (width / height))
   return { y: distance * Math.sin(PITCH), z: distance * Math.cos(PITCH) }
 }
 

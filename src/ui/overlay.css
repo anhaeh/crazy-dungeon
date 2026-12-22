@@ -572,6 +572,17 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   image-rendering: pixelated;
 }
 
+.intro__version {
+  position: absolute;
+  z-index: 4;
+  right: calc(var(--safe-right) + 8px);
+  bottom: calc(var(--safe-bottom) + 6px);
+  color: #f5e7cb;
+  font-size: 14px;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  pointer-events: none;
+}
+
 /* Save sheet (menu → Save) and load screen */
 .save { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .save__qr {

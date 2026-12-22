@@ -32,6 +32,10 @@ describe('showMainMenu', () => {
     expect(onLoad).toHaveBeenCalledOnce()
   })
 
+  it('shows the package version', () => {
+    showMainMenu(root, { onNew: () => {} })
+    expect(root.querySelector('.intro__version')?.textContent).toBe('v2.0.0')
+  })
 })
 
 describe('showClassSelect', () => {
