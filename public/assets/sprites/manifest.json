@@ -569,15 +569,23 @@
   },
   "npcs/zombie": {
     "url": "assets/sprites/npcs__zombie.png",
-    "frameWidth": 42,
-    "frameHeight": 42,
-    "frames": 4,
-    "frameRate": 2,
+    "frameWidth": 20,
+    "frameHeight": 17,
+    "frames": 12,
+    "frameRate": 6,
     "durations": [
-      500,
-      500,
-      500,
-      500
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      120,
+      160
     ]
   },
   "ui/intro__fire": {
