@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser'
+import { searchable } from '../../core/rules/props'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
 import type { Dungeon, GameState, Marker, Pos, Tile } from '../../core/types'
@@ -10,6 +11,8 @@ import { dungeonSkin, WALL_SUFFIXES } from './skin'
 import type { Skin } from './skin'
 import { propRef, voxelTexture } from './voxel-models'
 
+/** Darkens the props that have already been searched. */
+const SEARCHED_TINT = 0x808080
 const MARKER_LIFT = 1 // px from the bottom of the cell
 
 const CAP_ALPHA = 0.45 // wall strip in front of something
@@ -29,6 +32,7 @@ export class MapLayer {
   private cells = new Map<string, Piece[]>()
   private shadows: FloorShadow[] = []
   private caps = new Map<string, Phaser.GameObjects.Image>() // wall cell key -> strip over the cell to the north
+  private props = new Map<string, Phaser.GameObjects.Image>()
   private markers = new Map<string, Phaser.GameObjects.Sprite>() // by cell; a hero only senses one kind
 
   constructor(private scene: Phaser.Scene) {}
@@ -40,7 +44,10 @@ export class MapLayer {
     for (const [k, id] of Object.entries(d.props)) this.cells.get(k)!.push(...this.buildProp(d, k, id))
   }
 
+  prop(at: Pos): Phaser.GameObjects.Image | undefined { return this.props.get(key(at)) }
+
   updateFog(s: GameState): void {
+    for (const [k, prop] of this.props) if (!searchable(s, k)) prop.setTint(SEARCHED_TINT)
     const covering = coveringWalls(s)
     for (const [k, cap] of this.caps) cap.setAlpha(covering.has(k) ? CAP_ALPHA : 1)
     for (const [k, objs] of this.cells) {
@@ -86,10 +93,9 @@ export class MapLayer {
     const x = c * TILE
     const foot = (r + 1) * TILE
     const { w, h, lift, alpha } = PROP_SHADOW
-    return [
-      this.scene.add.ellipse(x + TILE / 2, foot - lift, w, h, 0x000000, alpha).setDepth(DEPTH.shadow),
-      this.scene.add.image(x, foot, voxelTexture(this.scene.textures, propRef(d.theme, id))).setOrigin(0, 1).setDepth(rowDepth(r)),
-    ]
+    const prop = this.scene.add.image(x, foot, voxelTexture(this.scene.textures, propRef(d.theme, id))).setOrigin(0, 1).setDepth(rowDepth(r))
+    this.props.set(k, prop)
+    return [this.scene.add.ellipse(x + TILE / 2, foot - lift, w, h, 0x000000, alpha).setDepth(DEPTH.shadow), prop]
   }
 
   private buildWall(d: Dungeon, r: number, c: number, variant: number): Phaser.GameObjects.Image[] {
@@ -123,6 +129,7 @@ export class MapLayer {
   private clear(): void {
     for (const objs of this.cells.values()) for (const o of objs) o.destroy()
     this.cells.clear()
+    this.props.clear()
     this.caps.clear()
     for (const { rect } of this.shadows) rect.destroy()
     this.shadows = []

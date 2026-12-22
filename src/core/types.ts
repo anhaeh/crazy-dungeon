@@ -23,10 +23,13 @@ export interface PlayerState {
 }
 /** Things a hero's passive skill senses through the fog. */
 export type Marker = 'monster' | 'npc' | 'exit'
-export type Selection = { kind: 'monster' | 'npc'; id: string } | null
+/** The id of a prop is the key of its cell. */
+export type Selection = { kind: 'monster' | 'npc' | 'prop'; id: string } | null
 export interface GameState {
   phase: 'playing' | 'dead' | 'won'
   player: PlayerState; dungeon: Dungeon
+  /** Props already searched in this dungeon, by cell: the item left inside for lack of room, or null when there is nothing left. */
+  searched: Map<string, string | null>
   discovered: Set<string>; fogEnabled: boolean; selection: Selection
   /** The player as they entered the current dungeon: what Save writes. */
   entrySnapshot: SaveData | null
@@ -62,6 +65,8 @@ export type GameEvent =
   | { type: 'fogChanged' } | { type: 'dungeonEntered' }
   | { type: 'npcDialog'; dialog: NpcDialog } | { type: 'npcRemoved'; npcId: string }
   | { type: 'shopOpened'; npcId: string }
+  /** Without `itemId` nor `gold`, there was nothing. */
+  | { type: 'propSearched'; pos: Pos; itemId?: string; gold?: number }
   /** `log`: the toast also goes to the quest log, as that kind. */
   | { type: 'toast'; text: string; log?: LogKind } | { type: 'stateChanged' }
   | { type: 'gameOver' } | { type: 'victory' }

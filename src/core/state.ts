@@ -30,7 +30,7 @@ export function loadGame(d: SaveData): GameState {
 }
 
 function start(player: PlayerState, number: number, seed: number): GameState {
-  const s = { phase: 'playing', player, discovered: new Set<string>(), fogEnabled: true, selection: null, entrySnapshot: null } as unknown as GameState
+  const s = { phase: 'playing', player, discovered: new Set<string>(), searched: new Map<string, string | null>(), fogEnabled: true, selection: null, entrySnapshot: null } as unknown as GameState
   enterDungeon(s, number, seed)
   return s
 }
@@ -44,6 +44,7 @@ export function enterDungeon(s: GameState, number: number, seed: number): GameEv
   if (number % 6 === 0) p.area += 1
   p.pos = { ...s.dungeon.playerStart }
   s.discovered = new Set()
+  s.searched = new Map()
   s.fogEnabled = true
   s.selection = null
   revealAround(s)

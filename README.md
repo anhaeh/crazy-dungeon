@@ -45,7 +45,7 @@ The floors and walls of each theme are drawn by `node tools/gen-terrains.mjs [th
 
 The markers of what a hero senses through the fog are drawn by `node tools/gen-markers.mjs`.
 
-The props (columns, trees, crystals…) are voxel models drawn by `node tools/gen-props.mjs [theme ...]` from `tools/props/models.mjs`, and saved as horizontal slices in each theme's `props.png`. `src/game/render/voxels.ts` turns the slices into the 3D mesh and the 2D sprite. They block the way like a wall; `src/core/dungeon/props.ts` places them without ever cutting a path.
+The props (columns, trees, crystals…) are voxel models drawn by `node tools/gen-props.mjs [theme ...]` from `tools/props/models.mjs`, and saved as horizontal slices in each theme's `props.png`. `src/game/render/voxels.ts` turns the slices into the 3D mesh and the 2D sprite. They block the way like a wall; `src/core/dungeon/props.ts` places them without ever cutting a path. Each can be searched once (`src/core/rules/props.ts`) for an item, some gold or nothing. The same command draws their portraits for the card of what is selected.
 
 The treasure chest is a voxel model too, with a halo, sparkles and its dialog portrait, all drawn by `node tools/gen-chest.mjs` from `tools/props/chest.mjs`.
 

@@ -10,7 +10,7 @@ export type HeroDef = (typeof heroesJson)[keyof typeof heroesJson]
 export type ItemDef = (typeof itemsJson)[keyof typeof itemsJson]
 export type MonsterDef = (typeof monstersJson)[keyof typeof monstersJson]
 export type SkillDef = (typeof skillsJson)[keyof typeof skillsJson]
-export interface PropDef { id: string; tall: boolean }
+export interface PropDef { id: string; name: string; tall: boolean }
 export type NpcsDef = typeof npcsJson
 export type TerrainDef = (typeof terrainsJson)[keyof typeof terrainsJson]
 

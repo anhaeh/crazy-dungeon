@@ -43,9 +43,12 @@ describe('move', () => {
     expect(ev).toEqual([{ type: 'bumped', dir: 'left' }])
   })
 
-  it('bumps against a prop and stays', () => {
+  it('selects a prop, and bumps against it once searched', () => {
     const s = room()
     s.dungeon.props = { '3_4': 'boulder' }
+    expect(move(s, 'right', fakeRng(0.9))).toEqual([{ type: 'selected', selection: { kind: 'prop', id: '3_4' } }])
+    expect(types(move(s, 'right', fakeRng(0)))).toContain('propSearched')
+    expect(s.selection).toBeNull()
     expect(move(s, 'right', fakeRng(0.9))).toEqual([{ type: 'bumped', dir: 'right' }])
     expect(s.player.pos).toEqual({ r: 3, c: 3 })
   })

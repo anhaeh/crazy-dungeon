@@ -168,6 +168,27 @@ body { overscroll-behavior: none; }
 .target-card--npc .target-card__frame { top: 0; height: 46px; }
 .target-card--npc .target-card__name { position: static; padding-left: 54px; line-height: 46px; }
 
+/* Props: like the NPCs, with the button under the name. */
+.target-card--prop .target-card__frame { top: 0; height: 46px; }
+.target-card--prop .target-card__name { position: static; padding-left: 54px; line-height: 20px; }
+#ui .target-card__interact {
+  display: block;
+  margin: 2px 0 0 54px;
+  min-width: 96px;
+  height: 36px;
+  padding: 0 6px;
+  font-size: 16px;
+  border: 8px solid transparent;
+  border-image: url('/assets/ui/hud/dialog-btn.png') 6 fill / 8px stretch;
+  box-sizing: border-box;
+  color: #f5e7cb;
+  line-height: 1;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+#ui .target-card__interact[hidden] { display: none; }
+#ui .target-card__interact:active { transform: translateY(2px); filter: brightness(1.3); }
+
 /* ---------- Corner map (minimap-hud.ts): minimap-frame.png 9-slice, side from minimapHudBox ---------- */
 #ui .minimap-hud {
   position: absolute;
@@ -333,6 +354,7 @@ body { overscroll-behavior: none; }
 }
 #ui .dpad__center[data-mode='attack']::after { background-image: url('/assets/ui/hud/ability-swords.png'); }
 #ui .dpad__center[data-mode='talk']::after { background-image: url('/assets/ui/dungeonUI__controlsTalk.png'); image-rendering: pixelated; background-size: 28px 28px; }
+#ui .dpad__center[data-mode='interact']::after { background-image: url('/assets/ui/cursor__pick.png'); background-size: 32px 32px; }
 #ui .dpad__center:active { filter: brightness(1.4); }
 
 /* ---------- Rotate notice ---------- */

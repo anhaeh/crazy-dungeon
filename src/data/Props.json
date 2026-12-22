@@ -1,36 +1,36 @@
 {
   "cave": [
-    { "id": "stalagmite", "tall": true },
-    { "id": "giant_mushroom", "tall": true },
-    { "id": "boulder", "tall": false },
-    { "id": "crystals", "tall": false },
-    { "id": "minecart", "tall": false },
-    { "id": "supplies", "tall": false }
+    { "id": "stalagmite", "name": "Stalagmite", "tall": true },
+    { "id": "giant_mushroom", "name": "Giant mushroom", "tall": true },
+    { "id": "boulder", "name": "Boulder", "tall": false },
+    { "id": "crystals", "name": "Crystals", "tall": false },
+    { "id": "minecart", "name": "Minecart", "tall": false },
+    { "id": "supplies", "name": "Supplies", "tall": false }
   ],
   "crypt": [
-    { "id": "column", "tall": true },
-    { "id": "statue", "tall": true },
-    { "id": "candelabra", "tall": true },
-    { "id": "sarcophagus", "tall": false },
-    { "id": "urns", "tall": false },
-    { "id": "broken_column", "tall": false },
-    { "id": "gravestone", "tall": false }
+    { "id": "column", "name": "Column", "tall": true },
+    { "id": "statue", "name": "Statue", "tall": true },
+    { "id": "candelabra", "name": "Candelabra", "tall": true },
+    { "id": "sarcophagus", "name": "Sarcophagus", "tall": false },
+    { "id": "urns", "name": "Urns", "tall": false },
+    { "id": "broken_column", "name": "Broken column", "tall": false },
+    { "id": "gravestone", "name": "Gravestone", "tall": false }
   ],
   "plateau": [
-    { "id": "tree", "tall": true },
-    { "id": "obelisk", "tall": true },
-    { "id": "bush", "tall": false },
-    { "id": "mossy_rock", "tall": false },
-    { "id": "stump", "tall": false },
-    { "id": "fallen_pillar", "tall": false },
-    { "id": "well", "tall": false }
+    { "id": "tree", "name": "Old tree", "tall": true },
+    { "id": "obelisk", "name": "Obelisk", "tall": true },
+    { "id": "bush", "name": "Bush", "tall": false },
+    { "id": "mossy_rock", "name": "Mossy rock", "tall": false },
+    { "id": "stump", "name": "Stump", "tall": false },
+    { "id": "fallen_pillar", "name": "Fallen pillar", "tall": false },
+    { "id": "well", "name": "Well", "tall": false }
   ],
   "inferno": [
-    { "id": "claw", "tall": true },
-    { "id": "brazier", "tall": true },
-    { "id": "skull_pile", "tall": false },
-    { "id": "magma_rock", "tall": false },
-    { "id": "shards", "tall": false },
-    { "id": "pod", "tall": false }
+    { "id": "claw", "name": "Giant claw", "tall": true },
+    { "id": "brazier", "name": "Brazier", "tall": true },
+    { "id": "skull_pile", "name": "Skull pile", "tall": false },
+    { "id": "magma_rock", "name": "Magma rock", "tall": false },
+    { "id": "shards", "name": "Obsidian shards", "tall": false },
+    { "id": "pod", "name": "Infernal pod", "tall": false }
   ]
 }

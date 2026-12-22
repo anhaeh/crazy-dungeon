@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser'
+import { searchable } from '../../core/rules/props'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
 import type { Dungeon, GameState, Marker, Pos, Theme, WallSprite } from '../../core/types'
@@ -16,6 +17,8 @@ type Mesh = Phaser.GameObjects.Mesh3D
 
 /** Tint of a cell by its distance to the undiscovered ones (0 is hidden): 40%, 70% and full brightness. */
 const EDGE_TINTS = [0x000000, 0x666666, 0xb3b3b3, 0xffffff]
+/** The same for the props already searched, at half their brightness. */
+const SEARCHED_TINTS = [0x000000, 0x333333, 0x595959, 0x808080]
 const MARKER_Y = WALL_H + 0.02 // over the walls, so none hides it
 const MARKER_DZ = 0.35 // its light falls on the near half of the cell, and the pin over the middle
 const LIP = 4 // rows of the wall art just above the face: the edge of the roof
@@ -30,7 +33,7 @@ const faceFrame = (variant: number) => `${variant}:face`
 
 /** Floors, walls, props and portal; the markers of the passive skill float above. Fogged cells are hidden, which leaves room for the stars. */
 export class MapLayer3D {
-  private cells = new Map<string, Mesh[]>()
+  private cells = new Map<string, Mesh[]>() // the floor or wall, and then the parts of its prop
   private markers = new Map<string, Phaser.GameObjects.Billboard3D>()
 
   constructor(private scene: Phaser.Scene, private world: Phaser.GameObjects.World3D) {}
@@ -53,14 +56,21 @@ export class MapLayer3D {
     }))
   }
 
+  /** The parts of the prop of a cell. */
+  prop(at: Pos): Mesh[] { return this.cells.get(key(at))?.slice(1) ?? [] }
+
   updateFog(s: GameState): void {
     for (const [k, meshes] of this.cells) {
       const [r, c] = k.split('_').map(Number)
       const visible = !isFogged(s, { r, c })
       for (const mesh of meshes) mesh.setVisible(visible)
       if (visible && s.dungeon.tiles[r][c] !== 'P') { // the portal stands out even at the edge
-        const tint = EDGE_TINTS[fogDistance(s, { r, c }, EDGE_TINTS.length - 1)]
-        for (const mesh of meshes) if (mesh.tint !== tint) mesh.setTint(tint)
+        const light = fogDistance(s, { r, c }, EDGE_TINTS.length - 1)
+        const propTints = searchable(s, k) ? EDGE_TINTS : SEARCHED_TINTS
+        meshes.forEach((mesh, i) => {
+          const tint = (i ? propTints : EDGE_TINTS)[light]
+          if (mesh.tint !== tint) mesh.setTint(tint)
+        })
       }
       const marker = passiveHint(s, { r, c })
       const old = this.markers.get(k)

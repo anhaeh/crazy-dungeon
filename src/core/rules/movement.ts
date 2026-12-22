@@ -5,6 +5,7 @@ import type { Dir, GameEvent, GameState, LogKind, Pos, Rng } from '../types'
 import { attack } from './combat'
 import { inventoryFull } from './inventory'
 import { talk } from './npcs'
+import { searchable, searchProp } from './props'
 
 const DELTAS: Record<Dir, Pos> = {
   up: { r: -1, c: 0 }, down: { r: 1, c: 0 }, left: { r: 0, c: -1 }, right: { r: 0, c: 1 },
@@ -14,12 +15,16 @@ const clearedEvent: GameEvent = { type: 'selected', selection: null }
 const same = (a: Pos, b: Pos) => a.r === b.r && a.c === b.c
 
 /** Position of the selected entity, or null if it no longer exists / is dead. */
-function selectedPos(s: GameState): Pos | null {
+export function selectedPos(s: GameState): Pos | null {
   const sel = s.selection
   if (!sel) return null
   if (sel.kind === 'monster') {
     const m = s.dungeon.monsters.find((x) => x.id === sel.id)
     return m && m.alive ? m.pos : null
+  }
+  if (sel.kind === 'prop') {
+    const [r, c] = sel.id.split('_').map(Number)
+    return searchable(s, sel.id) ? { r, c } : null
   }
   return s.dungeon.npcs.find((x) => x.id === sel.id)?.pos ?? null
 }
@@ -33,6 +38,7 @@ export function confirm(s: GameState, rng: Rng): GameEvent[] {
     return [clearedEvent]
   }
   if (s.selection.kind === 'monster') return attack(s, rng, { multiplier: 1, ranged: false })
+  if (s.selection.kind === 'prop') return searchProp(s, s.selection.id, rng)
   return talk(s, s.selection.id, rng)
 }
 
@@ -50,12 +56,13 @@ export function move(s: GameState, dir: Dir, rng: Rng): GameEvent[] {
     s.selection = null
     events.push(clearedEvent)
   }
-  const select = (kind: 'monster' | 'npc', id: string) => {
+  const select = (kind: 'monster' | 'npc' | 'prop', id: string) => {
     s.selection = { kind, id }
     events.push({ type: 'selected', selection: s.selection })
     return events
   }
 
+  if (searchable(s, key(to))) return select('prop', key(to))
   const tile = s.dungeon.tiles[to.r]?.[to.c]
   if (tile === undefined || !terrains[String(tile)].available || s.dungeon.props[key(to)]) {
     events.push({ type: 'bumped', dir })

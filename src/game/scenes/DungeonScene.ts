@@ -1,13 +1,14 @@
 import * as Phaser from 'phaser'
 import type { Bus } from '../../bridge/bus'
 import type { Controller } from '../../bridge/controller'
+import { selectedPos } from '../../core/rules/movement'
 import type { Dir, GameEvent, Pos } from '../../core/types'
 import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
 import { EntityLayer, foot } from '../render/entity-layer'
 import {
-  bump, clearFx, COLORS, critShake, DAMAGE_FLOAT_MS, damageText, deathAnim, drawSelection, floatText,
-  hitFlash, levelUpFlash, pop, tweenMove,
+  bump, clearFx, COLORS, critShake, DAMAGE_FLOAT_MS, damageText, deathAnim, drawSelection, floatText, foundText,
+  hitFlash, levelUpFlash, pop, rattle, tweenMove,
 } from '../render/fx'
 import { dirTo, MOVE_MS } from '../render/hero-pose'
 import { MapLayer } from '../render/map-layer'
@@ -64,6 +65,7 @@ export class DungeonScene extends Phaser.Scene {
       bus.on('gameOver', () => this.entities.heroPose.die()),
       bus.on('monsterDied', (e) => this.onMonsterDied(e.monsterId)),
       bus.on('itemDropped', (e) => this.onItemDropped(e)),
+      bus.on('propSearched', (e) => this.onPropSearched(e)),
       bus.on('levelUp', () => void levelUpFlash(this)),
       ...(['stateChanged', 'fogChanged', 'npcRemoved', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
     ]
@@ -178,6 +180,13 @@ export class DungeonScene extends Phaser.Scene {
     if (img) void pop(this, img)
   }
 
+  private onPropSearched(e: Ev<'propSearched'>) {
+    const prop = this.map.prop(e.pos)
+    if (prop) void rattle(this, prop)
+    const { text, color } = foundText(e)
+    void floatText(this, cellTop(e.pos), text, { color })
+  }
+
   private heroTop() {
     const h = this.entities.hero
     return { x: h.x, y: h.y - TILE }
@@ -186,10 +195,8 @@ export class DungeonScene extends Phaser.Scene {
   private updateSelection() {
     const s = this.controller.getState()
     const sel = s.selection
-    const pos = !sel ? null
-      : sel.kind === 'monster' ? s.dungeon.monsters.find((m) => m.id === sel.id && m.alive)?.pos ?? null
-      : s.dungeon.npcs.find((n) => n.id === sel.id)?.pos ?? null
+    const pos = selectedPos(s)
     if (pos) this.entities.heroPose.face(dirTo(s.player.pos, pos))
-    drawSelection(this.selection, pos, sel?.kind === 'npc' ? COLORS.selectNpc : COLORS.selectMonster)
+    drawSelection(this.selection, pos, sel?.kind === 'monster' ? COLORS.selectMonster : COLORS.selectNpc)
   }
 }

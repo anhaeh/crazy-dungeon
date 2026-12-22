@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser'
 import type { Dir, Pos } from '../../core/types'
+import { items } from '../../data'
 import { PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { MOVE_MS } from './hero-pose'
@@ -20,11 +21,13 @@ const VIBRATE_MS = 30
 const DEATH_FADE_MS = 300
 const LEVEL_UP_MS = 300
 const POP_MS = 180
+/** Rattle of a prop while it is searched: px to each side, and there and back `times`. */
+export const RATTLE = { px: 1, ms: 45, times: 3 } as const
 
 export const FX_DEPTH = DEPTH.entity + 2 // above every entity row
 const FX_NAME = 'fx'
 
-export const COLORS = { damage: '#ff3b3b', heal: '#4cd964', selectMonster: 0x990000, selectNpc: 0xbfa561 } as const
+export const COLORS = { damage: '#ff3b3b', heal: '#4cd964', gold: '#ffd35a', item: '#ffffff', nothing: '#a9a29a', selectMonster: 0x990000, selectNpc: 0xbfa561 } as const
 
 const DIR_DELTA: Record<Dir, { x: number; y: number }> = {
   up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 },
@@ -78,6 +81,19 @@ export function floatText(scene: Phaser.Scene, worldPos: { x: number; y: number 
 
 /** `-N`, or `-N CRIT` for a critical hit. */
 export const damageText = (amount: number, critical: boolean) => `-${amount}${critical ? ' CRIT' : ''}`
+
+/** Label over a searched prop, with what it had. */
+export function foundText({ itemId, gold }: { itemId?: string; gold?: number }): { text: string; color: string } {
+  if (itemId) return { text: items[itemId].name, color: COLORS.item }
+  return gold ? { text: `+${gold}`, color: COLORS.gold } : { text: 'Empty', color: COLORS.nothing }
+}
+
+/** Shakes a prop from side to side. */
+export function rattle(scene: Phaser.Scene, obj: Positioned): Promise<void> {
+  const { x } = obj
+  return play(scene, obj, { x: { from: x - RATTLE.px, to: x + RATTLE.px }, duration: RATTLE.ms, yoyo: true, repeat: RATTLE.times - 1 })
+    .then(() => { if (obj.scene) obj.setX(x) })
+}
 
 /** Covers the sprite with its red silhouette for a moment (a tint alone can't be translucent). */
 export function hitFlash(sprite: Phaser.GameObjects.Sprite): Promise<void> {
