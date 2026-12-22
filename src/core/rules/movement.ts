@@ -57,7 +57,7 @@ export function move(s: GameState, dir: Dir, rng: Rng): GameEvent[] {
   }
 
   const tile = s.dungeon.tiles[to.r]?.[to.c]
-  if (tile === undefined || !terrains[String(tile)].available) {
+  if (tile === undefined || !terrains[String(tile)].available || s.dungeon.props[key(to)]) {
     events.push({ type: 'bumped', dir })
     return events
   }

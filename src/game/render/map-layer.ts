@@ -1,28 +1,35 @@
 import * as Phaser from 'phaser'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
-import type { Dungeon, GameState, Pos, Tile } from '../../core/types'
-import { PIXEL_FONT, PORTAL_KEY, terrainKey } from '../scenes/BootScene'
+import type { Dungeon, GameState, Marker, Pos, Tile } from '../../core/types'
+import { PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { coveringWalls, DEPTH, floorShadows, isFogged, shadowVisible, WALL_H, wallDepth, wallPieces } from './relief'
+import { MARKER_SHEET, markerAnim, markerStart } from './markers'
+import { coveringWalls, DEPTH, floorShadows, isFogged, rowDepth, shadowVisible, WALL_H, wallDepth, wallPieces } from './relief'
 import { dungeonSkin, WALL_SUFFIXES } from './skin'
 import type { Skin } from './skin'
+import { propRef, voxelTexture } from './voxel-models'
 
-const HINT_COLOR = '#bfa561'
+const MARKER_LIFT = 1 // px from the bottom of the cell
 
 const CAP_ALPHA = 0.45 // wall strip in front of something
 const SHADOW_ALPHA = 0.35
 const SHADOW_NORTH = 4
 const SHADOW_WEST = 3
 
+/** Soft oval where a prop meets the floor. */
+const PROP_SHADOW = { w: 20, h: 9, lift: 5, alpha: 0.35 } as const
+
+type Piece = Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse
+
 interface FloorShadow { rect: Phaser.GameObjects.Rectangle; floor: Pos; wall: Pos }
 
-/** Floor with contact shadows, raised walls, wall decorations and portal, plus passive hint letters. Fogged cells are hidden, which shows the stars behind. */
+/** Floor with contact shadows, raised walls, wall decorations, props and portal, plus the markers of the passive skill. Fogged cells are hidden, which shows the stars behind. */
 export class MapLayer {
-  private cells = new Map<string, Phaser.GameObjects.Image[]>()
+  private cells = new Map<string, Piece[]>()
   private shadows: FloorShadow[] = []
   private caps = new Map<string, Phaser.GameObjects.Image>() // wall cell key -> strip over the cell to the north
-  private hints = new Map<string, Phaser.GameObjects.Text>() // cell key -> letter
+  private markers = new Map<string, Phaser.GameObjects.Sprite>() // by cell; a hero only senses one kind
 
   constructor(private scene: Phaser.Scene) {}
 
@@ -30,11 +37,7 @@ export class MapLayer {
     this.clear()
     const skin = dungeonSkin(d)
     d.tiles.forEach((row, r) => row.forEach((tile, c) => this.cells.set(key({ r, c }), this.buildCell(d, skin, r, c, tile))))
-  }
-
-  /** Redraws the hint letters at the camera's zoom, so they aren't scaled up. */
-  setTextResolution(zoom: number): void {
-    for (const t of this.hints.values()) t.setResolution(zoom)
+    for (const [k, id] of Object.entries(d.props)) this.cells.get(k)!.push(...this.buildProp(d, k, id))
   }
 
   updateFog(s: GameState): void {
@@ -46,21 +49,19 @@ export class MapLayer {
       for (const o of objs) o.setVisible(visible)
     }
     for (const { rect, floor, wall } of this.shadows) rect.setVisible(shadowVisible(s, floor, wall))
-    const wanted = new Map<string, string>()
     s.dungeon.tiles.forEach((row, r) => row.forEach((_t, c) => {
-      const letter = passiveHint(s, { r, c })
-      if (letter) wanted.set(key({ r, c }), letter)
+      const k = key({ r, c })
+      const marker = passiveHint(s, { r, c })
+      const old = this.markers.get(k)
+      if (marker && !old) this.markers.set(k, this.addMarker(marker, { r, c }))
+      else if (!marker && old) { old.destroy(); this.markers.delete(k) }
     }))
-    for (const [k, t] of this.hints) if (!wanted.has(k)) { t.destroy(); this.hints.delete(k) }
-    for (const [k, letter] of wanted) {
-      const existing = this.hints.get(k)
-      if (existing) { existing.setText(letter); continue }
-      const [r, c] = k.split('_').map(Number)
-      this.hints.set(k, this.scene.add
-        .text(c * TILE + TILE / 2, r * TILE + TILE / 2, letter, { fontFamily: PIXEL_FONT, fontSize: '12px', color: HINT_COLOR, resolution: this.scene.cameras.main.zoom })
-        .setOrigin(0.5)
-        .setDepth(DEPTH.hint))
-    }
+  }
+
+  private addMarker(marker: Marker, at: Pos): Phaser.GameObjects.Sprite {
+    return this.scene.add.sprite(at.c * TILE + TILE / 2, (at.r + 1) * TILE - MARKER_LIFT, MARKER_SHEET)
+      .setOrigin(0.5, 1).setDepth(DEPTH.marker + at.r / 1000)
+      .play({ key: markerAnim(marker), startFrame: markerStart(at) })
   }
 
   private buildCell(d: Dungeon, skin: Skin, r: number, c: number, tile: Tile): Phaser.GameObjects.Image[] {
@@ -78,6 +79,17 @@ export class MapLayer {
     if (north) shade({ r: r - 1, c }, TILE, SHADOW_NORTH)
     if (west) shade({ r, c: c - 1 }, SHADOW_WEST, north ? TILE - SHADOW_NORTH : TILE, north ? SHADOW_NORTH : 0)
     return [this.scene.add.image(x, y, texture, floor?.frame).setOrigin(0).setDisplaySize(TILE, TILE).setDepth(DEPTH.map)]
+  }
+
+  private buildProp(d: Dungeon, k: string, id: string): Piece[] {
+    const [r, c] = k.split('_').map(Number)
+    const x = c * TILE
+    const foot = (r + 1) * TILE
+    const { w, h, lift, alpha } = PROP_SHADOW
+    return [
+      this.scene.add.ellipse(x + TILE / 2, foot - lift, w, h, 0x000000, alpha).setDepth(DEPTH.shadow),
+      this.scene.add.image(x, foot, voxelTexture(this.scene.textures, propRef(d.theme, id))).setOrigin(0, 1).setDepth(rowDepth(r)),
+    ]
   }
 
   private buildWall(d: Dungeon, r: number, c: number, variant: number): Phaser.GameObjects.Image[] {
@@ -114,7 +126,7 @@ export class MapLayer {
     this.caps.clear()
     for (const { rect } of this.shadows) rect.destroy()
     this.shadows = []
-    for (const t of this.hints.values()) t.destroy()
-    this.hints.clear()
+    for (const m of this.markers.values()) m.destroy()
+    this.markers.clear()
   }
 }

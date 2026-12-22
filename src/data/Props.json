@@ -1,0 +1,36 @@
+{
+  "cave": [
+    { "id": "stalagmite", "tall": true },
+    { "id": "giant_mushroom", "tall": true },
+    { "id": "boulder", "tall": false },
+    { "id": "crystals", "tall": false },
+    { "id": "minecart", "tall": false },
+    { "id": "supplies", "tall": false }
+  ],
+  "crypt": [
+    { "id": "column", "tall": true },
+    { "id": "statue", "tall": true },
+    { "id": "candelabra", "tall": true },
+    { "id": "sarcophagus", "tall": false },
+    { "id": "urns", "tall": false },
+    { "id": "broken_column", "tall": false },
+    { "id": "gravestone", "tall": false }
+  ],
+  "plateau": [
+    { "id": "tree", "tall": true },
+    { "id": "obelisk", "tall": true },
+    { "id": "bush", "tall": false },
+    { "id": "mossy_rock", "tall": false },
+    { "id": "stump", "tall": false },
+    { "id": "fallen_pillar", "tall": false },
+    { "id": "well", "tall": false }
+  ],
+  "inferno": [
+    { "id": "claw", "tall": true },
+    { "id": "brazier", "tall": true },
+    { "id": "skull_pile", "tall": false },
+    { "id": "magma_rock", "tall": false },
+    { "id": "shards", "tall": false },
+    { "id": "pod", "tall": false }
+  ]
+}

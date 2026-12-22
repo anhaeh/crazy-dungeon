@@ -1,25 +1,24 @@
 import * as Phaser from 'phaser'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
-import type { Dungeon, GameState, Theme, WallSprite } from '../../core/types'
+import type { Dungeon, GameState, Marker, Pos, Theme, WallSprite } from '../../core/types'
+import { MARKER_SHEET, markerAnim, markerStart } from '../render/markers'
 import { fogDistance, isFogged } from '../render/relief'
 import { dungeonSkin, FLOOR_SKINS, WALL_SUFFIXES, WALL_VARIANTS } from '../render/skin'
 import type { FloorSkin } from '../render/skin'
+import { propRef } from '../render/voxel-models'
 import { PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { inLineWithFloor, LETTER_OUTLINES, roofKey, WALL_H } from './geometry'
+import { FACE_ROW, inLineWithFloor, roofKey, STRETCH, WALL_H } from './geometry'
+import { addVoxels } from './voxel-mesh'
 
 type Mesh = Phaser.GameObjects.Mesh3D
 
 /** Tint of a cell by its distance to the undiscovered ones (0 is hidden): 40%, 70% and full brightness. */
 const EDGE_TINTS = [0x000000, 0x666666, 0xb3b3b3, 0xffffff]
-const HINT_COLOR = 0xf0c868 // the 2D view's gold, brighter to make up for the shading
-const HINT_Y = WALL_H + 0.02 // over the walls, so none hides it
-/** Solid upright letters, turned a little so the side away from the light shows. */
-const HINT = { width: 0.465, height: 0.675, depth: 0.195, turn: -0.35 } as const
-/** In the wall art, rows from here down are the south face; the rows just above are the roof's lip. */
-const FACE_ROW = 12
-const LIP = 4
+const MARKER_Y = WALL_H + 0.02 // over the walls, so none hides it
+const MARKER_DZ = 0.35 // its light falls on the near half of the cell, and the pin over the middle
+const LIP = 4 // rows of the wall art just above the face: the edge of the roof
 const ROOFS = WALL_SUFFIXES.flatMap((imageWall) => ['', 'e', 'w', 'ew'].map((dotClass) => ({ imageWall, dotClass, diagonalClass: '' })))
 const CELL = TILE + 2 // atlas cells keep a 1 px gutter
 const ATLAS_COLS = 24
@@ -29,17 +28,17 @@ const floorFrame = (f: FloorSkin) => `${f.sheet}:${f.frame}`
 const roofFrame = (variant: number, ws?: WallSprite) => `${variant}:${roofKey(ws)}`
 const faceFrame = (variant: number) => `${variant}:face`
 
-/** Floors, walls and portal; passive hint letters float above. Fogged cells are hidden, which leaves room for the stars. */
+/** Floors, walls, props and portal; the markers of the passive skill float above. Fogged cells are hidden, which leaves room for the stars. */
 export class MapLayer3D {
-  private cells = new Map<string, Mesh>()
-  private hints = new Map<string, Mesh>()
+  private cells = new Map<string, Mesh[]>()
+  private markers = new Map<string, Phaser.GameObjects.Billboard3D>()
 
   constructor(private scene: Phaser.Scene, private world: Phaser.GameObjects.World3D) {}
 
   /** Expects an empty world: the scene clears it, as it also holds the entities. */
   build(d: Dungeon): void {
     this.cells.clear()
-    this.hints.clear()
+    this.markers.clear()
     const atlas = this.themeAtlas(d.theme)
     const skin = dungeonSkin(d)
     d.tiles.forEach((row, r) => row.forEach((_tile, c) => {
@@ -49,23 +48,24 @@ export class MapLayer3D {
       const mesh = floor ? this.world.addPlane(c, 0, r, 1, 1, atlas, floorFrame(floor))
         : wall === undefined ? this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
         : this.world.addBox(c, WALL_H / 2, r, 1, WALL_H, 1, atlas, [roofFrame(wall, d.wallSprites[at]), roofFrame(wall), faceFrame(wall)])
-      this.cells.set(at, mesh)
+      const prop = d.props[at]
+      this.cells.set(at, prop ? [mesh, ...addVoxels(this.world, this.scene.textures, propRef(d.theme, prop), c, r)] : [mesh])
     }))
   }
 
   updateFog(s: GameState): void {
-    for (const [k, mesh] of this.cells) {
+    for (const [k, meshes] of this.cells) {
       const [r, c] = k.split('_').map(Number)
       const visible = !isFogged(s, { r, c })
-      mesh.setVisible(visible)
+      for (const mesh of meshes) mesh.setVisible(visible)
       if (visible && s.dungeon.tiles[r][c] !== 'P') { // the portal stands out even at the edge
         const tint = EDGE_TINTS[fogDistance(s, { r, c }, EDGE_TINTS.length - 1)]
-        if (mesh.tint !== tint) mesh.setTint(tint)
+        for (const mesh of meshes) if (mesh.tint !== tint) mesh.setTint(tint)
       }
-      const letter = passiveHint(s, { r, c })
-      const old = this.hints.get(k)
-      if (letter && !old) this.hints.set(k, this.addLetter(letter, r, c)) // a hero only ever hints one letter
-      else if (!letter && old) { this.world.remove(old); this.hints.delete(k) }
+      const marker = passiveHint(s, { r, c })
+      const old = this.markers.get(k)
+      if (marker && !old) this.markers.set(k, this.addMarker(marker, { r, c })) // a hero only senses one kind
+      else if (!marker && old) { old.destroy(); this.markers.delete(k) }
     }
   }
 
@@ -112,10 +112,10 @@ export class MapLayer3D {
     return name
   }
 
-  private addLetter(letter: string, r: number, c: number): Mesh {
-    const name = `hint:${letter}`
-    const geometry = this.world.getGeometry(name) ?? this.world.createExtrude(name, LETTER_OUTLINES[letter], 1)
-    return this.world.addMesh(c, HINT_Y, r + inLineWithFloor(HINT_Y), geometry)
-      .setScale(HINT.width, HINT.height, HINT.depth).setRotation(0, HINT.turn, 0).setTint(HINT_COLOR)
+  private addMarker(marker: Marker, at: Pos): Phaser.GameObjects.Billboard3D {
+    const pin = this.world.addBillboard(at.c, MARKER_Y, at.r + MARKER_DZ + inLineWithFloor(MARKER_Y), MARKER_SHEET, 0)
+    pin.setSizeToFrame(1 / TILE).setScale(1, STRETCH, 1).setLighting(false)
+    pin.play({ key: markerAnim(marker), startFrame: markerStart(at) })
+    return pin
   }
 }

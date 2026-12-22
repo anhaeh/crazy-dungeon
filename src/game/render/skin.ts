@@ -105,7 +105,7 @@ function placeMotifs(d: Dungeon): Map<string, FloorSkin> {
     const { size, col } = order[i % order.length]
     const spot = spots.find((p) =>
       used.every((u) => Math.max(Math.abs(u.r - p.r), Math.abs(u.c - p.c)) >= MOTIF_GAP)
-      && square(size).every(({ r, c }) => d.tiles[p.r + r]?.[p.c + c] === 0))
+      && square(size).every(({ r, c }) => d.tiles[p.r + r]?.[p.c + c] === 0 && !d.props[key({ r: p.r + r, c: p.c + c })]))
     if (!spot) continue
     used.push(spot)
     for (const p of square(size)) out.set(key({ r: spot.r + p.r, c: spot.c + p.c }), motifPart(col, p))

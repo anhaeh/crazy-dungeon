@@ -65,27 +65,27 @@ describe('passiveHint', () => {
   it('shows E over a fogged portal for the paladin', () => {
     const s = newGame('paladin', createRng(1))
     s.discovered.delete(key(s.dungeon.portal))
-    expect(passiveHint(s, s.dungeon.portal)).toBe('E')
+    expect(passiveHint(s, s.dungeon.portal)).toBe('exit')
   })
   it('is empty when discovered or fog disabled or nothing there', () => {
     const s = newGame('paladin', createRng(1))
     s.discovered.add(key(s.dungeon.portal))
-    expect(passiveHint(s, s.dungeon.portal)).toBe('')
+    expect(passiveHint(s, s.dungeon.portal)).toBeNull()
     s.discovered.delete(key(s.dungeon.portal))
     s.fogEnabled = false
-    expect(passiveHint(s, s.dungeon.portal)).toBe('')
+    expect(passiveHint(s, s.dungeon.portal)).toBeNull()
     s.fogEnabled = true
-    expect(passiveHint(s, { r: -5, c: -5 })).toBe('')
+    expect(passiveHint(s, { r: -5, c: -5 })).toBeNull()
   })
-  it('wizard hints N on npcs; priest hints M only on live monsters', () => {
+  it('wizard senses npcs; priest senses only live monsters', () => {
     const w = newGame('wizard', createRng(3))
     const npc = w.dungeon.npcs[0]
-    if (npc) { w.discovered.delete(key(npc.pos)); expect(passiveHint(w, npc.pos)).toBe('N') }
+    if (npc) { w.discovered.delete(key(npc.pos)); expect(passiveHint(w, npc.pos)).toBe('npc') }
     const p = newGame('priest', createRng(3))
     const m = p.dungeon.monsters[0]
     p.discovered.delete(key(m.pos))
-    expect(passiveHint(p, m.pos)).toBe('M')
+    expect(passiveHint(p, m.pos)).toBe('monster')
     m.alive = false
-    expect(passiveHint(p, m.pos)).toBe('')
+    expect(passiveHint(p, m.pos)).toBeNull()
   })
 })

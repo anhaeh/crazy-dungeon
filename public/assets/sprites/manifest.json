@@ -505,16 +505,6 @@
       220
     ]
   },
-  "npcs/chest": {
-    "url": "assets/sprites/npcs__chest.png",
-    "frameWidth": 18,
-    "frameHeight": 18,
-    "frames": 1,
-    "frameRate": 10,
-    "durations": [
-      100
-    ]
-  },
   "npcs/merchant": {
     "url": "assets/sprites/npcs__merchant.png",
     "frameWidth": 16,

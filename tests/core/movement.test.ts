@@ -43,6 +43,13 @@ describe('move', () => {
     expect(ev).toEqual([{ type: 'bumped', dir: 'left' }])
   })
 
+  it('bumps against a prop and stays', () => {
+    const s = room()
+    s.dungeon.props = { '3_4': 'boulder' }
+    expect(move(s, 'right', fakeRng(0.9))).toEqual([{ type: 'bumped', dir: 'right' }])
+    expect(s.player.pos).toEqual({ r: 3, c: 3 })
+  })
+
   it('bumps out of the map', () => {
     const s = room()
     s.player.pos = { r: 0, c: 0 }

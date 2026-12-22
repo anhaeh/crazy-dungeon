@@ -1,11 +1,13 @@
 import * as Phaser from 'phaser'
 import type { Dir } from '../../core/types'
 import { items } from '../../data'
+import { CHEST_HALO, CHEST_IMAGE, CHEST_SPARKLES, SPARKLES_FRAME, SPARKLES_FRAMES, SPARKLES_MS } from '../render/chest'
 import {
   ATTACK_FRAME, ATTACK_MS, attackAnim, ATTACKERS, attackSheet, DEATH_MS, deathSheet, DIERS, SKILL_SHEETS, skillAnim, skillSheet,
   MOVE_MS, WALK_COLS, WALK_FRAME_PX, WALK_POSES, WALK_ROWS, walkAnim, WALKERS, walkSheet,
 } from '../render/hero-pose'
 import type { WalkPose } from '../render/hero-pose'
+import { MARKER_FRAME, MARKER_FRAMES, MARKER_MS, MARKER_SHEET, markerAnim, MARKERS } from '../render/markers'
 import { TILE } from '../zoom'
 import { MONSTER_ATTACKS, monsterAttackAnim, monsterAttackFrame, monsterAttackSheet, TURN_ROWS, turnAnim, turnSheet } from '../render/monster-pose'
 
@@ -17,7 +19,7 @@ export interface SheetInfo {
 export const THEMES = ['cave', 'crypt', 'plateau', 'inferno'] as const
 /** Tiles in frames of `TILE` px; see `render/skin.ts` for which frame is what. */
 const THEME_SHEETS = ['floors', 'walls', 'motifs']
-const THEME_IMAGES = ['solid_dot_n', 'solid_diagonal_e', 'solid_diagonal_w', 'solid_diagonal_ne', 'solid_diagonal_nw']
+const THEME_IMAGES = ['props', 'solid_dot_n', 'solid_diagonal_e', 'solid_diagonal_w', 'solid_diagonal_ne', 'solid_diagonal_nw']
 
 /** Texture key of a themed terrain image, e.g. `cave/walls`. */
 export const terrainKey = (theme: string, image: string) => `${theme}/${image}`
@@ -49,6 +51,9 @@ export class BootScene extends Phaser.Scene {
       for (const img of THEME_IMAGES) this.load.image(terrainKey(theme, img), `terrains/${theme}/${img}.png`)
     }
     this.load.image(PORTAL_KEY, 'terrains/Portal.png')
+    for (const image of [CHEST_IMAGE, CHEST_HALO]) this.load.image(image, `${image}.png`)
+    this.load.spritesheet(CHEST_SPARKLES, `${CHEST_SPARKLES}.png`, SPARKLES_FRAME)
+    this.load.spritesheet(MARKER_SHEET, `${MARKER_SHEET}.png`, MARKER_FRAME)
     for (const [id, def] of Object.entries(items)) this.load.image(itemKey(id), `items/${def.image}`)
     for (const id of WALKERS)
       this.load.spritesheet(walkSheet(`heroes/${id}`), `heroes/${id}_walk.png`, { frameWidth: WALK_FRAME_PX, frameHeight: WALK_FRAME_PX })
@@ -94,6 +99,16 @@ export class BootScene extends Phaser.Scene {
     }
     for (const { image, ms } of MONSTER_ATTACKS)
       this.createTurning(monsterAttackSheet(`monsters/${image}`), ms, (dir) => monsterAttackAnim(`monsters/${image}`, dir))
+    MARKERS.forEach((marker, row) => this.anims.create({
+      key: markerAnim(marker),
+      frames: Array.from({ length: MARKER_FRAMES }, (_, col) => ({ key: MARKER_SHEET, frame: row * MARKER_FRAMES + col, duration: MARKER_MS })),
+      repeat: -1,
+    }))
+    this.anims.create({
+      key: CHEST_SPARKLES,
+      frames: Array.from({ length: SPARKLES_FRAMES }, (_, frame) => ({ key: CHEST_SPARKLES, frame, duration: SPARKLES_MS })),
+      repeat: -1,
+    })
     this.game.events.emit(ASSETS_READY)
   }
 

@@ -4,7 +4,7 @@ import { generateDungeon } from '../../src/core/dungeon/generate'
 
 const THEMES = ['cave', 'crypt', 'inferno', 'plateau']
 const IMAGES = [
-  'floors', 'walls', 'motifs', 'solid_dot_n',
+  'floors', 'walls', 'motifs', 'props', 'solid_dot_n',
   'solid_diagonal_e', 'solid_diagonal_w', 'solid_diagonal_ne', 'solid_diagonal_nw',
 ]
 

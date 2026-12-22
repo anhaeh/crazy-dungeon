@@ -43,6 +43,12 @@ node tools/sprites/gen-monster-deaths.mjs && npm run assets   # deaths are GIFs
 
 The floors and walls of each theme are drawn by `node tools/gen-terrains.mjs [theme ...]`, from the palettes and drawings in `tools/terrains/`. `src/game/render/skin.ts` picks the variant of each cell.
 
+The markers of what a hero senses through the fog are drawn by `node tools/gen-markers.mjs`.
+
+The props (columns, trees, crystals…) are voxel models drawn by `node tools/gen-props.mjs [theme ...]` from `tools/props/models.mjs`, and saved as horizontal slices in each theme's `props.png`. `src/game/render/voxels.ts` turns the slices into the 3D mesh and the 2D sprite. They block the way like a wall; `src/core/dungeon/props.ts` places them without ever cutting a path.
+
+The treasure chest is a voxel model too, with a halo, sparkles and its dialog portrait, all drawn by `node tools/gen-chest.mjs` from `tools/props/chest.mjs`.
+
 A sheet retouched in an image editor loses those changes when its script runs again. `paladin_walk.png` and `paladin_attack.png` were, so their scripts only write to the preview folder.
 
 The dungeon is drawn in 3D with Phaser's `World3D`. The in-game menu has a button to switch to the 2D view and back; the choice is remembered. 2D is also used without WebGL or with `?2d` in the URL.
@@ -61,10 +67,10 @@ src/game     Phaser scenes that only render the state and animate the events
              2D fallback in render/.
 src/ui       DOM/CSS overlay: HUD, D-pad, skills bar, toasts, bottom-sheet panels
              (bag, stats, map, merchant, NPC dialogs, save) and screens.
-src/data     game data JSON (heroes, items, monsters, NPCs, skills, terrains).
+src/data     game data JSON (heroes, items, monsters, NPCs, props, skills, terrains).
 src/main.ts  router: main menu → class select / load → game → end screen.
 tests/       Vitest suites mirroring src/.
-tools/       asset pipeline (gif-to-sheet), sprite generators (sprites/) and terrain generator (gen-terrains, terrains/).
+tools/       asset pipeline (gif-to-sheet), sprite generators (sprites/) and terrain and prop generators (gen-terrains, terrains/, gen-props, gen-chest, props/).
 ```
 
 ## Controls

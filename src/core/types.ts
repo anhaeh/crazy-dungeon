@@ -12,6 +12,7 @@ export interface Dungeon {
   tiles: Tile[][]; wallSprites: Record<string, WallSprite>
   portal: Pos; playerStart: Pos
   monsters: MonsterState[]; npcs: NpcState[]; items: Record<string, string> // key(pos) -> itemId
+  props: Record<string, string> // key(pos) -> id of the scenery that blocks the cell
 }
 export interface SkillSlot { id: string; charges: number }
 export interface PlayerState {
@@ -20,6 +21,8 @@ export interface PlayerState {
   damage: number; gold: number; score: number; area: number
   skills: SkillSlot[]; inventory: string[] // itemIds, max 10
 }
+/** Things a hero's passive skill senses through the fog. */
+export type Marker = 'monster' | 'npc' | 'exit'
 export type Selection = { kind: 'monster' | 'npc'; id: string } | null
 export interface GameState {
   phase: 'playing' | 'dead' | 'won'

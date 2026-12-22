@@ -73,7 +73,6 @@ export class DungeonScene extends Phaser.Scene {
       if (zoom === this.cameras.main.zoom) return
       this.cameras.main.setZoom(zoom)
       this.entities.setTextResolution(zoom)
-      this.map.setTextResolution(zoom)
     }
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {

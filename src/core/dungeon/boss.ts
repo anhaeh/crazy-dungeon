@@ -1,5 +1,6 @@
 import { createRng } from '../rng'
 import type { Dungeon, Theme, Tile } from '../types'
+import { placeProps } from './props'
 import { computeWallSprites } from './walls'
 import type { GenInput } from './generate'
 
@@ -18,7 +19,7 @@ export function generateBossRoom(i: GenInput): Dungeon {
     [1, 0, 0, 0, 1],
     [1, 1, 1, 1, 1],
   ]
-  return {
+  const d: Omit<Dungeon, 'props'> = {
     number: i.number,
     seed: i.seed,
     bossId: 'boss_' + i.area,
@@ -31,4 +32,5 @@ export function generateBossRoom(i: GenInput): Dungeon {
     npcs: [],
     items: { '1_3': 'bigPotion' },
   }
+  return { ...d, props: placeProps(d) }
 }

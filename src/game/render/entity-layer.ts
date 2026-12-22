@@ -5,6 +5,7 @@ import type { GameState, MonsterState, Pos } from '../../core/types'
 import { monsters } from '../../data'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
+import { Chest2D } from './chest-2d'
 import { createHeroPose, dirTo } from './hero-pose'
 import type { HeroPose } from './hero-pose'
 import { MonsterPose } from './monster-pose'
@@ -41,17 +42,19 @@ export class EntityLayer {
   heroLocked = false
   private monsters = new Map<string, MonsterView>()
   private npcs = new Map<string, { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse }>()
+  private chests = new Map<string, Chest2D>()
   private items = new Map<string, Phaser.GameObjects.Image>() // `${cellKey}:${itemId}`
   /** Dead monsters still playing their death animation; no longer synced with the state. */
   private dying = new Set<Phaser.GameObjects.Container>()
 
   constructor(private scene: Phaser.Scene) {
     // After tweens have run, so the shadow never lags behind a walking hero.
-    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.moveHeroShadow, this)
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.moveHeroShadow, this))
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.postUpdate, this)
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.postUpdate, this))
   }
 
-  private moveHeroShadow(): void {
+  private postUpdate(): void {
+    for (const chest of this.chests.values()) chest.update(this.scene.time.now)
     if (this.hero) this.heroShadow?.setPosition(this.hero.x, this.hero.y - SHADOW.lift)
   }
 
@@ -93,6 +96,12 @@ export class EntityLayer {
     const seenNpcs = new Set<string>()
     for (const n of d.npcs) {
       seenNpcs.add(n.id)
+      if (n.type === 'chest') {
+        let chest = this.chests.get(n.id)
+        if (!chest) this.chests.set(n.id, chest = new Chest2D(this.scene, n.pos))
+        chest.setVisible(!isFogged(s, n.pos))
+        continue
+      }
       const f = foot(n.pos)
       let view = this.npcs.get(n.id)
       if (!view) {
@@ -107,6 +116,7 @@ export class EntityLayer {
       view.shadow.setVisible(visible)
     }
     this.prune(this.npcs, seenNpcs, (v) => { v.sprite.destroy(); v.shadow.destroy() })
+    this.prune(this.chests, seenNpcs, (chest) => chest.destroy())
 
     const seenItems = new Set<string>()
     for (const [cell, itemId] of Object.entries(d.items)) {
@@ -178,8 +188,9 @@ export class EntityLayer {
     this.heroShadow?.destroy()
     for (const v of this.monsters.values()) v.root.destroy()
     for (const v of this.npcs.values()) { v.sprite.destroy(); v.shadow.destroy() }
+    for (const chest of this.chests.values()) chest.destroy()
     for (const i of this.items.values()) i.destroy()
     for (const root of [...this.dying]) { this.scene.tweens.killTweensOf(root); root.destroy() }
-    this.monsters.clear(); this.npcs.clear(); this.items.clear()
+    this.monsters.clear(); this.npcs.clear(); this.chests.clear(); this.items.clear()
   }
 }
