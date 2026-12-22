@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser'
 import type { Pos } from '../../core/types'
 import { PIXEL_FONT } from '../scenes/BootScene'
-import { FLOAT_MS } from '../render/fx'
+import { FLOAT_MS, HIT_FLASH } from '../render/fx'
 import { computeZoom, TILE } from '../zoom'
 import type { View3D } from './entity-layer-3d'
 import { cameraOffset, STRETCH } from './geometry'
@@ -9,7 +9,6 @@ import { Pending } from './pending'
 
 const SELECT_KEY = 'world3d:select'
 const SELECT_Y = 0.03 // over the blob shadows
-const FLASH_MS = 80
 const FLOAT_RISE = 12
 const DEATH_FADE_MS = 300
 const POP_MS = 180
@@ -43,14 +42,15 @@ export class Fx3D {
     })
   }
 
-  /** Covers the sprite with its white silhouette for a moment (World3D tints can only darken). */
+  /** Covers the sprite with its silhouette, tinted a translucent red, for a moment. */
   flash(v: View3D): Promise<void> {
     const white = this.world.addBillboard(0, 0, 0, this.silhouette(v.body.texture), v.body.frame.name).setLighting(false)
+      .setTint(HIT_FLASH.color).setTransparent().setAlpha(HIT_FLASH.alpha)
     this.flashes.set(white, v)
     this.follow(white, v)
     const end = () => { this.flashes.delete(white); white.destroy() }
     return this.pending.run((done) => {
-      const timer = this.scene.time.delayedCall(FLASH_MS, () => { end(); done() })
+      const timer = this.scene.time.delayedCall(HIT_FLASH.ms, () => { end(); done() })
       return () => { timer.remove(); end() }
     })
   }

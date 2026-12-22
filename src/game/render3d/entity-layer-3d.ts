@@ -3,6 +3,8 @@ import { monsterMaxHealth } from '../../core/rules/combat'
 import { key } from '../../core/types'
 import type { GameState, MonsterState, Pos } from '../../core/types'
 import { monsters } from '../../data'
+import { createHeroPose } from '../render/hero-pose'
+import type { HeroPose } from '../render/hero-pose'
 import { isFogged } from '../render/relief'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { computeZoom, TILE } from '../zoom'
@@ -14,6 +16,8 @@ const LEVEL_PX = 8
 const BAR_PX = 2
 /** Items and dying monsters stand a hair further back, so whoever shares their cell covers them. */
 const BEHIND = -0.02
+/** The hero stands a hair forward, so a weapon swung over a neighbour in the same row is drawn on top. */
+export const HERO_DZ = 0.01
 const BAR_Z = 0.35 // the health bar lies in front of the feet
 
 export interface View3D {
@@ -26,6 +30,7 @@ export interface View3D {
 /** Upright sprites with a blob shadow for the hero, monsters, NPCs and floor items, plus their 2D labels. */
 export class EntityLayer3D {
   hero!: View3D
+  heroPose!: HeroPose
   /** While true (hero tween running) `sync` leaves the hero's position to the tween. */
   heroLocked = false
   private monsters = new Map<string, View3D>()
@@ -49,14 +54,17 @@ export class EntityLayer3D {
     for (const v of this.monsters.values()) v.level?.destroy()
     for (const m of [this.monsters, this.npcs, this.items]) m.clear()
     this.heroLocked = false
-    this.hero = this.create(`heroes/${s.player.classId}`)
+    const heroKey = `heroes/${s.player.classId}`
+    this.hero = this.create(heroKey)
+    const body = this.hero.body as Phaser.GameObjects.Billboard3D & Phaser.Events.EventEmitter // it is one, but the types leave it out
+    this.heroPose = createHeroPose(this.scene.anims, body, heroKey)
     this.sync(s)
   }
 
   sync(s: GameState): void {
     const d = s.dungeon
     const visible = (p: Pos) => !isFogged(s, p)
-    if (!this.heroLocked) this.place(this.hero, s.player.pos, true)
+    if (!this.heroLocked) this.place(this.hero, s.player.pos, true, HERO_DZ)
 
     const seenMonsters = new Set<string>()
     const monsterCells = new Set<string>()

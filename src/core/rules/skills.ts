@@ -26,13 +26,13 @@ export function useSkill(s: GameState, skillId: string, rng: Rng): GameEvent[] {
   const st = stats(s.player)
   switch (def.type) {
     case 'Melee':
-      events.push(...attack(s, rng, { multiplier: def.counter, ranged: false }))
+      events.push(...attack(s, rng, { multiplier: def.counter, ranged: false, skill: true }))
       break
     case 'Range':
-      events.push(...attack(s, rng, { multiplier: def.counter, ranged: true }))
+      events.push(...attack(s, rng, { multiplier: def.counter, ranged: true, skill: true }))
       break
     case 'Drain': {
-      events.push(...attack(s, rng, { multiplier: def.counter, ranged: false }))
+      events.push(...attack(s, rng, { multiplier: def.counter, ranged: false, skill: true }))
       const drain = (def as { drain?: number }).drain ?? 0
       if (s.phase !== 'dead' && s.player.damage > 0) events.push(...restoreLife(s.player, Math.ceil(stats(s.player).attack * drain)))
       break

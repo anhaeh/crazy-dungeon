@@ -762,3 +762,309 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
 .end-screen__row { display: contents; }
 .end-screen__summary dt { color: #ddd; }
 .end-screen__summary dd { margin: 0; text-align: right; }
+
+/* ---------- Desktop HUD (pointer: fine). Portrait rules above stay as they are. ---------- */
+.desk-hud { display: none; }
+
+@media (pointer: fine) {
+  #ui {
+    --hud-margin: clamp(12px, 1.5vw, 28px);
+    /* One skill slot. Tracks the viewport so the cluster keeps the reference's share of the view. */
+    --slot: round(min(4.8vw, 8.6vh), 1px);
+    --hot-gap: round(calc(var(--slot) * 0.14), 1px);
+    /* The framed row is the six skills. The bag hangs off its left side. */
+    --cluster: calc(6 * var(--slot) + 5 * var(--hot-gap) + var(--slot) * 0.7);
+    --status-w: round(clamp(132px, min(14vw, 20vh), 260px), 1px);
+    --desk-combat-h: calc(var(--cluster) * 140 / 565 + var(--slot) * 2.15);
+  }
+
+  .desk-hud { display: contents; }
+
+  /* The portrait cluster stays mounted (same state) and is only hidden here. */
+  .topbar > .topbar__info,
+  #ui .topbar__menu,
+  .skills-bar,
+  .dpad { display: none; }
+
+  .desk-status {
+    position: absolute;
+    top: calc(var(--safe-top) + var(--hud-margin));
+    left: calc(var(--safe-left) + var(--hud-margin));
+    width: var(--status-w);
+    aspect-ratio: 380 / 116;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    /* Px from this plate's width. A percentage would be a fraction of the viewport. */
+    padding: 0 calc(var(--status-w) * 0.16) 0 calc(var(--status-w) * 0.18);
+    background: url('/assets/ui/hud/desktop/status-plate.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+    color: #f5e7cb;
+    font-size: calc(var(--status-w) * 0.1);
+    pointer-events: none;
+  }
+  .desk-status__gold { display: inline-flex; align-items: center; gap: calc(var(--status-w) * 0.04); }
+  #ui .desk-status__gold img { width: calc(var(--status-w) * 0.14); height: auto; }
+
+  #ui .desk-menu {
+    position: absolute;
+    z-index: 3;
+    width: calc(var(--minimap-w, 160px) * 0.28);
+    height: calc(var(--minimap-w, 160px) * 0.28);
+    /* Sits in the top-right corner of the minimap frame, as in the reference. */
+    top: calc(var(--safe-top) + var(--hud-margin) + var(--minimap-w, 160px) * 0.015);
+    right: calc(var(--safe-right) + var(--hud-margin) + var(--minimap-w, 160px) * 0.015);
+    background: url('/assets/ui/hud/desktop/button-menu.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  .desk-menu .desk-keycap {
+    left: auto;
+    right: 6%;
+    bottom: -38%;
+    width: 92%;
+    height: 48%;
+    font-size: calc(var(--minimap-w, 160px) * 0.075);
+    translate: 0 0;
+  }
+  .desk-mapkey {
+    position: absolute;
+    z-index: 2;
+    left: auto;
+    bottom: auto;
+    translate: 0;
+    width: calc(var(--minimap-w, 160px) * 0.16);
+    height: calc(var(--minimap-w, 160px) * 0.16);
+    font-size: calc(var(--minimap-w, 160px) * 0.09);
+    top: calc(var(--safe-top) + var(--hud-margin) + var(--minimap-h, 160px) - var(--minimap-w, 160px) * 0.2);
+    right: calc(var(--safe-right) + var(--hud-margin) + var(--minimap-w, 160px) * 0.045);
+    pointer-events: none;
+  }
+  #ui .desk-menu:hover,
+  #ui .desk-bag:hover { filter: brightness(1.12); }
+  #ui .desk-menu:active,
+  #ui .desk-bag:active { filter: brightness(1.28); }
+
+  #ui .minimap-hud {
+    z-index: 1;
+    top: calc(var(--safe-top) + var(--hud-margin));
+    right: calc(var(--safe-right) + var(--hud-margin));
+    box-sizing: border-box;
+    border: 0;
+    border-image: none;
+    background-color: transparent;
+    background-image:
+      linear-gradient(rgb(0 0 0 / .55), rgb(0 0 0 / .55)),
+      url('/assets/ui/hud/desktop/minimap-frame.png');
+    background-repeat: no-repeat;
+    background-size: auto, 100% 100%;
+    background-origin: content-box, border-box;
+    background-clip: content-box, border-box;
+    image-rendering: pixelated;
+  }
+
+  .target-card {
+    top: calc(var(--safe-top) + var(--hud-margin) + (var(--status-w) * 116 / 380) + 8px);
+    left: calc(var(--safe-left) + var(--hud-margin));
+  }
+
+  .toasts,
+  #ui .log-button {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    bottom: calc(var(--safe-bottom) + var(--hud-margin) + var(--desk-combat-h) + 8px);
+  }
+  .toasts {
+    align-items: center;
+    max-width: min(420px, calc(100vw - 48px));
+  }
+
+  .desk-combat {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--safe-bottom) + var(--hud-margin));
+    width: max-content;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+  }
+
+  .desk-hp {
+    position: relative;
+    width: var(--cluster);
+    aspect-ratio: 565 / 140;
+    flex: none;
+    background: url('/assets/ui/hud/desktop/hp-frame.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  /* Dark well of hp-frame.png, measured off the art so the fill stays inside the bronze. */
+  .desk-hp__track {
+    position: absolute;
+    left: 17.5%;
+    top: 51%;
+    width: 74%;
+    height: 27%;
+    overflow: hidden;
+  }
+  .desk-hp__fill {
+    position: absolute;
+    inset: 0;
+    background: url('/assets/ui/hud/desktop/hp-fill.png') left center / 100% auto no-repeat;
+    image-rendering: pixelated;
+  }
+  .desk-hp__heart {
+    position: absolute;
+    left: 3.2%;
+    top: 46%;
+    width: 14%;
+    height: auto;
+    pointer-events: none;
+  }
+  .desk-hp__text {
+    position: absolute;
+    left: 17.5%;
+    top: 51%;
+    width: 74%;
+    height: 27%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--slot) * 0.32);
+    line-height: 1;
+    color: #f8efe2;
+    pointer-events: none;
+  }
+
+  .desk-xp {
+    width: var(--cluster);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--slot) * 0.16);
+    color: #f5e7cb;
+    padding: 0 calc(var(--slot) * 0.2);
+  }
+  .desk-xp__level,
+  .desk-xp__text { font-size: calc(var(--slot) * 0.3); line-height: 1; white-space: nowrap; }
+  .desk-xp__frame {
+    position: relative;
+    flex: 1;
+    height: calc(var(--slot) * 0.28);
+    background: url('/assets/ui/hud/desktop/xp-frame.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  .desk-xp__track {
+    position: absolute;
+    left: 6%;
+    top: 32%;
+    width: 88%;
+    height: 36%;
+  }
+  .desk-xp__fill { height: 100%; width: 0; background: #d7a441; }
+
+  .desk-plate {
+    position: relative;
+    width: var(--cluster);
+    box-sizing: border-box;
+    padding: calc(var(--slot) * 0.16) calc(var(--slot) * 0.35) calc(var(--slot) * 0.36);
+    background: url('/assets/ui/hud/desktop/hotbar-backing.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  .desk-hotbar {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--hot-gap);
+    pointer-events: none;
+  }
+
+  #ui .desk-slot {
+    position: relative;
+    width: var(--slot);
+    height: var(--slot);
+    flex: none;
+    background: url('/assets/ui/hud/desktop/slot-default.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  #ui .desk-slot.is-disabled { background-image: url('/assets/ui/hud/desktop/slot-disabled.png'); }
+  #ui .desk-slot.is-selected,
+  #ui .desk-slot:not(.is-disabled):not(.is-empty):is(:hover, :focus-visible, :active) {
+    background-image: url('/assets/ui/hud/desktop/slot-selected.png');
+  }
+  #ui .desk-slot.is-empty { pointer-events: none; }
+  #ui .desk-slot:focus { outline: none; }
+  .desk-slot__icon {
+    position: absolute;
+    left: 18%;
+    top: 18%;
+    width: 64%;
+    height: 64%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  #ui .desk-slot__icon.skill-slot__icon--kit { image-rendering: auto; }
+  #ui .desk-slot.is-disabled .desk-slot__icon { filter: grayscale(1) brightness(.55); }
+  .desk-slot__charges {
+    position: absolute;
+    z-index: 1;
+    right: 8%;
+    bottom: 7%;
+    font-size: calc(var(--slot) * 0.28);
+    line-height: 1;
+    color: #f5e7cb;
+    pointer-events: none;
+    text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000;
+  }
+  .desk-keycap {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: calc(var(--slot) * -0.34);
+    width: calc(var(--slot) * 0.46);
+    height: calc(var(--slot) * 0.46);
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    background: url('/assets/ui/hud/desktop/keycap.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+    color: #f6ead2;
+    font-size: calc(var(--slot) * 0.26);
+    line-height: 1;
+    pointer-events: none;
+  }
+  /* After .desk-keycap so the corner anchor and the map-sized cap win over the slot keycaps. */
+  .desk-mapkey.desk-keycap {
+    left: auto;
+    bottom: auto;
+    translate: 0;
+    width: calc(var(--minimap-w, 160px) * 0.16);
+    height: calc(var(--minimap-w, 160px) * 0.16);
+    font-size: calc(var(--minimap-w, 160px) * 0.09);
+  }
+
+  #ui .desk-bag {
+    position: absolute;
+    right: calc(100% + var(--hot-gap));
+    bottom: calc(var(--slot) * 0.36);
+    width: var(--slot);
+    height: var(--slot);
+    background: url('/assets/ui/hud/desktop/slot-default.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  .desk-bag__icon {
+    position: absolute;
+    left: 18%;
+    top: 18%;
+    width: 64%;
+    height: 64%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+}

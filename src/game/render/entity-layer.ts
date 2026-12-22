@@ -5,6 +5,8 @@ import type { GameState, MonsterState, Pos } from '../../core/types'
 import { monsters } from '../../data'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
+import { createHeroPose } from './hero-pose'
+import type { HeroPose } from './hero-pose'
 import { DEPTH, isFogged, rowDepth } from './relief'
 
 const LEVEL_COLOR = '#bfa561'
@@ -32,6 +34,7 @@ export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phase
 /** One sprite per hero, monster, NPC and floor item, kept in sync with the state. */
 export class EntityLayer {
   hero!: Phaser.GameObjects.Sprite
+  heroPose!: HeroPose
   private heroShadow?: Phaser.GameObjects.Ellipse
   /** While true (hero tween running) `sync` leaves the hero's position to the tween. */
   heroLocked = false
@@ -62,6 +65,7 @@ export class EntityLayer {
     const heroKey = `heroes/${s.player.classId}`
     this.hero = fitToTile(this.scene.add.sprite(0, 0, heroKey).setOrigin(0.5, 1))
     this.hero.play(heroKey)
+    this.heroPose = createHeroPose(this.scene.anims, this.hero, heroKey)
     this.heroShadow = this.shadow(0, 0)
     this.sync(s)
   }

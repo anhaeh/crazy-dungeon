@@ -24,6 +24,13 @@ export function h(tag: string, attrs: Record<string, AttrValue> = {}, ...childre
  */
 export const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 899px) and (pointer: coarse)'
 
+/** Keyboard-and-mouse layout. Touch devices (`pointer: coarse`) keep the portrait HUD. */
+export const DESKTOP_QUERY = '(pointer: fine)'
+
+export function isDesktopPointer(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(DESKTOP_QUERY).matches
+}
+
 /** True while a panel is open (Task 13 sets body[data-panel=open]) or the device is in landscape. */
 export function inputBlocked(): boolean {
   if (document.body.dataset.panel === 'open') return true

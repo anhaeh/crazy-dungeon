@@ -2,14 +2,14 @@ import * as Phaser from 'phaser'
 import type { Dir, Pos } from '../../core/types'
 import { PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
+import { MOVE_MS } from './hero-pose'
 import { DEPTH } from './relief'
 
-/** Hero step between two tiles; the spec caps it at 200 ms. */
-export const MOVE_MS = 150
 const MOVE_EASE = 'Quad.easeOut'
 const BUMP_PX = 3
 const BUMP_MS = 60 // there and back (yoyo)
-const FLASH_MS = 80
+/** Translucent blood red over whoever takes a hit. */
+export const HIT_FLASH = { color: 0xb00000, alpha: 0.75, ms: 80 } as const
 const FLOAT_RISE = 12
 /** Floating numbers: heals, and the longer-lived damage of an attack. */
 export const FLOAT_MS = 1000
@@ -79,12 +79,23 @@ export function floatText(scene: Phaser.Scene, worldPos: { x: number; y: number 
 /** `-N`, or `-N CRIT` for a critical hit. */
 export const damageText = (amount: number, critical: boolean) => `-${amount}${critical ? ' CRIT' : ''}`
 
-/** Fills the sprite white for a moment. */
+/** Covers the sprite with its red silhouette for a moment (a tint alone can't be translucent). */
 export function hitFlash(sprite: Phaser.GameObjects.Sprite): Promise<void> {
-  sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL)
-  return wait(sprite.scene, FLASH_MS).then(() => {
-    if (sprite.scene) sprite.setTintMode(Phaser.TintModes.MULTIPLY).clearTint()
-  })
+  const { scene, parentContainer } = sprite
+  const cover = scene.add.sprite(0, 0, sprite.texture.key)
+    .setTint(HIT_FLASH.color).setTintMode(Phaser.TintModes.FILL).setAlpha(HIT_FLASH.alpha).setName(FX_NAME)
+  parentContainer?.addAt(cover, parentContainer.getIndex(sprite) + 1)
+  // After the frame's tweens and animations, so it matches a sprite that moves, attacks or dies meanwhile.
+  const follow = () => {
+    if (!sprite.scene) return
+    cover.setTexture(sprite.texture.key, sprite.frame.name).setOrigin(sprite.originX, sprite.originY)
+      .setPosition(sprite.x, sprite.y).setScale(sprite.scaleX, sprite.scaleY)
+      .setDepth(sprite.depth + 0.0001).setVisible(sprite.visible)
+  }
+  follow()
+  scene.events.on(Phaser.Scenes.Events.POST_UPDATE, follow)
+  cover.once(Phaser.GameObjects.Events.DESTROY, () => scene.events.off(Phaser.Scenes.Events.POST_UPDATE, follow))
+  return wait(scene, HIT_FLASH.ms).then(() => cover.destroy())
 }
 
 export function critShake(scene: Phaser.Scene): Promise<void> {

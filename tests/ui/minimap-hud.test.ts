@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createBus } from '../../src/bridge/bus'
 import type { Controller } from '../../src/bridge/controller'
 import type { GameState } from '../../src/core/types'
-import { MINIMAP_HUD_MAX, minimapHudBox, minimapHudCellPx, mountMinimapHud } from '../../src/ui/minimap-hud'
+import { DESKTOP_MINIMAP_SCALE, MINIMAP_HUD_MAX, desktopMinimapFrame, minimapHudBox, minimapHudCellPx, mountMinimapHud } from '../../src/ui/minimap-hud'
 import { setup } from '../core/helpers'
 
 const fakeCtrl = (s: GameState): Controller => ({ dispatch: () => {}, setAnimating: () => {}, clearPending: () => {}, getState: () => s })
@@ -26,6 +26,19 @@ describe('minimapHudBox / minimapHudCellPx', () => {
     expect(minimapHudBox(360, 740).width).toBe(104)
     expect(minimapHudBox(390, 844).width).toBe(132)
     expect(minimapHudBox(768, 1024).width).toBe(Math.floor(1024 * MINIMAP_HUD_MAX.height))
+  })
+
+  it('desktop frame is about 20% smaller than the portrait frame and keeps the art aspect', () => {
+    for (const [vw, vh] of [[1280, 720], [1920, 1080], [2560, 1440]] as const) {
+      const mobileOuter = minimapHudBox(vw, vh).width + 28
+      const frame = desktopMinimapFrame(vw, vh)
+      expect(frame.width).toBe(Math.round(mobileOuter * DESKTOP_MINIMAP_SCALE))
+      expect(frame.height).toBe(Math.round(frame.width * 270 / 300))
+      expect(frame.inner.width).toBe(frame.width - frame.pad.left - frame.pad.right)
+      expect(frame.inner.height).toBe(frame.height - frame.pad.top - frame.pad.bottom)
+      expect(frame.inner.width).toBeGreaterThan(64)
+      expect(frame.inner.height).toBeGreaterThan(64)
+    }
   })
 
   it('is square', () => {

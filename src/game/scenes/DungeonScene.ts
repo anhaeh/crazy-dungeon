@@ -7,8 +7,9 @@ import { AnimGate } from '../render/anim-gate'
 import { EntityLayer, foot } from '../render/entity-layer'
 import {
   bump, clearFx, COLORS, critShake, DAMAGE_FLOAT_MS, damageText, deathAnim, drawSelection, floatText,
-  hitFlash, levelUpFlash, MOVE_MS, pop, tweenMove,
+  hitFlash, levelUpFlash, pop, tweenMove,
 } from '../render/fx'
+import { dirTo, MOVE_MS } from '../render/hero-pose'
 import { MapLayer } from '../render/map-layer'
 import { DEPTH } from '../render/relief'
 import { Stars2D } from '../render/stars-2d'
@@ -106,21 +107,24 @@ export class DungeonScene extends Phaser.Scene {
   }
 
   /** Runs a blocking hero tween; the hero keeps its tweened position until it settles. */
-  private animateHero(run: (hero: Phaser.GameObjects.Sprite) => Promise<void>) {
+  private animateHero(run: (hero: Phaser.GameObjects.Sprite) => Promise<void>, onEnd?: () => void) {
     const hero = this.entities.hero
     this.entities.heroLocked = true
     void this.gate.hold(run(hero).then(() => {
       if (hero !== this.entities.hero) return // rebuilt meanwhile (portal)
       this.entities.heroLocked = false
+      onEnd?.()
       this.refresh()
     }))
   }
 
   private onMoved(e: Ev<'moved'>) {
-    this.animateHero((hero) => tweenMove(this, hero, foot(e.to), MOVE_MS))
+    this.entities.heroPose.step(dirTo(e.from, e.to))
+    this.animateHero((hero) => tweenMove(this, hero, foot(e.to), MOVE_MS), () => this.entities.heroPose.idle())
   }
 
   private onBumped(dir: Dir) {
+    this.entities.heroPose.face(dir)
     this.animateHero((hero) => bump(this, hero, dir))
   }
 
@@ -138,7 +142,13 @@ export class DungeonScene extends Phaser.Scene {
     const m = this.controller.getState().dungeon.monsters.find((x) => x.id === e.monsterId)
     if (view) void this.gate.hold(hitFlash(view.sprite))
     if (m) void floatText(this, cellTop(m.pos), damageText(e.amount, e.critical), { color: COLORS.damage, big: e.critical, ms: DAMAGE_FLOAT_MS })
-    if (e.critical) void critShake(this)
+    if (e.critical || e.skill) void critShake(this)
+    if (m) this.attackTowards(dirTo(this.controller.getState().player.pos, m.pos), e.skill)
+  }
+
+  /** Swings the weapon, lunging on skills only: the camera follows the hero, so a lunge jolts the view. */
+  private attackTowards(dir: Dir, lunge = false) {
+    if (this.entities.heroPose.attack(dir) && lunge) this.animateHero((hero) => bump(this, hero, dir))
   }
 
   private onPlayerDamaged(amount: number) {
@@ -171,6 +181,7 @@ export class DungeonScene extends Phaser.Scene {
     const pos = !sel ? null
       : sel.kind === 'monster' ? s.dungeon.monsters.find((m) => m.id === sel.id && m.alive)?.pos ?? null
       : s.dungeon.npcs.find((n) => n.id === sel.id)?.pos ?? null
+    if (pos) this.entities.heroPose.face(dirTo(s.player.pos, pos))
     drawSelection(this.selection, pos, sel?.kind === 'npc' ? COLORS.selectNpc : COLORS.selectMonster)
   }
 }

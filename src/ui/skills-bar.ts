@@ -1,6 +1,7 @@
 import type { Bus } from '../bridge/bus'
 import type { Controller } from '../bridge/controller'
 import { canUseSkill } from '../core/rules/skills'
+import type { GameState } from '../core/types'
 import { skills } from '../data'
 import { h, onTap } from './dom'
 
@@ -16,6 +17,42 @@ const KIT_ART: Record<string, { icon: string; glow?: boolean }> = {
 export function skillArt(id: string): { src: string; kit: boolean; glow: boolean } {
   const art = KIT_ART[id]
   return art ? { src: art.icon, kit: true, glow: !!art.glow } : { src: `assets/skills/${skills[id]?.image}`, kit: false, glow: false }
+}
+
+/** One skill button, shared by the portrait grid and the desktop hotbar. `keep` nodes (a keycap) stay put. */
+export interface SkillSlotView {
+  el: HTMLElement
+  icon: HTMLImageElement
+  charges: HTMLElement
+  id: string
+}
+
+/** Paints charges, the icon and empty / disabled from the same rules as a tap. */
+export function syncSkillSlot(slot: SkillSlotView, s: GameState, index: number): void {
+  const k = s.player.skills[index]
+  const def = k && skills[k.id]
+  slot.el.classList.toggle('is-empty', !def)
+  slot.el.classList.toggle('is-disabled', !!def && !canUseSkill(s, k.id))
+  if (!def) {
+    if (slot.id) {
+      slot.icon.remove()
+      slot.charges.remove()
+      slot.el.removeAttribute('aria-label')
+      slot.el.classList.remove('skill-slot--glow')
+      slot.id = ''
+    }
+    return
+  }
+  if (slot.id !== k.id) {
+    slot.id = k.id
+    const art = skillArt(k.id)
+    slot.icon.src = art.src
+    slot.icon.classList.toggle('skill-slot__icon--kit', art.kit)
+    slot.el.classList.toggle('skill-slot--glow', art.glow)
+    slot.el.setAttribute('aria-label', def.name)
+    slot.el.append(slot.icon, slot.charges)
+  }
+  slot.charges.textContent = `${k.charges}/${def.points}`
 }
 
 /** 2×3 skill slots bottom-left: icon, `charges/points`, disabled when the skill can't be used now. */
@@ -35,26 +72,7 @@ export function mountSkillsBar(root: HTMLElement, ctrl: Controller, bus: Bus): H
 
   const refresh = () => {
     const s = ctrl.getState()
-    slots.forEach((slot, i) => {
-      const k = s.player.skills[i]
-      const def = k && skills[k.id]
-      slot.el.classList.toggle('is-empty', !def)
-      slot.el.classList.toggle('is-disabled', !!def && !canUseSkill(s, k.id))
-      if (!def) {
-        if (slot.id) { slot.el.replaceChildren(); slot.el.removeAttribute('aria-label'); slot.el.classList.remove('skill-slot--glow'); slot.id = '' }
-        return
-      }
-      if (slot.id !== k.id) {
-        slot.id = k.id
-        const art = skillArt(k.id)
-        slot.icon.src = art.src
-        slot.icon.classList.toggle('skill-slot__icon--kit', art.kit)
-        slot.el.classList.toggle('skill-slot--glow', art.glow)
-        slot.el.setAttribute('aria-label', def.name)
-        slot.el.replaceChildren(slot.icon, slot.charges)
-      }
-      slot.charges.textContent = `${k.charges}/${def.points}`
-    })
+    slots.forEach((slot, i) => syncSkillSlot(slot, s, i))
   }
   bus.on('stateChanged', refresh)
   refresh()

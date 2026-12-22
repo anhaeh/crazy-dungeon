@@ -4,8 +4,9 @@ import type { Controller } from '../../bridge/controller'
 import type { Dir, GameEvent, Theme } from '../../core/types'
 import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
-import { COLORS, critShake, DAMAGE_FLOAT_MS, damageText, levelUpFlash, MOVE_MS } from '../render/fx'
-import { EntityLayer3D } from '../render3d/entity-layer-3d'
+import { COLORS, critShake, DAMAGE_FLOAT_MS, damageText, levelUpFlash } from '../render/fx'
+import { dirTo, MOVE_MS } from '../render/hero-pose'
+import { EntityLayer3D, HERO_DZ } from '../render3d/entity-layer-3d'
 import { Fx3D } from '../render3d/fx-3d'
 import { cameraOffset, fogRange, FOV } from '../render3d/geometry'
 import { MapLayer3D } from '../render3d/map-layer-3d'
@@ -64,7 +65,7 @@ export class Dungeon3DScene extends Phaser.Scene {
     const bus = this.bus
     const offs = [
       bus.on('dungeonEntered', () => this.onDungeonEntered()),
-      bus.on('moved', (e) => this.animateHero({ x: e.to.c, z: e.to.r, duration: MOVE_MS, ease: 'Quad.easeOut' })),
+      bus.on('moved', (e) => this.onMoved(e)),
       bus.on('bumped', (e) => this.onBumped(e.dir)),
       bus.on('selected', () => this.updateSelection()),
       bus.on('damageDealt', (e) => this.onDamageDealt(e)),
@@ -127,17 +128,29 @@ export class Dungeon3DScene extends Phaser.Scene {
   }
 
   /** Runs a blocking hero tween; the hero keeps its tweened position until it settles. */
-  private animateHero(config: Parameters<Fx3D['tween']>[1]) {
+  private animateHero(config: Parameters<Fx3D['tween']>[1], onEnd?: () => void) {
     const hero = this.entities.hero
     this.entities.heroLocked = true
     void this.gate.hold(this.fx.tween(hero.body, config).then(() => {
       if (hero !== this.entities.hero) return // rebuilt meanwhile (portal)
       this.entities.heroLocked = false
+      onEnd?.()
       this.refresh()
     }))
   }
 
+  private onMoved(e: Ev<'moved'>) {
+    this.entities.heroPose.step(dirTo(e.from, e.to))
+    this.animateHero({ x: e.to.c, z: e.to.r + HERO_DZ, duration: MOVE_MS, ease: 'Quad.easeOut' }, () => this.entities.heroPose.idle())
+  }
+
   private onBumped(dir: Dir) {
+    this.entities.heroPose.face(dir)
+    this.nudge(dir)
+  }
+
+  /** Pushes the hero a little towards `dir` and back. */
+  private nudge(dir: Dir) {
     const { body } = this.entities.hero
     const d = DELTA[dir]
     this.animateHero({ x: body.x + d.x * BUMP, z: body.z + d.z * BUMP, duration: BUMP_MS / 2, yoyo: true, ease: 'Sine.easeOut' })
@@ -157,7 +170,13 @@ export class Dungeon3DScene extends Phaser.Scene {
       void this.gate.hold(this.fx.flash(view))
       this.fx.floatText(view, damageText(e.amount, e.critical), COLORS.damage, e.critical, DAMAGE_FLOAT_MS)
     }
-    if (e.critical) void critShake(this)
+    if (e.critical || e.skill) void critShake(this)
+    // Swings the weapon, lunging on skills only: the camera follows the hero, so a lunge jolts the view.
+    const s = this.controller.getState()
+    const m = s.dungeon.monsters.find((x) => x.id === e.monsterId)
+    if (!m) return
+    const dir = dirTo(s.player.pos, m.pos)
+    if (this.entities.heroPose.attack(dir) && e.skill) this.nudge(dir)
   }
 
   private onPlayerDamaged(amount: number) {
@@ -183,6 +202,7 @@ export class Dungeon3DScene extends Phaser.Scene {
     const pos = !sel ? null
       : sel.kind === 'monster' ? s.dungeon.monsters.find((m) => m.id === sel.id && m.alive)?.pos ?? null
       : s.dungeon.npcs.find((n) => n.id === sel.id)?.pos ?? null
+    if (pos) this.entities.heroPose.face(dirTo(s.player.pos, pos))
     this.fx.select(pos, sel?.kind === 'npc' ? COLORS.selectNpc : COLORS.selectMonster)
   }
 }

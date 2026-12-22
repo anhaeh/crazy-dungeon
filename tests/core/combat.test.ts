@@ -14,7 +14,7 @@ describe('combat', () => {
     const s = setup()
     const ev = attack(s, fakeRng(NO_CRIT), melee)
     expect(s.dungeon.monsters[0].damage).toBe(10)
-    expect(ev).toContainEqual({ type: 'damageDealt', monsterId: 'm1', amount: 10, critical: false })
+    expect(ev).toContainEqual({ type: 'damageDealt', monsterId: 'm1', amount: 10, critical: false }) // not a skill
     expect(s.player.damage).toBe(3)
     expect(ev).toContainEqual({ type: 'playerDamaged', amount: 3, monsterId: 'm1' })
     expect(ev.filter((e) => e.type === 'toast')).toEqual([])

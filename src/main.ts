@@ -10,10 +10,12 @@ import type { GameEvent, GameState } from './core/types'
 import { createGame, showDungeon } from './game/config'
 import { chooseView, chosenView, hasWebGL, type ViewOption } from './game/view-mode'
 import { ASSETS_READY } from './game/scenes/BootScene'
+import { mountDesktopHud } from './ui/desktop-hud'
 import { mountDpad } from './ui/dpad'
 import { mountHud } from './ui/hud'
 import { bindKeyboard } from './ui/keyboard'
 import { mountMinimapHud } from './ui/minimap-hud'
+import { openBag } from './ui/panels/bag'
 import { openMenu } from './ui/panels/menu'
 import { mountMerchant } from './ui/panels/merchant'
 import { openMinimap } from './ui/panels/minimap'
@@ -104,14 +106,20 @@ function startRun(from: string | SaveData): void {
   game.events.once(ASSETS_READY, () => { assetsReady = true; showScene() })
 
   const panels = { root: ui, ctrl: controller, bus }
+  const onMenu = () => openMenu(panels, { onRetreat: () => showMenu(), log, view: viewOption(showScene) })
   // Before the HUD, so its ≡ button is drawn (and tapped) over the map's corner.
   mountMinimapHud(ui, controller, bus, () => openMinimap(panels), abort.signal)
-  mountHud(ui, controller, bus, { onMenu: () => openMenu(panels, { onRetreat: () => showMenu(), log, view: viewOption(showScene) }) })
+  mountHud(ui, controller, bus, { onMenu })
   mountTargetCard(ui, controller, bus)
   const toasts = createToasts(ui, () => openQuestLog(panels, log))
   bus.on('toast', (e) => toasts.push(e.text))
   mountSkillsBar(ui, controller, bus)
   mountDpad(ui, controller, bus)
+  mountDesktopHud(ui, controller, bus, {
+    onMenu,
+    onBag: () => openBag(panels),
+    onMap: () => openMinimap(panels),
+  }, abort.signal)
   mountNpcDialogs(panels)
   mountMerchant(panels)
   const offSheetOpen = onSheetOpen(() => controller.clearPending()) // no queued move runs under a panel

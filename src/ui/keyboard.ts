@@ -1,6 +1,9 @@
 import type { Action, Controller } from '../bridge/controller'
 import { inputBlocked } from './dom'
 
+/** Slot labels for Digit/Numpad 1–6, the only skill bindings in `actionFor`. */
+export const SKILL_HOTKEYS = ['1', '2', '3', '4', '5', '6'] as const
+
 const KEYS: Record<string, Action> = {
   ArrowUp: { kind: 'move', dir: 'up' }, KeyW: { kind: 'move', dir: 'up' },
   ArrowDown: { kind: 'move', dir: 'down' }, KeyS: { kind: 'move', dir: 'down' },

@@ -47,7 +47,7 @@ export function restoreLife(p: PlayerState, n: number): GameEvent[] {
   ]
 }
 
-export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: boolean }): GameEvent[] {
+export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: boolean; skill?: boolean }): GameEvent[] {
   if (s.phase !== 'playing' || s.selection?.kind !== 'monster') return []
   const id = s.selection.id
   const monster = s.dungeon.monsters.find((m) => m.id === id)
@@ -61,7 +61,7 @@ export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: 
   const critical = rng.next() <= st.critical
   if (critical) amount *= 2
   monster.damage += amount
-  events.push({ type: 'damageDealt', monsterId: monster.id, amount, critical })
+  events.push({ type: 'damageDealt', monsterId: monster.id, amount, critical, skill: o.skill })
 
   if (monster.damage >= monsterMaxHealth(monster)) {
     monster.alive = false

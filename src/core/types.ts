@@ -50,7 +50,8 @@ export type LogKind =
 export type GameEvent =
   | { type: 'moved'; from: Pos; to: Pos } | { type: 'bumped'; dir: Dir }
   | { type: 'selected'; selection: Selection }
-  | { type: 'damageDealt'; monsterId: string; amount: number; critical: boolean }
+  /** `skill`: the hit came from a skill, not a basic attack. */
+  | { type: 'damageDealt'; monsterId: string; amount: number; critical: boolean; skill?: boolean }
   | { type: 'playerDamaged'; amount: number; monsterId?: string } | { type: 'healed'; amount: number }
   | { type: 'monsterDied'; monsterId: string } | { type: 'itemDropped'; itemId: string; pos: Pos; monsterId: string }
   | { type: 'itemDiscarded'; itemId: string }

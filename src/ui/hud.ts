@@ -1,11 +1,45 @@
 import type { Bus } from '../bridge/bus'
 import type { Controller } from '../bridge/controller'
 import { stats } from '../core/stats'
+import type { GameState } from '../core/types'
 import { h, onTap } from './dom'
 
 export interface HudOptions { onMenu(): void }
 
-/** Gothic HUD top-left (one framed panel: heart, HP bar, Lv | exp | gold | D) and the ≡ menu button, pinned over the corner map. */
+/** Numbers the portrait HUD and the desktop HUD both paint. One formula, two layouts. */
+export interface PlayerVitals {
+  hp: number
+  maxHp: number
+  hpPct: number
+  level: number
+  exp: number
+  nextExp: number
+  expPct: number
+  gold: number
+  dungeon: number
+}
+
+export function playerVitals(s: GameState): PlayerVitals {
+  const st = stats(s.player)
+  const hp = Math.max(0, st.currentHealth)
+  const maxHp = st.maxHealth
+  const nextExp = s.player.nextLevelExp
+  return {
+    hp,
+    maxHp,
+    hpPct: maxHp > 0 ? hp / maxHp : 0,
+    level: s.player.level,
+    exp: s.player.exp,
+    nextExp,
+    expPct: nextExp > 0 ? Math.min(1, s.player.exp / nextExp) : 0,
+    gold: s.player.gold,
+    dungeon: s.dungeon.number,
+  }
+}
+
+const pct = (n: number) => `${Math.round(n * 100)}%`
+
+/** Portrait HUD, top-left: heart, HP, Lv | exp | gold | dungeon, and the ≡ button over the corner map. Desktop replaces this composition (`desktop-hud.ts`) without a second copy of these numbers. */
 export function mountHud(root: HTMLElement, ctrl: Controller, bus: Bus, opts: HudOptions): HTMLElement {
   const fill = h('div', { class: 'hpbar__fill' })
   const hpText = h('span', { class: 'hpbar__text' })
@@ -30,15 +64,13 @@ export function mountHud(root: HTMLElement, ctrl: Controller, bus: Bus, opts: Hu
   )
 
   const refresh = () => {
-    const s = ctrl.getState()
-    const st = stats(s.player)
-    const hp = Math.max(0, st.currentHealth)
-    fill.style.width = `${Math.round((hp / st.maxHealth) * 100)}%`
-    hpText.textContent = `${hp}/${st.maxHealth}`
-    level.textContent = `Lv ${s.player.level}`
-    exp.textContent = `Exp ${s.player.exp}/${s.player.nextLevelExp}`
-    gold.textContent = String(s.player.gold)
-    dungeon.textContent = `D${s.dungeon.number}`
+    const v = playerVitals(ctrl.getState())
+    fill.style.width = pct(v.hpPct)
+    hpText.textContent = `${v.hp}/${v.maxHp}`
+    level.textContent = `Lv ${v.level}`
+    exp.textContent = `Exp ${v.exp}/${v.nextExp}`
+    gold.textContent = String(v.gold)
+    dungeon.textContent = `D${v.dungeon}`
   }
   bus.on('stateChanged', refresh)
   refresh()
