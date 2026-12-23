@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser'
-import type { Dir, Pos } from '../../core/types'
+import type { Dir, NpcType, Pos } from '../../core/types'
 import { items } from '../../data'
 import { PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
@@ -26,6 +26,10 @@ export const RATTLE = { px: 1, ms: 45, times: 3 } as const
 
 export const FX_DEPTH = DEPTH.entity + 2 // above every entity row
 const FX_NAME = 'fx'
+
+/** NPCs that fade away when they leave, instead of just vanishing. */
+export const FADING_NPCS: ReadonlySet<NpcType> = new Set(['necromancer', 'zombie'])
+export const NPC_FADE_MS = 600
 
 export const COLORS = { damage: '#ff3b3b', heal: '#4cd964', gold: '#ffd35a', item: '#ffffff', nothing: '#a9a29a', selectMonster: 0x990000, selectNpc: 0xbfa561 } as const
 
@@ -118,6 +122,13 @@ export function critShake(scene: Phaser.Scene): Promise<void> {
   scene.cameras.main.shake(SHAKE_MS, SHAKE_INTENSITY)
   navigator.vibrate?.(VIBRATE_MS)
   return wait(scene, SHAKE_MS)
+}
+
+/** Fades an NPC and its shadow out and destroys them. */
+export async function fadeAway(scene: Phaser.Scene, sprite: Phaser.GameObjects.Sprite, shadow: Phaser.GameObjects.Ellipse): Promise<void> {
+  await Promise.all([sprite, shadow].map((o) => play(scene, o, { alpha: 0, duration: NPC_FADE_MS })))
+  sprite.destroy()
+  shadow.destroy()
 }
 
 /** Plays `monsters/<image>_death` (when it exists) on `sprite`, fades `root` out and destroys it. */

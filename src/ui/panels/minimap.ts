@@ -1,3 +1,4 @@
+import { searchable } from '../../core/rules/props'
 import type { GameState } from '../../core/types'
 import { key } from '../../core/types'
 import { h } from '../dom'
@@ -18,7 +19,7 @@ export function cellColor(s: GameState, r: number, c: number): string | null {
   if (s.fogEnabled && !s.discovered.has(key({ r, c }))) return null
   if (tile === 'P') return MINIMAP_COLORS.portal
   if (tile === 1) return MINIMAP_COLORS.wall
-  return s.dungeon.props[key({ r, c })] ? MINIMAP_COLORS.prop : MINIMAP_COLORS.floor
+  return searchable(s, key({ r, c })) ? MINIMAP_COLORS.prop : MINIMAP_COLORS.floor
 }
 
 /** Device-pixel ratio rounded to an integer ≥ 1, so cells stay crisp. */

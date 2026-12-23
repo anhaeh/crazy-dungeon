@@ -81,10 +81,15 @@ export class Fx3D {
         return () => events.off(Phaser.Animations.Events.ANIMATION_COMPLETE, done)
       })
     }
+    await this.fadeAway(v, DEATH_FADE_MS)
+  }
+
+  /** Fades the view out and removes it. */
+  async fadeAway(v: View3D, duration: number): Promise<void> {
     if (!v.body.world) return // the dungeon was rebuilt meanwhile
     v.body.setTransparent()
     const fade = { alpha: 1 }
-    await this.tween(fade, { alpha: 0, duration: DEATH_FADE_MS, onUpdate: () => { v.body.setAlpha(fade.alpha); v.shadow.setAlpha(fade.alpha) } })
+    await this.tween(fade, { alpha: 0, duration, onUpdate: () => { v.body.setAlpha(fade.alpha); v.shadow.setAlpha(fade.alpha) } })
     this.remove(v)
   }
 

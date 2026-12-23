@@ -7,8 +7,8 @@ import { inventoryFull } from './inventory'
 /** What a prop may hide, as often as it is repeated. */
 const LOOT = ['potion', 'potion', 'potion', 'potion', 'potion', 'potion', 'potion', 'key', 'key', 'dagger'] as const
 /** Chance of some coins when there is no item. */
-const GOLD_CHANCE = 0.35
-const GOLD = { min: 5, max: 15 } // the weakest monsters give 35
+const GOLD_CHANCE = 0.30
+const GOLD = { min: 2, max: 10 } // the weakest monsters give 35
 
 /** A prop can be searched once; what doesn't fit in the inventory waits inside. */
 export const searchable = (s: GameState, cell: string): boolean => cell in s.dungeon.props && s.searched.get(cell) !== null

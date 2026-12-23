@@ -1,8 +1,11 @@
 import { h } from '../dom'
+import { whatsappUrl } from '../share'
 import { introButton, mountScreen } from './main-menu'
 
 export interface EndScreenOptions {
   won: boolean; dungeon: number; level: number; gold: number; score: number
+  /** The message the Share button sends. */
+  shareText: string
   onMenu(): void
 }
 
@@ -13,6 +16,8 @@ export function showEndScreen(root: HTMLElement, o: EndScreenOptions): HTMLEleme
     h('h1', {}, o.won ? 'Victory!' : 'You died'),
     h('dl', { class: 'end-screen__summary' },
       row('Dungeon', o.dungeon), row('Level', o.level), row('Gold', o.gold), row('Score', o.score)),
-    h('div', { class: 'screen__actions' }, introButton('Main Menu', o.onMenu)),
+    h('div', { class: 'screen__actions' },
+      introButton('Share', () => { window.open(whatsappUrl(o.shareText), '_blank', 'noopener') }),
+      introButton('Main Menu', o.onMenu)),
   ))
 }

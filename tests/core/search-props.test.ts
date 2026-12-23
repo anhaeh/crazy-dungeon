@@ -32,8 +32,8 @@ describe('searching a prop', () => {
 
   it('gives some gold, or nothing', () => {
     const s = facingProp()
-    expect(found(s, 0.5, 0.1)).toEqual({ type: 'propSearched', pos: { r: 3, c: 4 }, gold: 5 })
-    expect(s.player.gold).toBe(5)
+    expect(found(s, 0.5, 0.1)).toEqual({ type: 'propSearched', pos: { r: 3, c: 4 }, gold: 2 })
+    expect(s.player.gold).toBe(2)
     expect(found(facingProp(), 0.5, 0.9)).toEqual({ type: 'propSearched', pos: { r: 3, c: 4 } })
   })
 

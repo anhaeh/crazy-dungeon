@@ -10,7 +10,7 @@ import type { FloorSkin } from '../render/skin'
 import { propRef } from '../render/voxel-models'
 import { PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { FACE_ROW, inLineWithFloor, roofKey, STRETCH, WALL_H } from './geometry'
+import { FACE_ROW, inLineWithFloor, roofKey, STRETCH, WALL_H, wallFaces } from './geometry'
 import { addVoxels } from './voxel-mesh'
 
 type Mesh = Phaser.GameObjects.Mesh3D
@@ -25,11 +25,13 @@ const LIP = 4 // rows of the wall art just above the face: the edge of the roof
 const ROOFS = WALL_SUFFIXES.flatMap((imageWall) => ['', 'e', 'w', 'ew'].map((dotClass) => ({ imageWall, dotClass, diagonalClass: '' })))
 const CELL = TILE + 2 // atlas cells keep a 1 px gutter
 const ATLAS_COLS = 24
-const ATLAS_ROWS = Math.ceil((FLOOR_SKINS.length + WALL_VARIANTS * (1 + ROOFS.length)) / ATLAS_COLS)
+const ATLAS_ROWS = Math.ceil((FLOOR_SKINS.length + WALL_VARIANTS * (1 + ROOFS.length) + 1) / ATLAS_COLS)
 
 const floorFrame = (f: FloorSkin) => `${f.sheet}:${f.frame}`
 const roofFrame = (variant: number, ws?: WallSprite) => `${variant}:${roofKey(ws)}`
 const faceFrame = (variant: number) => `${variant}:face`
+/** Left empty in the atlas: the 3D view leaves out see-through pixels. */
+const NO_FACE = 'none'
 
 /** Floors, walls, props and portal; the markers of the passive skill float above. Fogged cells are hidden, which leaves room for the stars. */
 export class MapLayer3D {
@@ -50,10 +52,20 @@ export class MapLayer3D {
       const wall = skin.walls.get(at)
       const mesh = floor ? this.world.addPlane(c, 0, r, 1, 1, atlas, floorFrame(floor))
         : wall === undefined ? this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
-        : this.world.addBox(c, WALL_H / 2, r, 1, WALL_H, 1, atlas, [roofFrame(wall, d.wallSprites[at]), roofFrame(wall), faceFrame(wall)])
+        : this.addWall(d, atlas, wall, { r, c })
       const prop = d.props[at]
       this.cells.set(at, prop ? [mesh, ...addVoxels(this.world, this.scene.textures, propRef(d.theme, prop), c, r)] : [mesh])
     }))
+  }
+
+  private addWall(d: Dungeon, atlas: string, variant: number, at: Pos): Mesh {
+    const faces = wallFaces(d.tiles, at)
+    const face = (shown: boolean) => (shown ? faceFrame(variant) : NO_FACE)
+    // Right, left, top, bottom, front and back. The camera never sees the last one.
+    return this.world.addBox(at.c, WALL_H / 2, at.r, 1, WALL_H, 1, atlas, [
+      face(faces.right), face(faces.left), roofFrame(variant, d.wallSprites[key(at)]), roofFrame(variant),
+      face(faces.front), faceFrame(variant),
+    ])
   }
 
   /** The parts of the prop of a cell. */
@@ -118,6 +130,7 @@ export class MapLayer3D {
         })
       }
     }
+    add(NO_FACE, TILE, () => {})
     tex.refresh()
     return name
   }

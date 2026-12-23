@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser'
 import { monsterMaxHealth } from '../../core/rules/combat'
 import { key } from '../../core/types'
-import type { GameState, MonsterState, Pos } from '../../core/types'
+import type { GameState, MonsterState, Pos, NpcType } from '../../core/types'
 import { monsters } from '../../data'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { Chest2D } from './chest-2d'
+import { FADING_NPCS } from './fx'
 import { createHeroPose, dirTo } from './hero-pose'
 import type { HeroPose } from './hero-pose'
 import { MonsterPose } from './monster-pose'
@@ -43,6 +44,8 @@ export class EntityLayer {
   private monsters = new Map<string, MonsterView>()
   private npcs = new Map<string, { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse }>()
   private chests = new Map<string, Chest2D>()
+  /** NPCs fading away; no longer synced with the state. */
+  private leaving = new Set<Phaser.GameObjects.Sprite | Phaser.GameObjects.Ellipse>()
   private items = new Map<string, Phaser.GameObjects.Image>() // `${cellKey}:${itemId}`
   /** Dead monsters still playing their death animation; no longer synced with the state. */
   private dying = new Set<Phaser.GameObjects.Container>()
@@ -167,6 +170,18 @@ export class EntityLayer {
     return v
   }
 
+  /** Stops syncing an NPC that fades when it leaves; the caller fades and destroys it. */
+  detachNpc(id: string): { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse } | undefined {
+    const v = this.npcs.get(id)
+    if (!v || !FADING_NPCS.has(v.sprite.texture.key.replace('npcs/', '') as NpcType)) return undefined
+    this.npcs.delete(id)
+    for (const o of [v.sprite, v.shadow]) {
+      this.leaving.add(o)
+      o.once(Phaser.GameObjects.Events.DESTROY, () => this.leaving.delete(o))
+    }
+    return v
+  }
+
   item(pos: Pos, itemId: string): Phaser.GameObjects.Image | undefined {
     return this.items.get(`${key(pos)}:${itemId}`)
   }
@@ -191,6 +206,7 @@ export class EntityLayer {
     for (const chest of this.chests.values()) chest.destroy()
     for (const i of this.items.values()) i.destroy()
     for (const root of [...this.dying]) { this.scene.tweens.killTweensOf(root); root.destroy() }
+    for (const o of [...this.leaving]) { this.scene.tweens.killTweensOf(o); o.destroy() }
     this.monsters.clear(); this.npcs.clear(); this.chests.clear(); this.items.clear()
   }
 }

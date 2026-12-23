@@ -1,8 +1,9 @@
 import * as Phaser from 'phaser'
 import { monsterMaxHealth } from '../../core/rules/combat'
 import { key } from '../../core/types'
-import type { GameState, MonsterState, Pos } from '../../core/types'
+import type { GameState, MonsterState, NpcType, Pos } from '../../core/types'
 import { monsters } from '../../data'
+import { FADING_NPCS } from '../render/fx'
 import { createHeroPose, dirTo } from '../render/hero-pose'
 import type { Animated, HeroPose } from '../render/hero-pose'
 import { MonsterPose } from '../render/monster-pose'
@@ -166,6 +167,14 @@ export class EntityLayer3D {
     if (!v) return undefined
     this.removeLabels(v)
     v.body.z += BEHIND
+    return v
+  }
+
+  /** Stops syncing an NPC that fades when it leaves; the caller fades and removes it. */
+  detachNpc(id: string): View3D | undefined {
+    const v = this.npcs.get(id)
+    if (!v || !FADING_NPCS.has(v.body.texture.key.replace('npcs/', '') as NpcType)) return undefined
+    this.npcs.delete(id)
     return v
   }
 

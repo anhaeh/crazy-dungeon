@@ -1,4 +1,4 @@
-import type { WallSprite } from '../../core/types'
+import type { Pos, Tile, WallSprite } from '../../core/types'
 import type { Zone } from '../render/stars'
 import { tilesAcross } from '../zoom'
 
@@ -49,6 +49,11 @@ export function starZone(x: number, z: number, width: number, height: number): Z
   const south = hit(-1) + STAR_MARGIN
   const side = reach(1) * half * (width / height) + STAR_MARGIN
   return { x, z: z + (north + south) / 2, w: 2 * side, d: south - north }
+}
+
+/** Which upright faces of a wall the camera could see. There are none between two walls: the block is solid. */
+export function wallFaces(tiles: Tile[][], { r, c }: Pos): { right: boolean; left: boolean; front: boolean } {
+  return { right: tiles[r]?.[c + 1] !== 1, left: tiles[r]?.[c - 1] !== 1, front: tiles[r + 1]?.[c] !== 1 }
 }
 
 /** Atlas frame of a wall's roof: its open sides and the dots on its inner north corners. */

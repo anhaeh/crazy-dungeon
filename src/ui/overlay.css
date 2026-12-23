@@ -396,7 +396,7 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   flex-direction: column;
   width: calc(100% - 16px);
   max-width: 480px;
-  max-height: 85vh;
+  max-height: 70vh;
   margin-bottom: calc(var(--safe-bottom) + 8px);
   box-sizing: border-box;
   border: 22px solid transparent;
@@ -450,6 +450,7 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
 .sheet__actions { display: flex; gap: var(--ui-gap); margin-top: 12px; }
 .sheet__actions > * { flex: 1; }
 .menu { display: flex; flex-direction: column; gap: var(--ui-gap); }
+.menu__score { margin: 0; color: #fff; font-size: 18px; }
 .confirm__text, .item-desc { margin: 0; color: #ddd; font-size: 15px; line-height: 1.35; }
 .confirm__text { font-size: 18px; padding: 8px 0; }
 

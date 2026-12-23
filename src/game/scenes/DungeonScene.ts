@@ -7,7 +7,7 @@ import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
 import { EntityLayer, foot } from '../render/entity-layer'
 import {
-  bump, clearFx, COLORS, critShake, DAMAGE_FLOAT_MS, damageText, deathAnim, drawSelection, floatText, foundText,
+  bump, clearFx, COLORS, critShake, DAMAGE_FLOAT_MS, damageText, deathAnim, drawSelection, fadeAway, floatText, foundText,
   hitFlash, levelUpFlash, pop, rattle, tweenMove,
 } from '../render/fx'
 import { dirTo, MOVE_MS } from '../render/hero-pose'
@@ -64,10 +64,11 @@ export class DungeonScene extends Phaser.Scene {
       bus.on('healed', (e) => this.onHealed(e)),
       bus.on('gameOver', () => this.entities.heroPose.die()),
       bus.on('monsterDied', (e) => this.onMonsterDied(e.monsterId)),
+      bus.on('npcRemoved', (e) => this.onNpcRemoved(e.npcId)),
       bus.on('itemDropped', (e) => this.onItemDropped(e)),
       bus.on('propSearched', (e) => this.onPropSearched(e)),
       bus.on('levelUp', () => void levelUpFlash(this)),
-      ...(['stateChanged', 'fogChanged', 'npcRemoved', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
+      ...(['stateChanged', 'fogChanged', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
     ]
 
     const onResize = (size: Phaser.Structs.Size) => {
@@ -171,6 +172,12 @@ export class DungeonScene extends Phaser.Scene {
     const m = this.controller.getState().dungeon.monsters.find((x) => x.id === id)
     if (view && m) void deathAnim(view.root, view.sprite, monsters[m.kind].image)
     else view?.root.destroy()
+    this.refresh()
+  }
+
+  private onNpcRemoved(id: string) {
+    const view = this.entities.detachNpc(id)
+    if (view) void fadeAway(this, view.sprite, view.shadow)
     this.refresh()
   }
 
