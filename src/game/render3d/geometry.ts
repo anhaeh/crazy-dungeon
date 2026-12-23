@@ -1,4 +1,4 @@
-import type { WallSprite } from '../../core/types'
+import type { Pos, Tile, WallSprite } from '../../core/types'
 import type { Zone } from '../render/stars'
 import { tilesAcross } from '../zoom'
 
@@ -51,12 +51,13 @@ export function starZone(x: number, z: number, width: number, height: number): Z
   return { x, z: z + (north + south) / 2, w: 2 * side, d: south - north }
 }
 
+/** Which upright faces of a wall the camera could see. There are none between two walls: the block is solid. */
+export function wallFaces(tiles: Tile[][], { r, c }: Pos): { right: boolean; left: boolean; front: boolean } {
+  return { right: tiles[r]?.[c + 1] !== 1, left: tiles[r]?.[c - 1] !== 1, front: tiles[r + 1]?.[c] !== 1 }
+}
+
 /** Atlas frame of a wall's roof: its open sides and the dots on its inner north corners. */
 export const roofKey = (ws?: WallSprite) => `top${ws?.imageWall ?? ''}|${ws?.dotClass ?? ''}`
 
-/** Outlines of the passive hint letters, as x, y values in a 1×1 box: x centred on 0, y up from the floor. */
-export const LETTER_OUTLINES: Record<string, number[]> = {
-  E: [-0.5, 0, 0.5, 0, 0.5, 0.22, -0.2, 0.22, -0.2, 0.39, 0.3, 0.39, 0.3, 0.61, -0.2, 0.61, -0.2, 0.78, 0.5, 0.78, 0.5, 1, -0.5, 1],
-  N: [-0.5, 0, -0.22, 0, -0.22, 0.55, 0.22, 0, 0.5, 0, 0.5, 1, 0.22, 1, 0.22, 0.45, -0.22, 1, -0.5, 1],
-  M: [-0.5, 0, -0.25, 0, -0.25, 0.58, 0, 0.25, 0.25, 0.58, 0.25, 0, 0.5, 0, 0.5, 1, 0.25, 1, 0, 0.65, -0.25, 1, -0.5, 1],
-}
+/** In the wall art, rows from here down are the south face. */
+export const FACE_ROW = 12

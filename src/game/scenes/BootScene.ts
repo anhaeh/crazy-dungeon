@@ -1,10 +1,15 @@
 import * as Phaser from 'phaser'
+import type { Dir } from '../../core/types'
 import { items } from '../../data'
+import { CHEST_HALO, CHEST_IMAGE, CHEST_SPARKLES, SPARKLES_FRAME, SPARKLES_FRAMES, SPARKLES_MS } from '../render/chest'
 import {
-  ATTACK_FRAME, ATTACK_MS, attackAnim, ATTACKERS, attackSheet, DEATH_MS, deathSheet, DIERS,
+  ATTACK_FRAME, ATTACK_MS, attackAnim, ATTACKERS, attackSheet, DEATH_MS, deathSheet, DIERS, SKILL_SHEETS, skillAnim, skillSheet,
   MOVE_MS, WALK_COLS, WALK_FRAME_PX, WALK_POSES, WALK_ROWS, walkAnim, WALKERS, walkSheet,
 } from '../render/hero-pose'
 import type { WalkPose } from '../render/hero-pose'
+import { MARKER_FRAME, MARKER_FRAMES, MARKER_MS, MARKER_SHEET, markerAnim, MARKERS } from '../render/markers'
+import { TILE } from '../zoom'
+import { MONSTER_ATTACKS, monsterAttackAnim, monsterAttackFrame, monsterAttackSheet, TURN_ROWS, turnAnim, turnSheet } from '../render/monster-pose'
 
 export interface SheetInfo {
   url: string; frameWidth: number; frameHeight: number
@@ -12,14 +17,11 @@ export interface SheetInfo {
 }
 
 export const THEMES = ['cave', 'crypt', 'plateau', 'inferno'] as const
-const WALL_SUFFIXES = ['', '_e', '_es', '_esw', '_ew', '_n', '_ne', '_nes', '_nesw', '_new', '_ns', '_nsw', '_nw', '_s', '_sw', '_w']
-const THEME_IMAGES = [
-  'base', 'base_a', 'base_b', 'solid_dot_n',
-  'solid_diagonal_e', 'solid_diagonal_w', 'solid_diagonal_ne', 'solid_diagonal_nw',
-  ...WALL_SUFFIXES.map((s) => `solid${s}`),
-]
+/** Tiles in frames of `TILE` px; see `render/skin.ts` for which frame is what. */
+const THEME_SHEETS = ['floors', 'walls', 'motifs']
+const THEME_IMAGES = ['props', 'solid_dot_n', 'solid_diagonal_e', 'solid_diagonal_w', 'solid_diagonal_ne', 'solid_diagonal_nw']
 
-/** Texture key of a themed terrain image, e.g. `cave/solid_nes`. */
+/** Texture key of a themed terrain image, e.g. `cave/walls`. */
 export const terrainKey = (theme: string, image: string) => `${theme}/${image}`
 export const itemKey = (id: string) => `item:${id}`
 export const PORTAL_KEY = 'portal'
@@ -32,6 +34,8 @@ function gameSheets(manifest: Record<string, SheetInfo>): Record<string, SheetIn
   return Object.fromEntries(Object.entries(manifest).filter(([k]) => !k.startsWith('ui/')))
 }
 
+const isMonsterLoop = (key: string) => key.startsWith('monsters/') && !key.endsWith('_death')
+
 /** Game event emitted once every asset is loaded and every animation exists. */
 export const ASSETS_READY = 'assets-ready'
 
@@ -41,19 +45,33 @@ export class BootScene extends Phaser.Scene {
 
   preload() {
     this.load.setPath('assets/')
-    for (const theme of THEMES)
+    for (const theme of THEMES) {
+      for (const img of THEME_SHEETS)
+        this.load.spritesheet(terrainKey(theme, img), `terrains/${theme}/${img}.png`, { frameWidth: TILE, frameHeight: TILE })
       for (const img of THEME_IMAGES) this.load.image(terrainKey(theme, img), `terrains/${theme}/${img}.png`)
+    }
     this.load.image(PORTAL_KEY, 'terrains/Portal.png')
+    for (const image of [CHEST_IMAGE, CHEST_HALO]) this.load.image(image, `${image}.png`)
+    this.load.spritesheet(CHEST_SPARKLES, `${CHEST_SPARKLES}.png`, SPARKLES_FRAME)
+    this.load.spritesheet(MARKER_SHEET, `${MARKER_SHEET}.png`, MARKER_FRAME)
     for (const [id, def] of Object.entries(items)) this.load.image(itemKey(id), `items/${def.image}`)
     for (const id of WALKERS)
       this.load.spritesheet(walkSheet(`heroes/${id}`), `heroes/${id}_walk.png`, { frameWidth: WALK_FRAME_PX, frameHeight: WALK_FRAME_PX })
     for (const id of ATTACKERS) this.load.spritesheet(attackSheet(`heroes/${id}`), `heroes/${id}_attack.png`, ATTACK_FRAME)
     for (const id of DIERS) this.load.spritesheet(deathSheet(`heroes/${id}`), `heroes/${id}_death.png`, ATTACK_FRAME)
+    for (const { hero, skill } of SKILL_SHEETS) this.load.spritesheet(skillSheet(`heroes/${hero}`, skill), `heroes/${hero}_${skill}.png`, ATTACK_FRAME)
     this.load.font(PIXEL_FONT, 'font/OpenSansPXBold.ttf', 'truetype')
     this.load.json('manifest', 'sprites/manifest.json')
     this.load.once('filecomplete-json-manifest', (_k: string, _t: string, manifest: Record<string, SheetInfo>) => {
-      for (const [key, s] of Object.entries(gameSheets(manifest)))
-        this.load.spritesheet(key, s.url.replace(/^assets\//, ''), { frameWidth: s.frameWidth, frameHeight: s.frameHeight })
+      for (const [key, s] of Object.entries(gameSheets(manifest))) {
+        const size = { frameWidth: s.frameWidth, frameHeight: s.frameHeight }
+        this.load.spritesheet(key, s.url.replace(/^assets\//, ''), size)
+        if (isMonsterLoop(key)) this.load.spritesheet(turnSheet(key), `${turnSheet(key)}.png`, size)
+      }
+      for (const { image } of MONSTER_ATTACKS) {
+        const key = monsterAttackSheet(`monsters/${image}`)
+        this.load.spritesheet(key, `${key}.png`, monsterAttackFrame(manifest[`monsters/${image}`]))
+      }
     })
   }
 
@@ -66,21 +84,40 @@ export class BootScene extends Phaser.Scene {
         frames: s.durations.map((duration, frame) => ({ key, frame, duration })),
         repeat: key.endsWith('_death') ? 0 : -1,
       })
+      if (isMonsterLoop(key)) this.createTurning(turnSheet(key), s.durations, (dir) => turnAnim(key, dir), TURN_ROWS, -1)
     }
     for (const id of WALKERS) this.createWalk(`heroes/${id}`)
-    for (const id of ATTACKERS) this.createAttack(`heroes/${id}`)
+    for (const id of ATTACKERS) this.createTurning(attackSheet(`heroes/${id}`), ATTACK_MS, (dir) => attackAnim(`heroes/${id}`, dir))
     for (const id of DIERS) {
       const key = deathSheet(`heroes/${id}`)
       this.anims.create({ key, frames: DEATH_MS.map((duration, frame) => ({ key, frame, duration })) })
     }
+    for (const { hero, skill, ms, turns } of SKILL_SHEETS) {
+      const key = skillSheet(`heroes/${hero}`, skill)
+      if (turns) this.createTurning(key, ms, (dir) => skillAnim(`heroes/${hero}`, skill, dir))
+      else this.anims.create({ key: skillAnim(`heroes/${hero}`, skill), frames: ms.map((duration, frame) => ({ key, frame, duration })) })
+    }
+    for (const { image, ms } of MONSTER_ATTACKS)
+      this.createTurning(monsterAttackSheet(`monsters/${image}`), ms, (dir) => monsterAttackAnim(`monsters/${image}`, dir))
+    MARKERS.forEach((marker, row) => this.anims.create({
+      key: markerAnim(marker),
+      frames: Array.from({ length: MARKER_FRAMES }, (_, col) => ({ key: MARKER_SHEET, frame: row * MARKER_FRAMES + col, duration: MARKER_MS })),
+      repeat: -1,
+    }))
+    this.anims.create({
+      key: CHEST_SPARKLES,
+      frames: Array.from({ length: SPARKLES_FRAMES }, (_, frame) => ({ key: CHEST_SPARKLES, frame, duration: SPARKLES_MS })),
+      repeat: -1,
+    })
     this.game.events.emit(ASSETS_READY)
   }
 
-  private createAttack(heroKey: string) {
-    const key = attackSheet(heroKey)
-    WALK_ROWS.forEach((dir, row) => this.anims.create({
-      key: attackAnim(heroKey, dir),
-      frames: ATTACK_MS.map((duration, col) => ({ key, frame: row * ATTACK_MS.length + col, duration })),
+  /** One animation per direction from a sheet with a row for each and a column per `ms`. */
+  private createTurning(key: string, ms: readonly number[], animKey: (dir: Dir) => string, rows = WALK_ROWS, repeat = 0) {
+    rows.forEach((dir, row) => this.anims.create({
+      key: animKey(dir),
+      frames: ms.map((duration, col) => ({ key, frame: row * ms.length + col, duration })),
+      repeat,
     }))
   }
 

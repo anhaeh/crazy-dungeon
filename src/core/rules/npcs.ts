@@ -115,7 +115,7 @@ export function npcAction(s: GameState, npcId: string, action: NpcAction, rng: R
   const p = s.player
   switch (action) {
     case 'close':
-      return npc.type === 'necromancer' ? remove(s, npc, true) : []
+      return npc.type === 'necromancer' || npc.type === 'zombie' ? remove(s, npc, true) : []
     case 'breakChest':
       if (npc.type !== 'chest') return []
       return [toast('You hit the chest and explode into pieces along with its contents.', 'npc'), ...remove(s, npc, false)]

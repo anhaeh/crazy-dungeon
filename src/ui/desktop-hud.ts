@@ -23,7 +23,7 @@ const pct = (n: number) => Math.round(n * 100)
  * Keyboard-and-mouse HUD. Hidden unless `(pointer: fine)` (see overlay.css); the portrait
  * HUD stays mounted underneath and keeps its own DOM. Life, experience and skill charges
  * come from `playerVitals` / `syncSkillSlot`, not a second copy of those rules.
- * The cluster matches the desktop reference: life over a framed row of level, experience and slots.
+ * Life sits on the left edge; bag and skill slots stack on the right.
  */
 export function mountDesktopHud(
   root: HTMLElement, ctrl: Controller, bus: Bus, opts: DesktopHudOptions, signal?: AbortSignal,
@@ -70,19 +70,21 @@ export function mountDesktopHud(
     menu,
     h('span', { class: 'desk-mapkey desk-keycap', 'aria-hidden': 'true' }, 'M'),
     h('div', { class: 'desk-combat' },
-      h('div', { class: 'desk-hp' },
-        h('div', { class: 'desk-hp__track' }, hpFill),
-        h('img', { class: 'desk-hp__heart', src: `${ART}/icon-heart.png`, alt: '' }),
-        hpText,
-      ),
-      h('div', { class: 'desk-xp' },
-        level,
-        h('div', { class: 'desk-xp__frame' }, h('div', { class: 'desk-xp__track' }, expFill)),
-        expText,
+      h('div', { class: 'desk-vitals' },
+        h('div', { class: 'desk-hp' },
+          h('div', { class: 'desk-hp__track' }, hpFill),
+          h('img', { class: 'desk-hp__heart', src: `${ART}/icon-heart.png`, alt: '' }),
+          hpText,
+        ),
+        h('div', { class: 'desk-xp' },
+          level,
+          h('div', { class: 'desk-xp__frame' }, h('div', { class: 'desk-xp__track' }, expFill)),
+          expText,
+        ),
       ),
       h('div', { class: 'desk-plate' },
-        bag,
         h('div', { class: 'desk-hotbar' }, ...slots.map((slot) => slot.el)),
+        bag,
       ),
     ),
   )

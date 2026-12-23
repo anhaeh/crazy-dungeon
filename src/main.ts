@@ -25,6 +25,7 @@ import { closeSheet, onSheetOpen } from './ui/panels/sheet'
 import { openQuestLog } from './ui/panels/quest-log'
 import { mountRotateNotice } from './ui/rotate-notice'
 import { showClassSelect } from './ui/screens/class-select'
+import { runSummary } from './ui/share'
 import { showEndScreen } from './ui/screens/end-screen'
 import { showLoadScreen } from './ui/screens/load'
 import { showMainMenu } from './ui/screens/main-menu'
@@ -133,8 +134,9 @@ function startRun(from: string | SaveData): void {
     endTimer = setTimeout(() => {
       const { level, gold, score } = state.player
       const dungeon = state.dungeon.number
+      const shareText = runSummary({ won, dungeon, player: state.player })
       stopRun()
-      showEndScreen(ui, { won, dungeon, level, gold, score, onMenu: () => showMenu() })
+      showEndScreen(ui, { won, dungeon, level, gold, score, shareText, onMenu: () => showMenu() })
     }, END_SCREEN_DELAY_MS)
   }
   bus.on('gameOver', () => finish(false))

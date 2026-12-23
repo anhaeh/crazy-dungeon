@@ -1,12 +1,15 @@
 import * as Phaser from 'phaser'
 import { monsterMaxHealth } from '../../core/rules/combat'
 import { key } from '../../core/types'
-import type { GameState, MonsterState, Pos } from '../../core/types'
+import type { GameState, MonsterState, Pos, NpcType } from '../../core/types'
 import { monsters } from '../../data'
 import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { createHeroPose } from './hero-pose'
+import { Chest2D } from './chest-2d'
+import { FADING_NPCS } from './fx'
+import { createHeroPose, dirTo } from './hero-pose'
 import type { HeroPose } from './hero-pose'
+import { MonsterPose } from './monster-pose'
 import { DEPTH, isFogged, rowDepth } from './relief'
 
 const LEVEL_COLOR = '#bfa561'
@@ -29,7 +32,7 @@ function fitToTile<T extends Phaser.GameObjects.Sprite | Phaser.GameObjects.Imag
   return o
 }
 
-export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite; hpFill: Phaser.GameObjects.Rectangle; hpBg: Phaser.GameObjects.Rectangle; level: Phaser.GameObjects.Text }
+export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite; hpFill: Phaser.GameObjects.Rectangle; hpBg: Phaser.GameObjects.Rectangle; level: Phaser.GameObjects.Text; pose: MonsterPose }
 
 /** One sprite per hero, monster, NPC and floor item, kept in sync with the state. */
 export class EntityLayer {
@@ -40,17 +43,21 @@ export class EntityLayer {
   heroLocked = false
   private monsters = new Map<string, MonsterView>()
   private npcs = new Map<string, { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse }>()
+  private chests = new Map<string, Chest2D>()
+  /** NPCs fading away; no longer synced with the state. */
+  private leaving = new Set<Phaser.GameObjects.Sprite | Phaser.GameObjects.Ellipse>()
   private items = new Map<string, Phaser.GameObjects.Image>() // `${cellKey}:${itemId}`
   /** Dead monsters still playing their death animation; no longer synced with the state. */
   private dying = new Set<Phaser.GameObjects.Container>()
 
   constructor(private scene: Phaser.Scene) {
     // After tweens have run, so the shadow never lags behind a walking hero.
-    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.moveHeroShadow, this)
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.moveHeroShadow, this))
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.postUpdate, this)
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.postUpdate, this))
   }
 
-  private moveHeroShadow(): void {
+  private postUpdate(): void {
+    for (const chest of this.chests.values()) chest.update(this.scene.time.now)
     if (this.hero) this.heroShadow?.setPosition(this.hero.x, this.hero.y - SHADOW.lift)
   }
 
@@ -85,12 +92,19 @@ export class EntityLayer {
       const view = this.monsters.get(m.id) ?? this.createMonster(m)
       this.monsters.set(m.id, view)
       this.updateMonster(view, m, !isFogged(s, m.pos))
+      view.pose.face(dirTo(m.pos, s.player.pos))
     }
     this.prune(this.monsters, seenMonsters, (v) => v.root.destroy())
 
     const seenNpcs = new Set<string>()
     for (const n of d.npcs) {
       seenNpcs.add(n.id)
+      if (n.type === 'chest') {
+        let chest = this.chests.get(n.id)
+        if (!chest) this.chests.set(n.id, chest = new Chest2D(this.scene, n.pos))
+        chest.setVisible(!isFogged(s, n.pos))
+        continue
+      }
       const f = foot(n.pos)
       let view = this.npcs.get(n.id)
       if (!view) {
@@ -105,6 +119,7 @@ export class EntityLayer {
       view.shadow.setVisible(visible)
     }
     this.prune(this.npcs, seenNpcs, (v) => { v.sprite.destroy(); v.shadow.destroy() })
+    this.prune(this.chests, seenNpcs, (chest) => chest.destroy())
 
     const seenItems = new Set<string>()
     for (const [cell, itemId] of Object.entries(d.items)) {
@@ -133,7 +148,7 @@ export class EntityLayer {
       .text(-2, 0, String(m.level), { fontFamily: PIXEL_FONT, fontSize: '8px', color: LEVEL_COLOR, backgroundColor: LEVEL_BG, padding: { x: 1, y: 0 }, resolution: this.scene.cameras.main.zoom })
       .setOrigin(0)
     const root = this.scene.add.container(0, 0, [this.shadow(TILE / 2, TILE), sprite, hpBg, hpFill, level])
-    return { root, sprite, hpFill, hpBg, level }
+    return { root, sprite, hpFill, hpBg, level, pose: new MonsterPose(this.scene.anims, sprite, k) }
   }
 
   /** Redraws the level labels at the camera's zoom, so they aren't scaled up. */
@@ -152,6 +167,18 @@ export class EntityLayer {
     this.monsters.delete(id)
     this.dying.add(v.root)
     v.root.once(Phaser.GameObjects.Events.DESTROY, () => this.dying.delete(v.root))
+    return v
+  }
+
+  /** Stops syncing an NPC that fades when it leaves; the caller fades and destroys it. */
+  detachNpc(id: string): { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse } | undefined {
+    const v = this.npcs.get(id)
+    if (!v || !FADING_NPCS.has(v.sprite.texture.key.replace('npcs/', '') as NpcType)) return undefined
+    this.npcs.delete(id)
+    for (const o of [v.sprite, v.shadow]) {
+      this.leaving.add(o)
+      o.once(Phaser.GameObjects.Events.DESTROY, () => this.leaving.delete(o))
+    }
     return v
   }
 
@@ -176,8 +203,10 @@ export class EntityLayer {
     this.heroShadow?.destroy()
     for (const v of this.monsters.values()) v.root.destroy()
     for (const v of this.npcs.values()) { v.sprite.destroy(); v.shadow.destroy() }
+    for (const chest of this.chests.values()) chest.destroy()
     for (const i of this.items.values()) i.destroy()
     for (const root of [...this.dying]) { this.scene.tweens.killTweensOf(root); root.destroy() }
-    this.monsters.clear(); this.npcs.clear(); this.items.clear()
+    for (const o of [...this.leaving]) { this.scene.tweens.killTweensOf(o); o.destroy() }
+    this.monsters.clear(); this.npcs.clear(); this.chests.clear(); this.items.clear()
   }
 }

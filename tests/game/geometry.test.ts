@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { heroes } from '../../src/data'
-import { cameraOffset, fogRange, FOV, inLineWithFloor, LETTER_OUTLINES, PITCH, roofKey, STAR_Y, starZone, WALL_H } from '../../src/game/render3d/geometry'
+import { cameraOffset, fogRange, FOV, inLineWithFloor, PITCH, roofKey, STAR_Y, starZone, WALL_H, wallFaces } from '../../src/game/render3d/geometry'
+import type { Tile } from '../../src/core/types'
 import { TILES_ACROSS } from '../../src/game/zoom'
 
 describe('3D view geometry', () => {
@@ -22,9 +22,6 @@ describe('3D view geometry', () => {
   it('names a roof by its open sides and corner dots', () => {
     expect(roofKey()).toBe('top|')
     expect(roofKey({ imageWall: '_ns', dotClass: 'ew', diagonalClass: 'e' })).toBe('top_ns|ew')
-  })
-  it('has an outline for every hero\'s passive hint letter', () => {
-    for (const h of Object.values(heroes)) expect(LETTER_OUTLINES).toHaveProperty(h.passiveSkills[0].mapLetter)
   })
   it.each([[390, 844], [768, 1024], [844, 390]])('covers with stars everything the camera sees, one step ahead included, at %ix%i', (w, h) => {
     const cam = cameraOffset(w, h)
@@ -54,5 +51,21 @@ describe('3D view geometry', () => {
     const top = PITCH - (FOV * Math.PI) / 360 // how far below the horizon the top edge of the screen looks
     expect(fog(Math.hypot(cam.y, cam.z))).toBe(0)
     expect(fog(cam.y / Math.sin(top))).toBeCloseTo(0.6)
+  })
+})
+
+describe('wallFaces', () => {
+  const tiles: Tile[][] = [
+    [1, 1, 1],
+    [1, 1, 0],
+    [1, 1, 1],
+  ]
+
+  it('has no face against another wall: the block is solid even while that wall is fogged', () => {
+    expect(wallFaces(tiles, { r: 1, c: 1 })).toEqual({ right: true, left: false, front: false })
+  })
+
+  it('keeps the faces at the edge of the map', () => {
+    expect(wallFaces(tiles, { r: 2, c: 0 })).toEqual({ right: false, left: true, front: true })
   })
 })

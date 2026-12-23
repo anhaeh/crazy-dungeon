@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { showClassSelect } from '../../src/ui/screens/class-select'
 import { showEndScreen } from '../../src/ui/screens/end-screen'
+import { whatsappUrl } from '../../src/ui/share'
 import { showMainMenu } from '../../src/ui/screens/main-menu'
 
 let root: HTMLElement
@@ -77,7 +78,7 @@ describe('showClassSelect', () => {
 })
 
 describe('showEndScreen', () => {
-  const base = { dungeon: 4, level: 3, gold: 120, score: 340 }
+  const base = { dungeon: 4, level: 3, gold: 120, score: 340, shareText: 'run' }
   it('shows "You died" with the run summary and returns to the menu', () => {
     const onMenu = vi.fn()
     showEndScreen(root, { ...base, won: false, onMenu })
@@ -86,6 +87,14 @@ describe('showEndScreen', () => {
     for (const s of ['Dungeon', '4', 'Level', '3', 'Gold', '120', 'Score', '340']) expect(text).toContain(s)
     click(btn('Main Menu'))
     expect(onMenu).toHaveBeenCalledOnce()
+  })
+
+  it('Share opens WhatsApp with the run text', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    showEndScreen(root, { ...base, won: false, onMenu: () => {} })
+    click(btn('Share'))
+    expect(open).toHaveBeenCalledExactlyOnceWith(whatsappUrl('run'), '_blank', 'noopener')
+    open.mockRestore()
   })
 
   it('shows "Victory!" when won', () => {

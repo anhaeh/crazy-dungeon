@@ -1,10 +1,11 @@
 import * as Phaser from 'phaser'
 import type { Bus } from '../../bridge/bus'
 import type { Controller } from '../../bridge/controller'
+import { selectedPos } from '../../core/rules/movement'
 import type { Dir, GameEvent, Theme } from '../../core/types'
 import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
-import { COLORS, critShake, DAMAGE_FLOAT_MS, damageText, levelUpFlash } from '../render/fx'
+import { COLORS, critShake, DAMAGE_FLOAT_MS, damageText, foundText, levelUpFlash, NPC_FADE_MS } from '../render/fx'
 import { dirTo, MOVE_MS } from '../render/hero-pose'
 import { EntityLayer3D, HERO_DZ } from '../render3d/entity-layer-3d'
 import { Fx3D } from '../render3d/fx-3d'
@@ -69,13 +70,15 @@ export class Dungeon3DScene extends Phaser.Scene {
       bus.on('bumped', (e) => this.onBumped(e.dir)),
       bus.on('selected', () => this.updateSelection()),
       bus.on('damageDealt', (e) => this.onDamageDealt(e)),
-      bus.on('playerDamaged', (e) => this.onPlayerDamaged(e.amount)),
-      bus.on('healed', (e) => this.fx.floatText(this.entities.hero, `+${e.amount}`, COLORS.heal)),
+      bus.on('playerDamaged', (e) => this.onPlayerDamaged(e)),
+      bus.on('healed', (e) => this.onHealed(e)),
       bus.on('gameOver', () => this.entities.heroPose.die()),
       bus.on('monsterDied', (e) => this.onMonsterDied(e.monsterId)),
+      bus.on('npcRemoved', (e) => this.onNpcRemoved(e.npcId)),
       bus.on('itemDropped', (e) => this.onItemDropped(e)),
+      bus.on('propSearched', (e) => this.onPropSearched(e)),
       bus.on('levelUp', () => void levelUpFlash(this)),
-      ...(['stateChanged', 'fogChanged', 'npcRemoved', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
+      ...(['stateChanged', 'fogChanged', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
     ]
 
     const onResize = (size: Phaser.Structs.Size) => {
@@ -169,7 +172,7 @@ export class Dungeon3DScene extends Phaser.Scene {
     const view = this.entities.monster(e.monsterId)
     if (view) {
       void this.gate.hold(this.fx.flash(view))
-      this.fx.floatText(view, damageText(e.amount, e.critical), COLORS.damage, e.critical, DAMAGE_FLOAT_MS)
+      this.fx.floatText(view.body, damageText(e.amount, e.critical), COLORS.damage, e.critical, DAMAGE_FLOAT_MS)
     }
     if (e.critical || e.skill) void critShake(this)
     // Swings the weapon, lunging on skills only: the camera follows the hero, so a lunge jolts the view.
@@ -177,17 +180,31 @@ export class Dungeon3DScene extends Phaser.Scene {
     const m = s.dungeon.monsters.find((x) => x.id === e.monsterId)
     if (!m) return
     const dir = dirTo(s.player.pos, m.pos)
-    if (this.entities.heroPose.attack(dir) && e.skill) this.nudge(dir)
+    if (this.entities.heroPose.attack(dir, e.skill) && e.skill) this.nudge(dir)
   }
 
-  private onPlayerDamaged(amount: number) {
+  private onHealed(e: Ev<'healed'>) {
+    this.fx.floatText(this.entities.hero.body, `+${e.amount}`, COLORS.heal)
+    if (e.skill) this.entities.heroPose.cast(e.skill)
+  }
+
+  private onPlayerDamaged({ amount, monsterId }: Ev<'playerDamaged'>) {
+    const s = this.controller.getState()
+    const m = s.dungeon.monsters.find((x) => x.id === monsterId)
+    if (m) this.entities.monster(m.id)?.pose?.attack(dirTo(m.pos, s.player.pos))
     void this.fx.flash(this.entities.hero)
-    this.fx.floatText(this.entities.hero, damageText(amount, false), COLORS.damage, false, DAMAGE_FLOAT_MS)
+    this.fx.floatText(this.entities.hero.body, damageText(amount, false), COLORS.damage, false, DAMAGE_FLOAT_MS)
   }
 
   private onMonsterDied(id: string) {
     const view = this.entities.detachMonster(id)
     if (view) void this.fx.death(view, monsters[view.monster!.kind].image)
+    this.refresh()
+  }
+
+  private onNpcRemoved(id: string) {
+    const view = this.entities.detachNpc(id)
+    if (view) void this.fx.fadeAway(view, NPC_FADE_MS)
     this.refresh()
   }
 
@@ -197,13 +214,17 @@ export class Dungeon3DScene extends Phaser.Scene {
     if (view) void this.fx.pop(view)
   }
 
+  private onPropSearched(e: Ev<'propSearched'>) {
+    this.fx.rattle(this.map.prop(e.pos))
+    const { text, color } = foundText(e)
+    this.fx.floatText({ x: e.pos.c, z: e.pos.r }, text, color)
+  }
+
   private updateSelection() {
     const s = this.controller.getState()
     const sel = s.selection
-    const pos = !sel ? null
-      : sel.kind === 'monster' ? s.dungeon.monsters.find((m) => m.id === sel.id && m.alive)?.pos ?? null
-      : s.dungeon.npcs.find((n) => n.id === sel.id)?.pos ?? null
+    const pos = selectedPos(s)
     if (pos) this.entities.heroPose.face(dirTo(s.player.pos, pos))
-    this.fx.select(pos, sel?.kind === 'npc' ? COLORS.selectNpc : COLORS.selectMonster)
+    this.fx.select(pos, sel?.kind === 'monster' ? COLORS.selectMonster : COLORS.selectNpc)
   }
 }

@@ -33,7 +33,7 @@ export function openBag(deps: PanelDeps): void {
       h('p', { class: 'item-desc' }, def.description),
       h('div', { class: 'sheet__actions' },
         def.type === 'potion' && button('Use', () => act('useItem', index)),
-        button('Discard', () => act('discardItem', index), def.type === 'potion' ? SECONDARY_BTN : undefined),
+        button('Discard', () => act('discardItem', index), SECONDARY_BTN),
       ),
     )
     return h('div', { class: 'bag' },

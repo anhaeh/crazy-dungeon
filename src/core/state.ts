@@ -2,7 +2,7 @@ import { heroes, skills } from '../data'
 import { generateDungeon } from './dungeon/generate'
 import { snapshot } from './save'
 import { key } from './types'
-import type { GameEvent, GameState, PlayerState, Pos, Rng, SaveData } from './types'
+import type { GameEvent, GameState, Marker, PlayerState, Pos, Rng, SaveData } from './types'
 
 export function newGame(classId: string, rng: Rng): GameState {
   const hero = heroes[classId]
@@ -30,7 +30,7 @@ export function loadGame(d: SaveData): GameState {
 }
 
 function start(player: PlayerState, number: number, seed: number): GameState {
-  const s = { phase: 'playing', player, discovered: new Set<string>(), fogEnabled: true, selection: null, entrySnapshot: null } as unknown as GameState
+  const s = { phase: 'playing', player, discovered: new Set<string>(), searched: new Map<string, string | null>(), fogEnabled: true, selection: null, entrySnapshot: null } as unknown as GameState
   enterDungeon(s, number, seed)
   return s
 }
@@ -44,6 +44,7 @@ export function enterDungeon(s: GameState, number: number, seed: number): GameEv
   if (number % 6 === 0) p.area += 1
   p.pos = { ...s.dungeon.playerStart }
   s.discovered = new Set()
+  s.searched = new Map()
   s.fogEnabled = true
   s.selection = null
   revealAround(s)
@@ -57,13 +58,14 @@ export function revealAround(s: GameState): void {
       if (Math.abs(dr) * Math.abs(dc) < 4) s.discovered.add(key({ r: r + dr, c: c + dc }))
 }
 
-export function passiveHint(s: GameState, p: Pos): string {
-  if (!s.fogEnabled || s.discovered.has(key(p))) return ''
-  const letter = heroes[s.player.classId].passiveSkills[0].mapLetter
+/** What the hero's passive senses in a cell still covered by the fog. */
+export function passiveHint(s: GameState, p: Pos): Marker | null {
+  if (!s.fogEnabled || s.discovered.has(key(p))) return null
+  const marker = heroes[s.player.classId].passiveSkills[0].marker
   const d = s.dungeon
   const here = (q: Pos) => q.r === p.r && q.c === p.c
-  if (letter === 'E' && here(d.portal)) return 'E'
-  if (letter === 'N' && d.npcs.some((n) => here(n.pos))) return 'N'
-  if (letter === 'M' && d.monsters.some((m) => m.alive && here(m.pos))) return 'M'
-  return ''
+  if (marker === 'exit' && here(d.portal)) return 'exit'
+  if (marker === 'npc' && d.npcs.some((n) => here(n.pos))) return 'npc'
+  if (marker === 'monster' && d.monsters.some((m) => m.alive && here(m.pos))) return 'monster'
+  return null
 }

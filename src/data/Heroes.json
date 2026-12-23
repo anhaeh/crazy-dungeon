@@ -20,7 +20,7 @@
       {
         "name": "Slippery",
         "description": "Know where the exit from the dungeon is",
-        "mapLetter": "E",
+        "marker": "exit",
         "image": "blackFire.png"
       }
     ]
@@ -46,7 +46,7 @@
       {
         "name": "Bounty hunter",
         "description": "Find the NPCs in the fog",
-        "mapLetter": "N",
+        "marker": "npc",
         "image": "poison.jpg"
       }
     ]
@@ -72,7 +72,7 @@
       {
         "name": "Enemy knowledge",
         "description": "Track monsters through the fog",
-        "mapLetter": "M",
+        "marker": "monster",
         "image": "death.jpg"
       }
     ]
@@ -98,7 +98,7 @@
       {
         "name": "Tracking",
         "description": "Track monsters through the fog",
-        "mapLetter": "M",
+        "marker": "monster",
         "image": "death.jpg"
       }
     ]

@@ -24,7 +24,7 @@ function highlighted(text: string, highlights: string[] = []): (string | HTMLEle
 
 /**
  * Opens the bottom dialog on `npcDialog`. Each enabled option dispatches its
- * action and closes; ✕ / tap outside dispatch `close` (the necromancer leaves).
+ * action and closes; ✕ / tap outside dispatch `close` (the necromancer and the zombie leave).
  */
 export function mountNpcDialogs(deps: PanelDeps): void {
   deps.bus.on('npcDialog', ({ dialog }) => open(deps, dialog))

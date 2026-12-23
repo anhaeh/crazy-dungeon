@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser'
 import type { Pos } from '../../core/types'
 import { PIXEL_FONT } from '../scenes/BootScene'
-import { FLOAT_MS, HIT_FLASH } from '../render/fx'
+import { FLOAT_MS, HIT_FLASH, RATTLE } from '../render/fx'
 import { computeZoom, TILE } from '../zoom'
 import type { View3D } from './entity-layer-3d'
 import { cameraOffset, STRETCH } from './geometry'
@@ -60,9 +60,10 @@ export class Fx3D {
     for (const [white, v] of this.flashes) if (v.body.world) this.follow(white, v)
   }
 
-  floatText(at: View3D, text: string, color: string, big = false, ms = FLOAT_MS): void {
+  /** Rising label over a point of the floor. */
+  floatText(at: { x: number; z: number }, text: string, color: string, big = false, ms = FLOAT_MS): void {
     const px = computeZoom(this.scene.scale.width)
-    const p = this.world.camera.project(at.body.x, STRETCH, at.body.z)
+    const p = this.world.camera.project(at.x, STRETCH, at.z)
     const label = this.scene.add
       .text(p.x, p.y, text, { fontFamily: PIXEL_FONT, fontSize: `${(big ? 14 : 10) * px}px`, color, stroke: '#000000', strokeThickness: 2 * px })
       .setOrigin(0.5, 1).setDepth(3)
@@ -80,10 +81,15 @@ export class Fx3D {
         return () => events.off(Phaser.Animations.Events.ANIMATION_COMPLETE, done)
       })
     }
+    await this.fadeAway(v, DEATH_FADE_MS)
+  }
+
+  /** Fades the view out and removes it. */
+  async fadeAway(v: View3D, duration: number): Promise<void> {
     if (!v.body.world) return // the dungeon was rebuilt meanwhile
     v.body.setTransparent()
     const fade = { alpha: 1 }
-    await this.tween(fade, { alpha: 0, duration: DEATH_FADE_MS, onUpdate: () => { v.body.setAlpha(fade.alpha); v.shadow.setAlpha(fade.alpha) } })
+    await this.tween(fade, { alpha: 0, duration, onUpdate: () => { v.body.setAlpha(fade.alpha); v.shadow.setAlpha(fade.alpha) } })
     this.remove(v)
   }
 
@@ -93,6 +99,15 @@ export class Fx3D {
     const apply = () => { if (v.body.world) v.body.setScale(grow.scale, STRETCH * grow.scale, 1) }
     apply()
     return this.tween(grow, { scale: 1, duration: POP_MS, ease: 'Back.easeOut', onUpdate: apply })
+  }
+
+  /** Shakes a prop from side to side. */
+  rattle(parts: Phaser.GameObjects.Mesh3D[]): void {
+    if (!parts.length) return
+    const { x } = parts[0]
+    const offset = { x: -RATTLE.px / TILE }
+    const apply = (dx: number) => { for (const part of parts) if (part.world) part.x = x + dx }
+    void this.tween(offset, { x: RATTLE.px / TILE, duration: RATTLE.ms, yoyo: true, repeat: RATTLE.times - 1, onUpdate: () => apply(offset.x) }).then(() => apply(0))
   }
 
   /** Outline around a cell; `pos = null` hides it. */

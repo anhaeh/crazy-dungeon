@@ -1,106 +1,144 @@
 import * as Phaser from 'phaser'
+import { searchable } from '../../core/rules/props'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
-import type { Dungeon, GameState, Theme } from '../../core/types'
-import { terrains } from '../../data'
+import type { Dungeon, GameState, Marker, Pos, Theme, WallSprite } from '../../core/types'
+import { MARKER_SHEET, markerAnim, markerStart } from '../render/markers'
 import { fogDistance, isFogged } from '../render/relief'
+import { dungeonSkin, FLOOR_SKINS, WALL_SUFFIXES, WALL_VARIANTS } from '../render/skin'
+import type { FloorSkin } from '../render/skin'
+import { propRef } from '../render/voxel-models'
 import { PORTAL_KEY, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { inLineWithFloor, LETTER_OUTLINES, roofKey, WALL_H } from './geometry'
+import { FACE_ROW, inLineWithFloor, roofKey, STRETCH, WALL_H, wallFaces } from './geometry'
+import { addVoxels } from './voxel-mesh'
 
 type Mesh = Phaser.GameObjects.Mesh3D
 
 /** Tint of a cell by its distance to the undiscovered ones (0 is hidden): 40%, 70% and full brightness. */
 const EDGE_TINTS = [0x000000, 0x666666, 0xb3b3b3, 0xffffff]
-const HINT_COLOR = 0xf0c868 // the 2D view's gold, brighter to make up for the shading
-const HINT_Y = WALL_H + 0.02 // over the walls, so none hides it
-/** Solid upright letters, turned a little so the side away from the light shows. */
-const HINT = { width: 0.465, height: 0.675, depth: 0.195, turn: -0.35 } as const
-/** In the wall art, rows from here down are the south face; the rows just above are the roof's lip. */
-const FACE_ROW = 12
-const LIP = 4
-const WALL_SIDES = ['', '_e', '_es', '_esw', '_ew', '_n', '_ne', '_nes', '_nesw', '_new', '_ns', '_nsw', '_nw', '_s', '_sw', '_w']
-const ROOFS = WALL_SIDES.flatMap((imageWall) => ['', 'e', 'w', 'ew'].map((dotClass) => ({ imageWall, dotClass, diagonalClass: '' })))
-const FLOORS = ['base', 'base_a', 'base_b']
+/** The same for the props already searched, at half their brightness. */
+const SEARCHED_TINTS = [0x000000, 0x333333, 0x595959, 0x808080]
+const MARKER_Y = WALL_H + 0.02 // over the walls, so none hides it
+const MARKER_DZ = 0.35 // its light falls on the near half of the cell, and the pin over the middle
+const LIP = 4 // rows of the wall art just above the face: the edge of the roof
+const ROOFS = WALL_SUFFIXES.flatMap((imageWall) => ['', 'e', 'w', 'ew'].map((dotClass) => ({ imageWall, dotClass, diagonalClass: '' })))
 const CELL = TILE + 2 // atlas cells keep a 1 px gutter
+const ATLAS_COLS = 24
+const ATLAS_ROWS = Math.ceil((FLOOR_SKINS.length + WALL_VARIANTS * (1 + ROOFS.length) + 1) / ATLAS_COLS)
 
-/** Floors, walls and portal; passive hint letters float above. Fogged cells are hidden, which leaves room for the stars. */
+const floorFrame = (f: FloorSkin) => `${f.sheet}:${f.frame}`
+const roofFrame = (variant: number, ws?: WallSprite) => `${variant}:${roofKey(ws)}`
+const faceFrame = (variant: number) => `${variant}:face`
+/** Left empty in the atlas: the 3D view leaves out see-through pixels. */
+const NO_FACE = 'none'
+
+/** Floors, walls, props and portal; the markers of the passive skill float above. Fogged cells are hidden, which leaves room for the stars. */
 export class MapLayer3D {
-  private cells = new Map<string, Mesh>()
-  private hints = new Map<string, Mesh>()
+  private cells = new Map<string, Mesh[]>() // the floor or wall, and then the parts of its prop
+  private markers = new Map<string, Phaser.GameObjects.Billboard3D>()
 
   constructor(private scene: Phaser.Scene, private world: Phaser.GameObjects.World3D) {}
 
   /** Expects an empty world: the scene clears it, as it also holds the entities. */
   build(d: Dungeon): void {
     this.cells.clear()
-    this.hints.clear()
+    this.markers.clear()
     const atlas = this.themeAtlas(d.theme)
-    d.tiles.forEach((row, r) => row.forEach((tile, c) => {
-      const mesh = tile === 'P' ? this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
-        : terrains[tile].available ? this.world.addPlane(c, 0, r, 1, 1, atlas, terrains[tile].image)
-        : this.world.addBox(c, WALL_H / 2, r, 1, WALL_H, 1, atlas, [roofKey(d.wallSprites[key({ r, c })]), roofKey(), 'face'])
-      this.cells.set(key({ r, c }), mesh)
+    const skin = dungeonSkin(d)
+    d.tiles.forEach((row, r) => row.forEach((_tile, c) => {
+      const at = key({ r, c })
+      const floor = skin.floors.get(at)
+      const wall = skin.walls.get(at)
+      const mesh = floor ? this.world.addPlane(c, 0, r, 1, 1, atlas, floorFrame(floor))
+        : wall === undefined ? this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
+        : this.addWall(d, atlas, wall, { r, c })
+      const prop = d.props[at]
+      this.cells.set(at, prop ? [mesh, ...addVoxels(this.world, this.scene.textures, propRef(d.theme, prop), c, r)] : [mesh])
     }))
   }
 
+  private addWall(d: Dungeon, atlas: string, variant: number, at: Pos): Mesh {
+    const faces = wallFaces(d.tiles, at)
+    const face = (shown: boolean) => (shown ? faceFrame(variant) : NO_FACE)
+    // Right, left, top, bottom, front and back. The camera never sees the last one.
+    return this.world.addBox(at.c, WALL_H / 2, at.r, 1, WALL_H, 1, atlas, [
+      face(faces.right), face(faces.left), roofFrame(variant, d.wallSprites[key(at)]), roofFrame(variant),
+      face(faces.front), faceFrame(variant),
+    ])
+  }
+
+  /** The parts of the prop of a cell. */
+  prop(at: Pos): Mesh[] { return this.cells.get(key(at))?.slice(1) ?? [] }
+
   updateFog(s: GameState): void {
-    for (const [k, mesh] of this.cells) {
+    for (const [k, meshes] of this.cells) {
       const [r, c] = k.split('_').map(Number)
       const visible = !isFogged(s, { r, c })
-      mesh.setVisible(visible)
+      for (const mesh of meshes) mesh.setVisible(visible)
       if (visible && s.dungeon.tiles[r][c] !== 'P') { // the portal stands out even at the edge
-        const tint = EDGE_TINTS[fogDistance(s, { r, c }, EDGE_TINTS.length - 1)]
-        if (mesh.tint !== tint) mesh.setTint(tint)
+        const light = fogDistance(s, { r, c }, EDGE_TINTS.length - 1)
+        const propTints = searchable(s, k) ? EDGE_TINTS : SEARCHED_TINTS
+        meshes.forEach((mesh, i) => {
+          const tint = (i ? propTints : EDGE_TINTS)[light]
+          if (mesh.tint !== tint) mesh.setTint(tint)
+        })
       }
-      const letter = passiveHint(s, { r, c })
-      const old = this.hints.get(k)
-      if (letter && !old) this.hints.set(k, this.addLetter(letter, r, c)) // a hero only ever hints one letter
-      else if (!letter && old) { this.world.remove(old); this.hints.delete(k) }
+      const marker = passiveHint(s, { r, c })
+      const old = this.markers.get(k)
+      if (marker && !old) this.markers.set(k, this.addMarker(marker, { r, c })) // a hero only senses one kind
+      else if (!marker && old) { old.destroy(); this.markers.delete(k) }
     }
   }
 
-  /** One texture per theme (so walls and floors batch): floors, the shared wall face and every roof. */
+  /** One texture per theme (so walls and floors batch): every floor, and the face and roofs of each wall variant. */
   private themeAtlas(theme: Theme): string {
     const name = `world3d:${theme}`
     if (this.scene.textures.exists(name)) return name
     const src = (image: string) => this.scene.textures.get(terrainKey(theme, image)).getSourceImage() as HTMLImageElement
-    const tex = this.scene.textures.createCanvas(name, CELL * (FLOORS.length + 1 + ROOFS.length), CELL)!
+    const tex = this.scene.textures.createCanvas(name, CELL * ATLAS_COLS, CELL * ATLAS_ROWS)!
     const ctx = tex.getContext()
     ctx.imageSmoothingEnabled = false
-    let x = 1
-    const add = (frame: string, h: number, draw: () => void) => {
-      draw()
-      // Repeat the edge pixels into the gutter, or thin dark seams show between tiles.
-      ctx.drawImage(tex.canvas, x, 1, TILE, 1, x, 0, TILE, 1)
-      ctx.drawImage(tex.canvas, x, h, TILE, 1, x, h + 1, TILE, 1)
-      ctx.drawImage(tex.canvas, x, 0, 1, CELL, x - 1, 0, 1, CELL)
-      ctx.drawImage(tex.canvas, x + TILE - 1, 0, 1, CELL, x + TILE, 0, 1, CELL)
-      tex.add(frame, 0, x, 1, TILE, h)
-      x += CELL
+    let cell = 0
+    const add = (frame: string, h: number, draw: (x: number, y: number) => void) => {
+      const x = (cell % ATLAS_COLS) * CELL + 1
+      const y = Math.floor(cell / ATLAS_COLS) * CELL + 1
+      // Shifted copies underneath fill the gutter with the edge pixels, or thin dark seams show between tiles.
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]) draw(x + dx, y + dy)
+      tex.add(frame, 0, x, y, TILE, h)
+      cell++
     }
-    for (const f of FLOORS) add(f, TILE, () => ctx.drawImage(src(f), x, 1, TILE, TILE))
-    const faceH = TILE - FACE_ROW
-    add('face', faceH, () => ctx.drawImage(src('solid_s'), 0, FACE_ROW, TILE, faceH, x, 1, TILE, faceH))
+    /** Copies `h` rows of a sheet's tile, starting `from` rows down. */
+    const copy = (sheet: string, frame: number, x: number, y: number, from = 0, h = TILE) => {
+      const img = src(sheet)
+      const cols = img.width / TILE
+      ctx.drawImage(img, (frame % cols) * TILE, Math.floor(frame / cols) * TILE + from, TILE, h, x, y + from, TILE, h)
+    }
+    for (const f of FLOOR_SKINS) add(floorFrame(f), TILE, (x, y) => copy(f.sheet, f.frame, x, y))
     const dot = src('solid_dot_n')
-    for (const ws of ROOFS) {
-      add(roofKey(ws), TILE, () => {
+    for (let v = 0; v < WALL_VARIANTS; v++) {
+      const wall = (suffix: string) => v * WALL_SUFFIXES.length + WALL_SUFFIXES.indexOf(suffix)
+      add(faceFrame(v), TILE - FACE_ROW, (x, y) => copy('walls', wall('_s'), x, y - FACE_ROW, FACE_ROW, TILE - FACE_ROW))
+      for (const ws of ROOFS) {
         const flat = ws.imageWall.replace('s', '')
-        ctx.drawImage(src(`solid${flat === '_' ? '' : flat}`), x, 1, TILE, TILE)
-        // The drawn roof ends at FACE_ROW; move its lip to the real edge of the 3D roof.
-        if (ws.imageWall.includes('s')) ctx.drawImage(src(`solid${ws.imageWall}`), 0, FACE_ROW - LIP, TILE, LIP, x, 1 + TILE - LIP, TILE, LIP)
-        if (ws.dotClass.includes('w')) ctx.drawImage(dot, x, 1)
-        if (ws.dotClass.includes('e')) ctx.drawImage(dot, x + TILE - dot.width, 1)
-      })
+        add(roofFrame(v, ws), TILE, (x, y) => {
+          copy('walls', wall(flat === '_' ? '' : flat), x, y)
+          // The drawn roof ends at FACE_ROW; move its lip to the real edge of the 3D roof.
+          if (ws.imageWall.includes('s')) copy('walls', wall(ws.imageWall), x, y + TILE - FACE_ROW, FACE_ROW - LIP, LIP)
+          if (ws.dotClass.includes('w')) ctx.drawImage(dot, x, y)
+          if (ws.dotClass.includes('e')) ctx.drawImage(dot, x + TILE - dot.width, y)
+        })
+      }
     }
+    add(NO_FACE, TILE, () => {})
     tex.refresh()
     return name
   }
 
-  private addLetter(letter: string, r: number, c: number): Mesh {
-    const name = `hint:${letter}`
-    const geometry = this.world.getGeometry(name) ?? this.world.createExtrude(name, LETTER_OUTLINES[letter], 1)
-    return this.world.addMesh(c, HINT_Y, r + inLineWithFloor(HINT_Y), geometry)
-      .setScale(HINT.width, HINT.height, HINT.depth).setRotation(0, HINT.turn, 0).setTint(HINT_COLOR)
+  private addMarker(marker: Marker, at: Pos): Phaser.GameObjects.Billboard3D {
+    const pin = this.world.addBillboard(at.c, MARKER_Y, at.r + MARKER_DZ + inLineWithFloor(MARKER_Y), MARKER_SHEET, 0)
+    pin.setSizeToFrame(1 / TILE).setScale(1, STRETCH, 1).setLighting(false)
+    pin.play({ key: markerAnim(marker), startFrame: markerStart(at) })
+    return pin
   }
 }

@@ -16,6 +16,7 @@ export function setup(kind = 'goblin', bossId: string | null = null): GameState 
   s.player.baseCritical = 0.1
   s.dungeon.bossId = bossId
   s.dungeon.items = {}
+  s.dungeon.props = {}
   s.dungeon.monsters = [{ id: 'm1', pos: { r: 3, c: 3 }, kind, level: 1, damage: 0, alive: true }]
   s.selection = { kind: 'monster', id: 'm1' }
   return s

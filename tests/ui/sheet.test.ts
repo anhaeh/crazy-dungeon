@@ -141,6 +141,12 @@ describe('menu', () => {
     expect(onRetreat).toHaveBeenCalledTimes(1)
   })
 
+  it('shows the run score under the title', () => {
+    s.player.score = 340
+    openMenu({ root, ctrl, bus }, { onRetreat: () => {}, log: { entries: () => [] } })
+    expect(q('.sheet__body .menu')!.firstElementChild!.textContent).toBe('Score: 340')
+  })
+
   it('Bag opens the bag sheet in place of the menu', () => {
     openMenu({ root, ctrl, bus }, { onRetreat: () => {}, log: { entries: () => [] } })
     byText('button', 'Bag')!.click()
@@ -170,6 +176,15 @@ describe('bag', () => {
     bus.emit({ type: 'stateChanged' })
     expect(qa('.bag__slot img')).toHaveLength(1)
     expect(q('.bag__detail')).toBeNull()
+  })
+
+  it('styles Discard as secondary for every item', () => {
+    s.player.inventory = ['dagger', 'potion', 'key']
+    openBag({ root, ctrl, bus })
+    for (let i = 0; i < 3; i++) {
+      qa('.bag__slot')[i].click()
+      expect(byText('button', 'Discard')!.classList.contains('is-secondary')).toBe(true)
+    }
   })
 
   it('stops refreshing once closed', () => {

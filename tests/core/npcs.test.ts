@@ -168,14 +168,17 @@ describe('npcAction', () => {
     expect(toasts(ev)).toContain('You hit the chest and explode into pieces along with its contents.')
     expect(s.dungeon.npcs).toEqual([])
   })
-  it('close: necromancer leaves, others no-op', () => {
-    const [s] = withNpc('necromancer')
+  it.each(['necromancer', 'zombie'] as const)('close: the %s leaves', (type) => {
+    const [s] = withNpc(type)
     const ev = npcAction(s, 'n1', 'close', fakeRng(0))
-    expect(toasts(ev)).toContain('The necromancer has suddenly escaped.')
+    expect(toasts(ev)).toContain(`The ${type} has suddenly escaped.`)
+    expect(ev).toContainEqual({ type: 'npcRemoved', npcId: 'n1' })
     expect(s.dungeon.npcs).toEqual([])
-    const [s2] = withNpc('zombie')
-    expect(npcAction(s2, 'n1', 'close', fakeRng(0))).toEqual([])
-    expect(s2.dungeon.npcs.length).toBe(1)
+  })
+  it.each(['viking', 'monk', 'chest', 'merchant'] as const)('close: the %s stays', (type) => {
+    const [s] = withNpc(type)
+    expect(npcAction(s, 'n1', 'close', fakeRng(0))).toEqual([])
+    expect(s.dungeon.npcs.length).toBe(1)
   })
 })
 

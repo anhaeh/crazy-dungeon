@@ -24,6 +24,7 @@ export function openMenu(deps: PanelDeps, opts: MenuOptions): void {
   save.disabled = deps.ctrl.getState().phase !== 'playing'
   const { view } = opts
   const content = h('div', { class: 'menu' },
+    h('p', { class: 'menu__score' }, `Score: ${deps.ctrl.getState().player.score}`),
     button('Bag', () => openBag(deps), SECONDARY_BTN),
     button('Stats', () => openStats(deps), SECONDARY_BTN),
     button('Quest log', () => openQuestLog(deps, opts.log), SECONDARY_BTN),

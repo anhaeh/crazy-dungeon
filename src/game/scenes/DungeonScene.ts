@@ -1,13 +1,14 @@
 import * as Phaser from 'phaser'
 import type { Bus } from '../../bridge/bus'
 import type { Controller } from '../../bridge/controller'
+import { selectedPos } from '../../core/rules/movement'
 import type { Dir, GameEvent, Pos } from '../../core/types'
 import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
 import { EntityLayer, foot } from '../render/entity-layer'
 import {
-  bump, clearFx, COLORS, critShake, DAMAGE_FLOAT_MS, damageText, deathAnim, drawSelection, floatText,
-  hitFlash, levelUpFlash, pop, tweenMove,
+  bump, clearFx, COLORS, critShake, DAMAGE_FLOAT_MS, damageText, deathAnim, drawSelection, fadeAway, floatText, foundText,
+  hitFlash, levelUpFlash, pop, rattle, tweenMove,
 } from '../render/fx'
 import { dirTo, MOVE_MS } from '../render/hero-pose'
 import { MapLayer } from '../render/map-layer'
@@ -59,13 +60,15 @@ export class DungeonScene extends Phaser.Scene {
       bus.on('bumped', (e) => this.onBumped(e.dir)),
       bus.on('selected', () => this.updateSelection()),
       bus.on('damageDealt', (e) => this.onDamageDealt(e)),
-      bus.on('playerDamaged', (e) => this.onPlayerDamaged(e.amount)),
-      bus.on('healed', (e) => void floatText(this, this.heroTop(), `+${e.amount}`, { color: COLORS.heal })),
+      bus.on('playerDamaged', (e) => this.onPlayerDamaged(e)),
+      bus.on('healed', (e) => this.onHealed(e)),
       bus.on('gameOver', () => this.entities.heroPose.die()),
       bus.on('monsterDied', (e) => this.onMonsterDied(e.monsterId)),
+      bus.on('npcRemoved', (e) => this.onNpcRemoved(e.npcId)),
       bus.on('itemDropped', (e) => this.onItemDropped(e)),
+      bus.on('propSearched', (e) => this.onPropSearched(e)),
       bus.on('levelUp', () => void levelUpFlash(this)),
-      ...(['stateChanged', 'fogChanged', 'npcRemoved', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
+      ...(['stateChanged', 'fogChanged', 'itemPicked'] as const).map((t) => bus.on(t, refresh)),
     ]
 
     const onResize = (size: Phaser.Structs.Size) => {
@@ -73,7 +76,6 @@ export class DungeonScene extends Phaser.Scene {
       if (zoom === this.cameras.main.zoom) return
       this.cameras.main.setZoom(zoom)
       this.entities.setTextResolution(zoom)
-      this.map.setTextResolution(zoom)
     }
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -148,11 +150,19 @@ export class DungeonScene extends Phaser.Scene {
   }
 
   /** Swings the weapon, lunging on skills only: the camera follows the hero, so a lunge jolts the view. */
-  private attackTowards(dir: Dir, lunge = false) {
-    if (this.entities.heroPose.attack(dir) && lunge) this.animateHero((hero) => bump(this, hero, dir))
+  private attackTowards(dir: Dir, skill?: string) {
+    if (this.entities.heroPose.attack(dir, skill) && skill) this.animateHero((hero) => bump(this, hero, dir))
   }
 
-  private onPlayerDamaged(amount: number) {
+  private onHealed(e: Ev<'healed'>) {
+    void floatText(this, this.heroTop(), `+${e.amount}`, { color: COLORS.heal })
+    if (e.skill) this.entities.heroPose.cast(e.skill)
+  }
+
+  private onPlayerDamaged({ amount, monsterId }: Ev<'playerDamaged'>) {
+    const s = this.controller.getState()
+    const m = s.dungeon.monsters.find((x) => x.id === monsterId)
+    if (m) this.entities.monster(m.id)?.pose.attack(dirTo(m.pos, s.player.pos))
     void hitFlash(this.entities.hero)
     void floatText(this, this.heroTop(), damageText(amount, false), { color: COLORS.damage, ms: DAMAGE_FLOAT_MS })
   }
@@ -165,10 +175,23 @@ export class DungeonScene extends Phaser.Scene {
     this.refresh()
   }
 
+  private onNpcRemoved(id: string) {
+    const view = this.entities.detachNpc(id)
+    if (view) void fadeAway(this, view.sprite, view.shadow)
+    this.refresh()
+  }
+
   private onItemDropped(e: Ev<'itemDropped'>) {
     this.refresh()
     const img = this.entities.item(e.pos, e.itemId)
     if (img) void pop(this, img)
+  }
+
+  private onPropSearched(e: Ev<'propSearched'>) {
+    const prop = this.map.prop(e.pos)
+    if (prop) void rattle(this, prop)
+    const { text, color } = foundText(e)
+    void floatText(this, cellTop(e.pos), text, { color })
   }
 
   private heroTop() {
@@ -179,10 +202,8 @@ export class DungeonScene extends Phaser.Scene {
   private updateSelection() {
     const s = this.controller.getState()
     const sel = s.selection
-    const pos = !sel ? null
-      : sel.kind === 'monster' ? s.dungeon.monsters.find((m) => m.id === sel.id && m.alive)?.pos ?? null
-      : s.dungeon.npcs.find((n) => n.id === sel.id)?.pos ?? null
+    const pos = selectedPos(s)
     if (pos) this.entities.heroPose.face(dirTo(s.player.pos, pos))
-    drawSelection(this.selection, pos, sel?.kind === 'npc' ? COLORS.selectNpc : COLORS.selectMonster)
+    drawSelection(this.selection, pos, sel?.kind === 'monster' ? COLORS.selectMonster : COLORS.selectNpc)
   }
 }
