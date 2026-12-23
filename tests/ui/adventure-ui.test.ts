@@ -4,13 +4,13 @@ import { createBus } from '../../src/bridge/bus'
 import type { Action, Controller } from '../../src/bridge/controller'
 import { createQuestLog } from '../../src/bridge/quest-log'
 import { createRng } from '../../src/core/rng'
-import { npcAction, portalDialog } from '../../src/core/rules/npcs'
-import { enterDungeon, newGame } from '../../src/core/state'
-import { PORTAL_ID, type GameState } from '../../src/core/types'
+import { npcAction } from '../../src/core/rules/npcs'
+import { enterAdventureFloor, enterDungeon, newGame } from '../../src/core/state'
+import type { GameState } from '../../src/core/types'
 import { mountHud } from '../../src/ui/hud'
 import { openMenu } from '../../src/ui/panels/menu'
 import { mountMerchant } from '../../src/ui/panels/merchant'
-import { mountNpcDialogs } from '../../src/ui/panels/npc-dialog'
+import { cellColor, MINIMAP_COLORS } from '../../src/ui/panels/minimap'
 import { openQuestLog } from '../../src/ui/panels/quest-log'
 import { closeSheet } from '../../src/ui/panels/sheet'
 
@@ -41,29 +41,32 @@ describe('Adventure Mode UI', () => {
     expect(root.querySelector('.topbar__dungeon')!.textContent).toBe('D1')
   })
 
-  it('Trainer shop opens with Trainer title, portrait and Learn button', () => {
+  it('Trainer and Mage sheets open with their own title, portrait and Learn button', () => {
     const s = newGame('paladin', createRng(1), 'adventure')
     const trainer = s.dungeon.npcs.find((n) => n.type === 'trainer')!
+    const mage = s.dungeon.npcs.find((n) => n.type === 'mage')!
     const { bus, deps } = harness(s)
     mountMerchant(deps)
+
     bus.emit({ type: 'shopOpened', npcId: trainer.id })
     expect(root.querySelector('.sheet__title')!.textContent).toBe('Trainer')
     expect(root.querySelector('.sheet__portrait img')!.getAttribute('src')).toBe('assets/npcs/portraits/trainer.png')
     expect(root.querySelector('.merchant__row button')!.textContent).toBe('Learn')
+
+    closeSheet()
+    bus.emit({ type: 'shopOpened', npcId: mage.id })
+    expect(root.querySelector('.sheet__title')!.textContent).toBe('Mage')
+    expect(root.querySelector('.sheet__portrait img')!.getAttribute('src')).toBe('assets/npcs/portraits/mage.png')
+    expect(root.querySelector('.merchant__row button')!.textContent).toBe('Learn')
   })
 
-  it('portal dialog renders Portal title with Village and Descend options', () => {
+  it('minimap highlights cave and up-stairs with portalUp color', () => {
     const s = newGame('paladin', createRng(1), 'adventure')
-    enterDungeon(s, 1, 10)
-    const { bus, deps, dispatched } = harness(s)
-    mountNpcDialogs(deps)
-    const ev = portalDialog(s)
-    if (ev.type === 'npcDialog') bus.emit(ev)
-    expect(root.querySelector('.sheet__title')!.textContent).toBe('Portal')
-    const opts = [...root.querySelectorAll<HTMLButtonElement>('.dialog__option')]
-    expect(opts.map((b) => b.textContent)).toEqual(['Village', 'Descend'])
-    opts[0].click()
-    expect(dispatched).toEqual([{ kind: 'npc', npcId: PORTAL_ID, action: 'returnToVillage' }])
+    expect(cellColor(s, s.dungeon.portal.r, s.dungeon.portal.c)).toBe(MINIMAP_COLORS.portalUp)
+
+    enterAdventureFloor(s, 2, 'fromAbove', createRng(5))
+    const up = s.dungeon.backPortal!
+    expect(cellColor(s, up.r, up.c)).toBe(MINIMAP_COLORS.portalUp)
   })
 
   it('disables Save in Adventure Mode and shows active quest banner in Quest Log', () => {

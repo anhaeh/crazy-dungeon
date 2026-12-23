@@ -1,6 +1,8 @@
+import { key } from '../../core/types'
 import type { Pos, Tile, WallSprite } from '../../core/types'
+import { WALL_H as RELIEF_WALL_H } from '../render/relief'
 import type { Zone } from '../render/stars'
-import { tilesAcross } from '../zoom'
+import { TILE, tilesAcross } from '../zoom'
 
 /** World3D units: 1 = one tile; column → x, row → z, up → y. Phaser-free so it can be unit-tested. */
 const rad = (deg: number) => (deg * Math.PI) / 180
@@ -9,10 +11,14 @@ const rad = (deg: number) => (deg * Math.PI) / 180
 export const PITCH = rad(50)
 /** Vertical field of view, in degrees. */
 export const FOV = 35
-/** Low enough that a wall never hides the feet of someone in the middle of the cell behind it. */
-export const WALL_H = Math.min(0.6, 0.5 * Math.tan(PITCH))
+/** In the wall art, rows from here down are the south face. */
+export const FACE_ROW = 12
 /** Upright sprites look squashed from above; stretching them restores their drawn proportions. */
 export const STRETCH = 1 / Math.cos(PITCH)
+/** World height of one upright pixel on screen, shared by sprites, voxel props and walls. */
+export const PX_H = STRETCH / TILE
+/** Matches the 2D raised wall's front face (base face + relief lift) so walls keep the same proportion to NPCs. */
+export const WALL_H = (TILE - FACE_ROW + RELIEF_WALL_H) * PX_H
 
 /** Where the camera sits, up and back from the point it looks at, to fit as many tiles in the width as the 2D view. */
 export function cameraOffset(width: number, height: number): { y: number; z: number } {
@@ -59,5 +65,26 @@ export function wallFaces(tiles: Tile[][], { r, c }: Pos): { right: boolean; lef
 /** Atlas frame of a wall's roof: its open sides and the dots on its inner north corners. */
 export const roofKey = (ws?: WallSprite) => `top${ws?.imageWall ?? ''}|${ws?.dotClass ?? ''}`
 
-/** In the wall art, rows from here down are the south face. */
-export const FACE_ROW = 12
+const CUTOUT_MIN_ALPHA = 0.15
+const CUTOUT_RADIUS = 2.6 // ~4×4 block window south of the hero, fading smoothly back to solid
+const CUTOUT_CURVE = 1.5
+
+/**
+ * Target opacity for walls south of the hero when a wall directly covers them, grading from
+ * nearly clear right over the hero to solid past the cutout radius. Empty when the hero is in the open.
+ */
+export function wallCutout(tiles: Tile[][], hero: Pos): Map<string, number> {
+  const out = new Map<string, number>()
+  if (tiles[hero.r + 1]?.[hero.c] !== 1) return out
+  const span = Math.ceil(CUTOUT_RADIUS) - 1
+  for (let dr = 0; dr <= span; dr++) for (let dc = -span; dc <= span; dc++) {
+    const r = hero.r + 1 + dr
+    const c = hero.c + dc
+    if (tiles[r]?.[c] !== 1) continue
+    const d = Math.hypot(dr, dc)
+    if (d >= CUTOUT_RADIUS) continue
+    const alpha = CUTOUT_MIN_ALPHA + (1 - CUTOUT_MIN_ALPHA) * (d / CUTOUT_RADIUS) ** CUTOUT_CURVE
+    out.set(key({ r, c }), alpha)
+  }
+  return out
+}

@@ -23,7 +23,7 @@ export function mountMerchant(deps: PanelDeps): void {
   deps.bus.on('shopOpened', ({ npcId }) => {
     const initial = deps.ctrl.getState().dungeon.npcs.find((n) => n.id === npcId)
     const type = initial?.type ?? 'merchant'
-    const isTrainer = type === 'trainer'
+    const isTeacher = type === 'trainer' || type === 'mage'
     openLiveSheet(deps, npcTitle(type), () => {
       const s = deps.ctrl.getState()
       const npc = s.dungeon.npcs.find((n) => n.id === npcId)
@@ -37,12 +37,12 @@ export function mountMerchant(deps: PanelDeps): void {
         }),
         ...(npc.skills ?? []).map((id) => {
           const d = skills[id]
-          return line(`assets/skills/${d.image}`, d.name, `Skill · ${d.points} charges`, d.description, d.price, gold, isTrainer ? 'Learn' : 'Buy', buy('buySkill', id))
+          return line(`assets/skills/${d.image}`, d.name, `Skill · ${d.points} charges`, d.description, d.price, gold, isTeacher ? 'Learn' : 'Buy', buy('buySkill', id))
         }),
       ]
       return h('div', { class: 'merchant' },
         h('div', { class: 'merchant__gold' }, h('img', { class: 'gold-icon', src: 'assets/ui/gold__icon.png', alt: '' }), `Your gold: ${gold}`),
-        ...(rows.length ? rows : [h('p', { class: 'item-desc' }, isTrainer ? 'Nothing left to teach' : 'Sold out')]),
+        ...(rows.length ? rows : [h('p', { class: 'item-desc' }, isTeacher ? 'Nothing left to teach' : 'Sold out')]),
       )
     }, { portrait: portraitSrc(type) })
   })

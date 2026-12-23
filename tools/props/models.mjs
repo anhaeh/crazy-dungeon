@@ -1,6 +1,6 @@
 // The props of each theme. Tall ones stand against a north wall; low ones (up to 8 layers) go anywhere.
 import { pal } from '../terrains/lib.mjs'
-import { glow, grain, MID, model, mottle } from './voxel.mjs'
+import { glow, grain, MID, model, mottle, SIZE, split2x2 } from './voxel.mjs'
 
 const FIRE = pal('#c8641c', '#ffb43c', '#fff0b0')
 const IRON = pal('#1c1e26', '#30343f', '#454b5a', '#666e80')
@@ -252,40 +252,218 @@ const inferno = () => {
 const village = (p, c) => {
   const PLASTER = pal('#9a8c72', '#b8aa90', '#d0c4aa')
   const THATCH = pal('#5a3e18', '#7d5922', '#a0762c', '#c2983e')
-  const STONE = pal('#46423d', '#625c55', '#827b72')
+  const SLATE = pal('#282e38', '#3c4554', '#546072', '#707e94')
+  const TERRACOTTA = pal('#5e2218', '#873324', '#ad4632', '#cc5f44')
+  const ARCANE_ROOF = pal('#1a224d', '#293878', '#3d54a6', '#5672cc')
+  const ARCANE_GLOW = pal('#46b4ff', '#8ae0ff', '#e0faff')
+  const STONE = pal('#3a3734', '#56524c', '#746e66', '#948e84', '#b4aea2')
+  const WATER = pal('#1b5e70', '#2d8da0', '#58c4d4', '#b8f2fa')
+  const FLOWER = pal('#c83a3a', '#e8d24a', '#e8e4dc')
+  const BANNER_B = pal('#1e3478', '#2e4da8')
+  const GOLD = pal('#b88926', '#e6b842')
+
+  /** Shared 40x16x40 2x2 house builder; each house customizes roof, walls, trim and front facade details. */
+  const buildHouse = (roofPal, seed, opts = {}) => {
+    const m = model(SIZE * 2)
+    const wallPal = opts.wallPal ?? PLASTER
+    const [x0, x1, z0, z1] = [2, 37, 3, 35]
+    // Stone foundation + walls
+    m.box(x0, 0, z0, x1, 1, z1, mottle(STONE, 1, seed))
+    m.box(x0, 2, z0, x1, 7, z1, mottle(wallPal, 1, seed + 1))
+    // Corner and center vertical timber beams + top plate
+    m.tint((x, y, z) => y >= 2 && y <= 7 && (y === 7
+      || ((x === x0 || x === x1 || x === 19 || x === 20) && (z === z0 || z === z1))
+      || ((z === z0 || z === z1) && (x === x0 + 1 || x === x1 - 1))), WOOD[1])
+    // Door
+    const dx = opts.doorX ?? 16
+    m.box(dx, 1, z1, dx + 6, 6, z1, (x, y) => (x === dx || x === dx + 6 || y === 6 ? WOOD[0] : WOOD[x % 2 ? 2 : 1]))
+    m.set(dx + 5, 3, z1, glow(GOLD[1]))
+    // Windows
+    const winGlow = opts.winGlow ?? FIRE
+    for (const wx of opts.windows ?? [6, 28]) {
+      m.box(wx, 3, z1, wx + 5, 5, z1, (x, y) =>
+        (x === wx || x === wx + 5 || y === 3 || y === 5 ? WOOD[0] : glow(winGlow[y === 4 ? 1 : 0])))
+    }
+    // Roof (pitched gable or battlemented keep)
+    if (opts.battlements) {
+      m.box(x0 - 1, 8, z0 - 1, x1 + 1, 10, z1 + 1, mottle(STONE, 2, seed + 2))
+      // Corner crenellations & sloped inner slate roof
+      m.box(x0 + 2, 11, z0 + 2, x1 - 2, 13, z1 - 2, (x, y, z) => roofPal[clampIdx(1 + (grain(x, y, z, seed + 3) > 0.6 ? 1 : 0), roofPal.length - 1)])
+      for (let x = x0 - 1; x <= x1 + 1; x += 4) {
+        m.box(x, 11, z1, x + 1, 12, z1 + 1, STONE[3])
+        m.box(x, 11, z0 - 1, x + 1, 12, z0, STONE[2])
+      }
+      for (let z = z0; z <= z1; z += 4) {
+        m.box(x0 - 1, 11, z, x0, 12, z + 1, STONE[2])
+        m.box(x1, 11, z, x1 + 1, 12, z + 1, STONE[3])
+      }
+    } else {
+      for (let i = 0; i <= 7; i++) {
+        const rz0 = Math.max(1, z0 - 2 + Math.floor(i * 1.8))
+        const rz1 = Math.min(38, z1 + 2 - Math.floor(i * 1.8))
+        const rx0 = opts.hip ? Math.min(18, 1 + i * 2) : 1
+        const rx1 = opts.hip ? Math.max(21, 38 - i * 2) : 38
+        if (rz0 <= rz1) {
+          m.box(rx0, 8 + i, rz0, rx1, 8 + i, rz1, (x, y, z) => {
+            const edge = z === rz0 || z === rz1 || x === rx0 || x === rx1
+            const stripe = (x + z) % 4 === 0 ? -1 : 0
+            return roofPal[clampIdx((edge ? 1 : 2) + stripe + (grain(x, y, z, seed + 4) > 0.65 ? 1 : 0), roofPal.length - 1)]
+          })
+        }
+      }
+    }
+    opts.extra?.(m)
+    return split2x2(m)
+  }
+
+  /** 2x2 monumental village square fountain (max 8 layers high so it never hides the hero behind it). */
+  const fountain = () => {
+    const m = model(SIZE * 2)
+    const cx = 19.5, cz = 19.5
+    // Carved stone basin + wide rim
+    m.fill((x, y, z) => {
+      const d = Math.hypot(x - cx, z - cz)
+      return y <= 4 && d <= 16.5 && (y <= 1 || d >= 13.5)
+    }, (x, y, z) => {
+      const d = Math.hypot(x - cx, z - cz)
+      if (y === 4) return mottle(STONE, d > 15 ? 4 : 3, 41)(x, y, z)
+      return mottle(STONE, y === 0 ? 1 : 2, 42)(x, y, z)
+    })
+    // Shimmering water inside the basin
+    m.fill((x, y, z) => y >= 1 && y <= 3 && Math.hypot(x - cx, z - cz) < 13.6, (x, y, z) => {
+      const d = Math.hypot(x - cx, z - cz)
+      const ring = Math.abs(d - 6.5) < 0.8 || Math.abs(d - 11) < 0.7
+      if (y === 3 && ring) return glow(WATER[3])
+      return y === 3 ? (grain(x, y, z, 43) > 0.7 ? glow(WATER[2]) : WATER[1]) : WATER[0]
+    })
+    // Central pedestal + upper bowl + bright water jets (layers 0..8)
+    m.turn(cx, cz, 1, 5, (y) => (y <= 2 ? 4.2 : 2.6), mottle(STONE, 3, 44))
+    m.turn(cx, cz, 5, 6, (y) => (y === 5 ? 5.6 : 6.0), (x, y, z) => (Math.hypot(x - cx, z - cz) < 4.5 && y === 6 ? glow(WATER[2]) : mottle(STONE, 4, 45)(x, y, z)))
+    m.turn(cx, cz, 7, 8, (y) => (y === 7 ? 2.2 : 1.3), glow(WATER[3]))
+    // 4 arching water jets pouring into the lower pool
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (let i = 1; i <= 5; i++) {
+        const y = i <= 2 ? 7 : i <= 4 ? 6 - (i - 2) : 4
+        m.set(Math.round(cx + dx * (2 + i)), y, Math.round(cz + dz * (2 + i)), glow(WATER[i % 2 ? 3 : 2]))
+      }
+    }
+    return split2x2(m)
+  }
+
+  const houses = {
+    armory: buildHouse(SLATE, 60, {
+      wallPal: pal('#7d6c58', '#96826b', '#ad9980'),
+      doorX: 16,
+      windows: [5, 29],
+      extra(m) {
+        // Stone chimney + iron shield mounted above the door + torch
+        m.box(29, 10, 8, 33, 15, 12, mottle(STONE, 2, 65))
+        m.box(17, 7, 36, 21, 9, 36, IRON[3]).set(19, 8, 36, GOLD[1])
+        m.box(12, 2, 36, 12, 4, 36, WOOD[1]).set(12, 5, 36, glow(FIRE[1])).set(12, 6, 36, glow(FIRE[2]))
+      },
+    }),
+    tower: buildHouse(ARCANE_ROOF, 70, {
+      wallPal: STONE.slice(1, 4),
+      hip: true,
+      doorX: 17,
+      windows: [6, 28],
+      winGlow: ARCANE_GLOW,
+      extra(m) {
+        // Arcane crystal spire crowning the blue wizard roof + glowing rune above door
+        m.box(18, 13, 18, 21, 14, 21, GOLD[1])
+        m.box(19, 15, 19, 20, 15, 20, glow(ARCANE_GLOW[2]))
+        m.box(19, 7, 36, 20, 7, 36, glow(ARCANE_GLOW[1]))
+      },
+    }),
+    shop: buildHouse(TERRACOTTA, 80, {
+      doorX: 7,
+      windows: [18, 28],
+      extra(m) {
+        // Striped red & cream market awning extending over the front windows
+        for (let z = 36; z <= 39; z++) {
+          const y = z < 38 ? 6 : 5
+          for (let x = 16; x <= 35; x++) m.set(x, y, z, ((x - 16) >> 1) % 2 === 0 ? TERRACOTTA[2] : PLASTER[2])
+        }
+        // Wooden support posts under the awning
+        for (const x of [17, 34]) m.box(x, 0, 39, x, 4, 39, WOOD[2])
+        // Hanging shop sign beside door
+        m.box(14, 5, 36, 15, 6, 36, GOLD[1])
+      },
+    }),
+    herbalist: buildHouse(THATCH, 90, {
+      doorX: 16,
+      windows: [5, 28],
+      extra(m) {
+        // Stone chimney + lush climbing ivy + flower boxes under windows
+        m.box(7, 10, 7, 11, 15, 11, mottle(STONE, 2, 95))
+        for (let y = 1; y <= 7; y++) {
+          if (y % 2 === 0) m.set(3, y, 36, LEAF[2]).set(36, y, 36, LEAF[3])
+          m.set(2, y, 35, LEAF[1]).set(37, y, 35, LEAF[2])
+        }
+        for (const wx of [5, 28]) {
+          m.box(wx, 2, 36, wx + 5, 2, 36, WOOD[2])
+          for (let x = wx + 1; x <= wx + 4; x++) m.set(x, 3, 36, x % 2 ? FLOWER[0] : FLOWER[1])
+        }
+      },
+    }),
+    guardhouse: buildHouse(SLATE, 100, {
+      wallPal: STONE.slice(1, 4),
+      battlements: true,
+      doorX: 16,
+      windows: [6, 28],
+      extra(m) {
+        // Royal blue & gold banners hanging beside the fortified gate + twin wall torches
+        for (const bx of [13, 25]) {
+          m.box(bx, 3, 36, bx + 1, 7, 36, (x, y) => (y === 5 ? GOLD[1] : BANNER_B[y % 2]))
+          m.set(bx, 2, 36, BANNER_B[0])
+        }
+        for (const tx of [10, 29]) {
+          m.set(tx, 6, 36, WOOD[1]).set(tx, 7, 36, glow(FIRE[1])).set(tx, 8, 36, glow(FIRE[2]))
+        }
+      },
+    }),
+  }
+
+  const spread = (name, parts) => ({
+    [`${name}_nw`]: () => parts.nw,
+    [`${name}_ne`]: () => parts.ne,
+    [`${name}_sw`]: () => parts.sw,
+    [`${name}_se`]: () => parts.se,
+  })
+
   return {
     tree: p.tree,
     bush: p.bush,
     well: p.well,
     supplies: c.supplies,
-    cottage() { // timber-framed cottage with pitched thatched roof, stone chimney and warm lit window
-      const m = model()
-      m.box(2, 0, 4, 17, 1, 15, mottle(STONE, 1, 21)) // stone foundation
-      m.box(2, 2, 4, 17, 7, 15, mottle(PLASTER, 1, 22)) // plaster walls
-      // Corner timbers and top beam
-      m.tint((x, y, z) => y >= 2 && y <= 7 && (y === 7 || ((x === 2 || x === 17) && (z === 4 || z === 15))), WOOD[1])
-      // Wooden door (left front) and warm glowing window (right front)
-      m.box(4, 1, 15, 7, 5, 15, (x, y) => (x === 4 || x === 7 || y === 5 ? WOOD[0] : WOOD[2]))
-      m.set(6, 3, 15, glow(FIRE[1]))
-      m.box(11, 3, 15, 14, 5, 15, (x, y) => (x === 11 || x === 14 || y === 3 || y === 5 ? WOOD[0] : glow(FIRE[y === 4 ? 1 : 0])))
-      // Pitched thatched roof (layers 8..14)
-      for (let i = 0; i <= 6; i++) {
-        const z0 = 3 + Math.floor(i * 0.85), z1 = 16 - Math.floor(i * 0.85)
-        if (z0 <= z1) m.box(1, 8 + i, z0, 18, 8 + i, z1, (x, y, z) => THATCH[clampIdx((z === z0 || z === z1 ? 1 : 2) + (grain(x, y, z, 23) > 0.65 ? 1 : 0), 3)])
-      }
-      // Stone chimney on the right slope
-      m.box(13, 10, 6, 15, 15, 8, mottle(STONE, 1, 24)).box(14, 15, 7, 14, 15, 7, pal('#1a1614')[0])
-      return m
-    },
     lantern() { // timber lamp post with hanging warm lantern
       const m = model()
-      m.box(7, 0, 7, 11, 1, 11, mottle(STONE, 1, 25)) // stone base
-      m.box(8, 2, 8, 10, 14, 10, mottle(WOOD, 1, 26)) // wooden post
-      m.box(8, 13, 8, 14, 14, 10, WOOD[2]) // top arm
-      m.box(13, 12, 9, 13, 12, 9, IRON[2]) // hook
-      m.box(12, 8, 8, 14, 11, 10, (x, y, z) => (y === 8 || y === 11 ? IRON[1] : glow(FIRE[y === 10 ? 2 : 1])))
+      m.box(7, 0, 7, 11, 1, 11, mottle(STONE, 1, 25))
+      m.box(8, 2, 8, 10, 14, 10, mottle(WOOD, 1, 26))
+      m.box(8, 13, 8, 14, 14, 10, WOOD[2])
+      m.box(13, 12, 9, 13, 12, 9, IRON[2])
+      m.box(12, 8, 8, 14, 11, 10, (x, y) => (y === 8 || y === 11 ? IRON[1] : glow(FIRE[y === 10 ? 2 : 1])))
       return m
     },
+    cave_arch() { // mossy stone cliff crest rising over the exterior dungeon cave entrance
+      const m = model()
+      m.fill((x, y, z) => z >= 2 && z <= 18 && y <= 14 - Math.floor(Math.abs(x - MID) * 0.4), (x, y, z) => {
+        if (y >= 9 - Math.floor(Math.abs(x - MID) * 0.3) && grain(x, y, z, 31) < 0.65)
+          return LEAF[grain(x, y, z, 32) > 0.55 ? 3 : grain(x, y, z, 32) > 0.25 ? 2 : 1]
+        return mottle(STONE, y > 8 ? 3 : y < 2 ? 1 : 2, 33)(x, y, z)
+      })
+      // Rugged stone buttresses and glowing torches framing the cave mouth below
+      for (const tx of [2, 17]) {
+        m.box(tx, 2, 18, tx, 5, 18, WOOD[1]).set(tx, 6, 18, glow(FIRE[1])).set(tx, 7, 18, glow(FIRE[2]))
+      }
+      return m
+    },
+    ...spread('fountain', fountain()),
+    ...spread('armory', houses.armory),
+    ...spread('tower', houses.tower),
+    ...spread('shop', houses.shop),
+    ...spread('herbalist', houses.herbalist),
+    ...spread('guardhouse', houses.guardhouse),
   }
 }
 const clampIdx = (v, max) => Math.max(0, Math.min(max, v))

@@ -9,7 +9,7 @@ import { COLORS, critShake, DAMAGE_FLOAT_MS, damageText, foundText, levelUpFlash
 import { dirTo, MOVE_MS } from '../render/hero-pose'
 import { EntityLayer3D, HERO_DZ } from '../render3d/entity-layer-3d'
 import { Fx3D } from '../render3d/fx-3d'
-import { cameraOffset, fogRange, FOV } from '../render3d/geometry'
+import { cameraOffset, fogRange, FOV, WALL_H } from '../render3d/geometry'
 import { MapLayer3D } from '../render3d/map-layer-3d'
 import { Stars3D } from '../render3d/stars-3d'
 import type { DungeonSceneData } from './DungeonScene'
@@ -20,6 +20,7 @@ const DUNGEON_FADE_MS = 200
 const BUMP = 0.15 // tiles
 const BUMP_MS = 60 // there and back (yoyo)
 const LOOK_Y = 0.3 // the camera centres on the hero's waist
+const TORCH_Y = WALL_H + 0.6 // stays clear of wall roofs so nearby tops stay lit
 /** Lower to 512, or 0 for no shadows, if the view is slow on phones. */
 const SHADOW_SIZE = 1024
 const SHADOW_TILES = 24
@@ -55,7 +56,7 @@ export class Dungeon3DScene extends Phaser.Scene {
     this.world = this.add.world3D(0, 0).setOrigin(0)
     this.world.setBackgroundColor(0x000000).setAmbientColor(0x8a8a98).setDirectionalLight(0.5, -1, -0.45, 0xffffff, 0.45)
     if (SHADOW_SIZE > 0) this.world.setShadows(SHADOW_TILES, SHADOW_SIZE, 0.6)
-    this.torch = this.world.addLight(0, 1.2, 0, 5.5, 0xffffff, 0.7)
+    this.torch = this.world.addLight(0, TORCH_Y, 0, 6, 0xffffff, 0.7)
     this.stars = new Stars3D(this, this.world)
     this.map = new MapLayer3D(this, this.world)
     this.entities = new EntityLayer3D(this, this.world)
@@ -105,7 +106,8 @@ export class Dungeon3DScene extends Phaser.Scene {
     cam.setPosition(x, LOOK_Y + off.y, z + off.z)
     cam.lookAt(x, LOOK_Y, z)
     cam.update() // the labels project through this frame's matrix
-    this.torch.setPosition(x, 1.2, z + 0.3)
+    this.torch.setPosition(x, TORCH_Y, z + 0.3)
+    this.map.update(delta)
     this.stars.update(delta)
     this.entities.updateOverlay()
     this.fx.update()

@@ -1,18 +1,20 @@
 export type Dir = 'up' | 'down' | 'left' | 'right'
 export interface Pos { r: number; c: number }
 export const key = (p: Pos) => `${p.r}_${p.c}`
-export type Tile = 0 | 1 | 2 | 3 | 'P'
+export type Tile = 0 | 1 | 2 | 3 | 'P' | 'C' | 'U'
 export type Theme = 'cave' | 'crypt' | 'plateau' | 'inferno' | 'village'
 export interface WallSprite { imageWall: string; dotClass: string; diagonalClass: string }
 export interface MonsterState { id: string; pos: Pos; kind: string; level: number; damage: number; alive: boolean }
 export type NpcType = 'merchant' | 'necromancer' | 'chest' | 'viking' | 'monk' | 'zombie'
   // Adventure Mode villagers (humans, only in the village)
-  | 'trainer' | 'healer' | 'shopkeeper' | 'captain'
+  | 'trainer' | 'mage' | 'healer' | 'shopkeeper' | 'captain'
 export interface NpcState { id: string; pos: Pos; type: NpcType; items?: string[]; skills?: string[] }
 export interface Dungeon {
   number: number; seed: number; bossId: string | null; theme: Theme
   tiles: Tile[][]; wallSprites: Record<string, WallSprite>
   portal: Pos; playerStart: Pos
+  /** Adventure Mode only: cave exit to the village (floor 1) or stairs back up to the previous floor (floor 2+). */
+  backPortal?: Pos
   monsters: MonsterState[]; npcs: NpcState[]; items: Record<string, string> // key(pos) -> itemId
   props: Record<string, string> // key(pos) -> id of the scenery that blocks the cell
 }
@@ -31,9 +33,15 @@ export type Selection = { kind: 'monster' | 'npc' | 'prop'; id: string } | null
 export type GameMode = 'classic' | 'adventure'
 /** The captain's bounty: slay `target` monsters, then come back for the reward. */
 export interface Quest { target: number; kills: number; gold: number; exp: number }
+/** Persisted state of a visited dungeon floor in Adventure Mode, so going up and down keeps progress. */
+export interface FloorSnapshot {
+  dungeon: Dungeon
+  discovered: Set<string>
+  searched: Map<string, string | null>
+  fogEnabled: boolean
+}
 export interface AdventureState {
-  /** Floor the village portal leads to: the one after the last floor left through a portal. */
-  nextFloor: number
+  floors: Record<number, FloorSnapshot>
   quest: Quest | null
   questsDone: number
 }
@@ -57,12 +65,9 @@ export interface SaveData {
   skills: SkillSlot[]; inventory: string[]; dungeonNumber: number; dungeonSeed: number
 }
 export type NpcAction = 'close' | 'openChest' | 'breakChest' | 'payViking' | 'payMonk' | 'openShop'
-  | 'payHealer' | 'acceptQuest' | 'claimQuest' | 'descend' | 'returnToVillage'
-/** `npcId` of the dialog shown on an Adventure Mode portal (there is no NPC behind it). */
-export const PORTAL_ID = 'portal'
+  | 'payHealer' | 'acceptQuest' | 'claimQuest'
 export type NpcDialog = {
   npcId: string
-  /** Sheet title when there is no NPC to name it after (the portal). */
   title?: string
   text: string
   /** Fragments of `text` worth standing out (prices, names…). */

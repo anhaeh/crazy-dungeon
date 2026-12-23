@@ -174,6 +174,43 @@ const VILLAGERS = {
       return ch
     },
   },
+
+  /** Village mage: pointed starry blue hat, wise grey beard, indigo robe with gold trim, arcane crystal staff. */
+  mage: {
+    seed: 71,
+    colors: {
+      ...SKIN,
+      E: '1f52a8', // bright sapphire eyes
+      n: '161a3c', N: '242d64', b: '384894', B: '556bc4', // midnight-indigo hat & robe
+      y: '9e741e', Y: 'e0b440', // gold trim & hat band
+      g: '767882', G: 'adb0ba', s: 'd4d6de', // wise grey-white beard & brows
+      p: '3d2515', P: '633e22', // wooden staff
+      a: '3276b8', A: '66c8ff', O: 'e6fbff', // glowing arcane orb
+    },
+    rows: [
+      '.......bB.......',
+      '......nNBn......',
+      '.....nNBbn......',
+      '....nNYyYNn..A..',
+      '...nNBBBBBNnAOA.',
+      '...24WE44EW2.a..',
+      '....4WE44EW3.P..',
+      '....3gGsGg3..p..',
+      '....2gGGsg2..P..',
+      '....nNgGgNn..p..',
+      '..nNBBYBYBBnp4..',
+      '.nNBbNYBYNbBp3..',
+      '.nNBnNYBYNnBp...',
+      '.43nNNYBYNNnp...',
+      '...nNNYBYNNnp...',
+      '...nNnYYYnNnp...',
+    ],
+    light: { x: 14, y: 4, reach: 9, color: [95, 200, 255], powers: [0.35, 0.48, 0.58, 0.48, 0.35, 0.30, 0.38, 0.42] },
+    tint(x, y, f, ch) {
+      if (ch === 'O') return f % 2 === 0 ? [235, 252, 255] : [140, 224, 255]
+      return null
+    },
+  },
 }
 
 function renderFrame(v, f) {
@@ -279,6 +316,71 @@ function captainPortrait() {
   return sharp(buf, { raw: { width: S, height: S, channels: 3 } }).png()
 }
 
+/** Paints a 24x24 Rembrandt-lit dark-fantasy portrait bust for the Mage (pointed hat, white beard, arcane glow). */
+function magePortrait() {
+  const S = 24
+  const buf = Buffer.alloc(S * S * 3)
+  const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)))
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)))
+  const BG_DARK = [14, 13, 22], BG_MID = [36, 34, 58]
+  const HAT_D = [20, 24, 52], HAT_M = [48, 60, 118], HAT_L = [86, 108, 178]
+  const GOLD = [212, 168, 64]
+  const SKIN_SH = [56, 30, 22], SKIN_M = [174, 118, 86], SKIN_HI = [228, 178, 140]
+  const BEARD_D = [64, 66, 74], BEARD_M = [148, 152, 162], BEARD_L = [216, 220, 228]
+
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const key = Math.max(0, Math.min(1, 1.05 - (x - 4) / 14 - Math.abs(y - 10) / 24))
+    const arcane = Math.max(0, 1 - Math.hypot((x - 20) / 11, (y - 12) / 12)) * 0.35
+    const grain = (noise(x, y, 131) - 0.5) * 14
+    let c = mix(BG_DARK, BG_MID, Math.max(0, 0.85 - Math.hypot((x - 10) / 16, (y - 10) / 16)))
+
+    // Robed shoulders
+    if (Math.hypot((x - 11.5) / 12, (y - 26) / 9.5) < 1) {
+      const trim = Math.abs(x - 11.5) < 1.7
+      c = trim ? mix(HAT_D, GOLD, 0.45 + key * 0.5) : mix(HAT_D, HAT_M, key * 0.9)
+    }
+
+    // Face & beard
+    const headD = Math.hypot((x - 11.5) / 6.4, (y - 12.2) / 7.8)
+    if (headD < 1) {
+      const round = Math.sqrt(Math.max(0, 1 - headD * headD))
+      const lit = Math.max(0, Math.min(1, key * 0.9 + round * 0.35 - 0.15))
+      c = mix(SKIN_SH, SKIN_M, Math.min(1, lit * 1.15))
+      if (lit > 0.58) c = mix(c, SKIN_HI, (lit - 0.58) * 1.6)
+      // Bushy grey eyebrows & recessed eyes
+      if (y === 9 && x >= 7 && x <= 16) c = mix(BEARD_D, BEARD_L, lit * 0.85)
+      const le = Math.hypot((x - 9) / 1.9, (y - 10.6) / 1.2)
+      const re = Math.hypot((x - 14.3) / 1.9, (y - 10.6) / 1.2)
+      if (le < 1) c = mix(c, [24, 28, 52], (1 - le) * 0.85)
+      if (re < 1) c = mix(c, [20, 24, 44], (1 - re) * 0.92)
+      if (x === 11 && y >= 10 && y <= 13) c = mix(c, SKIN_HI, 0.5)
+      // Long flowing grey-white beard (y >= 14)
+      if (y >= 14) {
+        const mouth = y === 15 && x >= 10 && x <= 13
+        const strand = noise(x, Math.floor(y / 2), 19) > 0.55 ? 1 : 0.6
+        c = mouth ? SKIN_SH : mix(BEARD_D, strand > 0.8 ? BEARD_L : BEARD_M, lit * 0.95)
+      }
+    }
+
+    // Pointed wizard hat cone + wide brim (y <= 8)
+    const coneW = Math.max(0, (y - 0.5) * 0.95)
+    const inCone = y <= 7 && Math.abs(x - 11.5) <= coneW
+    const inBrim = y >= 6 && y <= 8 && Math.abs(x - 11.5) <= 9.2 - Math.abs(y - 7.2) * 1.6
+    if (inCone || inBrim) {
+      const band = y === 6 && Math.abs(x - 11.5) <= coneW
+      c = band ? mix(HAT_D, GOLD, 0.45 + key * 0.55) : mix(HAT_D, key > 0.6 ? HAT_L : HAT_M, key * 0.95)
+    }
+
+    // Cool arcane rim light from the right (staff orb)
+    c = mix(c, [110, 215, 255], arcane)
+    const i = (y * S + x) * 3
+    buf[i] = clamp(c[0] + grain)
+    buf[i + 1] = clamp(c[1] + grain)
+    buf[i + 2] = clamp(c[2] + grain)
+  }
+  return sharp(buf, { raw: { width: S, height: S, channels: 3 } }).png()
+}
+
 if (isMain(import.meta.url)) {
   const dir = join(ROOT, 'public/assets/npcs')
   mkdirSync(join(dir, 'portraits'), { recursive: true })
@@ -294,4 +396,7 @@ if (isMain(import.meta.url)) {
   const capPortrait = join(dir, 'portraits/captain.png')
   await captainPortrait().toFile(capPortrait)
   console.log(`captain portrait -> ${capPortrait}`)
+  const mPortrait = join(dir, 'portraits/mage.png')
+  await magePortrait().toFile(mPortrait)
+  console.log(`mage portrait -> ${mPortrait}`)
 }

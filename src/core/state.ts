@@ -1,9 +1,9 @@
 import { heroes, skills } from '../data'
 import { generateDungeon } from './dungeon/generate'
-import { generateVillage } from './dungeon/village'
+import { CAVE_RETURN, generateVillage, isVillage } from './dungeon/village'
 import { snapshot } from './save'
 import { key } from './types'
-import type { GameEvent, GameMode, GameState, Marker, PlayerState, Pos, Rng, SaveData } from './types'
+import type { Dungeon, GameEvent, GameMode, GameState, Marker, PlayerState, Pos, Rng, SaveData } from './types'
 
 export function newGame(classId: string, rng: Rng, mode: GameMode = 'classic'): GameState {
   const hero = heroes[classId]
@@ -18,7 +18,7 @@ export function newGame(classId: string, rng: Rng, mode: GameMode = 'classic'): 
   }
   if (mode === 'adventure') {
     const s = blankState(player, 'adventure')
-    s.adventure = { nextFloor: 1, quest: null, questsDone: 0 }
+    s.adventure = { floors: {}, quest: null, questsDone: 0 }
     enterVillage(s, rng.seed())
     return s
   }
@@ -50,17 +50,80 @@ function start(player: PlayerState, number: number, seed: number): GameState {
   return s
 }
 
-/** Adventure Mode: back to the village hub (no fog, no monsters, restocked villagers). */
-export function enterVillage(s: GameState, seed: number): GameEvent[] {
+/** Saves the current Adventure Mode dungeon floor so climbing back up/down keeps its progress. */
+function saveAdventureFloor(s: GameState): void {
+  if (!s.adventure || !s.dungeon || isVillage(s.dungeon)) return
+  s.adventure.floors[s.dungeon.number] = {
+    dungeon: s.dungeon,
+    discovered: s.discovered,
+    searched: s.searched,
+    fogEnabled: s.fogEnabled,
+  }
+}
+
+/** A walkable cell next to `anchor` with no monster, NPC, prop, or portal on it; falls back to `anchor`. */
+function adjacentLanding(d: Dungeon, anchor: Pos): Pos {
+  const dirs: Pos[] = [
+    { r: anchor.r + 1, c: anchor.c }, { r: anchor.r - 1, c: anchor.c },
+    { r: anchor.r, c: anchor.c + 1 }, { r: anchor.r, c: anchor.c - 1 },
+  ]
+  for (const p of dirs) {
+    const t = d.tiles[p.r]?.[p.c]
+    if (t === undefined || t === 1 || t === 'P' || t === 'C' || t === 'U') continue
+    if (d.props[key(p)]) continue
+    if (d.monsters.some((m) => m.alive && m.pos.r === p.r && m.pos.c === p.c)) continue
+    if (d.npcs.some((n) => n.pos.r === p.r && n.pos.c === p.c)) continue
+    return p
+  }
+  return { ...anchor }
+}
+
+/** Adventure Mode: enter (or return to) the village hub. `fromCave` lands right outside the cave mouth. */
+export function enterVillage(s: GameState, seed: number, fromCave = false): GameEvent[] {
+  saveAdventureFloor(s)
   const p = s.player
   s.dungeon = generateVillage({ learnedSkills: p.skills.map((k) => k.id), seed })
   s.entrySnapshot = null // saves only cover Classic runs for now
-  p.pos = { ...s.dungeon.playerStart }
+  p.pos = fromCave ? { ...CAVE_RETURN } : { ...s.dungeon.playerStart }
   s.discovered = new Set()
   s.searched = new Map()
   s.fogEnabled = false
   s.selection = null
-  return [{ type: 'dungeonEntered' }, { type: 'toast', text: 'Welcome to the village' }]
+  return [{ type: 'dungeonEntered' }, { type: 'toast', text: fromCave ? 'Returned to the village' : 'Welcome to the village' }]
+}
+
+/**
+ * Adventure Mode: move into floor `number`, preserving visited floors.
+ * Floor 1 gets the cave exit (`'C'`) back to the village; deeper floors get stairs up (`'U'`) to floor `number - 1`.
+ */
+export function enterAdventureFloor(s: GameState, number: number, arrival: 'fromAbove' | 'fromBelow', rng: Rng): GameEvent[] {
+  if (!s.adventure) return enterDungeon(s, number, rng.seed())
+  saveAdventureFloor(s)
+  const p = s.player
+  const existing = s.adventure.floors[number]
+  if (existing) {
+    s.dungeon = existing.dungeon
+    s.discovered = existing.discovered
+    s.searched = existing.searched
+    s.fogEnabled = existing.fogEnabled
+  } else {
+    const d = generateDungeon({
+      number, area: p.area, playerLevel: p.level, learnedSkills: p.skills.map((k) => k.id), seed: rng.seed(),
+    })
+    d.backPortal = { ...d.playerStart }
+    d.tiles[d.backPortal.r][d.backPortal.c] = number === 1 ? 'C' : 'U'
+    s.dungeon = d
+    if (number % 6 === 0) p.area += 1
+    s.discovered = new Set()
+    s.searched = new Map()
+    s.fogEnabled = true
+  }
+  s.entrySnapshot = null
+  const anchor = arrival === 'fromBelow' ? s.dungeon.portal : (s.dungeon.backPortal ?? s.dungeon.playerStart)
+  p.pos = adjacentLanding(s.dungeon, anchor)
+  s.selection = null
+  revealAround(s)
+  return [{ type: 'dungeonEntered' }, { type: 'toast', text: `Dungeon ${s.dungeon.number}` }]
 }
 
 export function enterDungeon(s: GameState, number: number, seed: number): GameEvent[] {

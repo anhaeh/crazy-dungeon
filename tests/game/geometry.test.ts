@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { cameraOffset, fogRange, FOV, inLineWithFloor, PITCH, roofKey, STAR_Y, starZone, WALL_H, wallFaces } from '../../src/game/render3d/geometry'
+import { cameraOffset, FACE_ROW, fogRange, FOV, inLineWithFloor, PITCH, PX_H, roofKey, STAR_Y, starZone, WALL_H, wallCutout, wallFaces } from '../../src/game/render3d/geometry'
 import type { Tile } from '../../src/core/types'
-import { TILES_ACROSS } from '../../src/game/zoom'
+import { WALL_H as RELIEF_WALL_H } from '../../src/game/render/relief'
+import { TILE, TILES_ACROSS } from '../../src/game/zoom'
 
 describe('3D view geometry', () => {
   it.each([[412, 860], [412, 780], [768, 1024]])('shows 8 tiles across at %ix%i, from a 50° pitch', (w, h) => {
@@ -11,8 +12,10 @@ describe('3D view geometry', () => {
     expect(Math.atan2(y, z)).toBeCloseTo(PITCH)
     expect(PITCH).toBeCloseTo((50 * Math.PI) / 180)
   })
-  it('keeps walls too low to hide the feet of someone in the cell behind', () => {
-    expect(WALL_H).toBeLessThanOrEqual(0.5 * Math.tan(PITCH))
+  it('matches the 2D raised wall front face proportion while leaving characters behind it mostly visible', () => {
+    expect(PX_H * Math.cos(PITCH)).toBeCloseTo(1 / TILE)
+    expect(WALL_H * Math.cos(PITCH)).toBeCloseTo((TILE - FACE_ROW + RELIEF_WALL_H) / TILE)
+    expect(WALL_H).toBeLessThan(Math.tan(PITCH))
   })
   it('moves something raised so the camera sees it over the middle of its own cell', () => {
     const { y, z } = cameraOffset(412, 860) // from the centre of the cell to the camera
@@ -67,5 +70,63 @@ describe('wallFaces', () => {
 
   it('keeps the faces at the edge of the map', () => {
     expect(wallFaces(tiles, { r: 2, c: 0 })).toEqual({ right: false, left: true, front: true })
+  })
+})
+
+describe('wallCutout', () => {
+  // Row 0: north wall; row 1: floor corridor; rows 2-5: thick south wall block (7 columns wide)
+  const corridor: Tile[][] = [
+    [1, 1, 1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 0, 0, 1],
+    [1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1],
+  ]
+
+  it('returns nothing when no wall is directly south of the hero', () => {
+    const open: Tile[][] = [
+      [1, 1, 1, 1, 1],
+      [1, 0, 0, 0, 1],
+      [1, 1, 0, 1, 1],
+    ]
+    expect(wallCutout(open, { r: 1, c: 2 }).size).toBe(0)
+  })
+
+  it('fades walls south of the hero in a smooth gradient from center outward and leaves north/same-row walls solid', () => {
+    const alphas = wallCutout(corridor, { r: 1, c: 3 })
+    // North and hero-row walls are untouched
+    expect(alphas.has('0_3')).toBe(false)
+    expect(alphas.has('1_0')).toBe(false)
+    expect(alphas.has('1_6')).toBe(false)
+    // Directly covering hero is the most transparent, grading up to solid at distance >= 3
+    const center = alphas.get('2_3')!
+    const lateral = alphas.get('2_4')!
+    const diag = alphas.get('3_4')!
+    const outer = alphas.get('2_5')!
+    expect(center).toBeGreaterThan(0)
+    expect(center).toBeLessThan(lateral)
+    expect(lateral).toBeLessThan(diag)
+    expect(diag).toBeLessThan(outer)
+    expect(outer).toBeLessThan(1)
+    // Symmetric left and right, and beyond radius stays solid (absent)
+    expect(alphas.get('2_2')).toBeCloseTo(lateral)
+    expect(alphas.get('2_1')).toBeCloseTo(outer)
+    expect(alphas.has('2_0')).toBe(false)
+    expect(alphas.has('2_6')).toBe(false)
+    expect(alphas.has('5_3')).toBe(false)
+  })
+
+  it('skips floor cells inside the cutout radius', () => {
+    const withGap: Tile[][] = [
+      [0, 0, 0, 0, 0],
+      [1, 0, 1, 1, 1],
+      [1, 0, 0, 1, 1],
+    ]
+    const alphas = wallCutout(withGap, { r: 0, c: 2 })
+    expect(alphas.has('1_2')).toBe(true)
+    expect(alphas.has('1_3')).toBe(true)
+    expect(alphas.has('1_1')).toBe(false)
+    expect(alphas.has('2_2')).toBe(false)
   })
 })

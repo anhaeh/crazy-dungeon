@@ -7,9 +7,9 @@ import { fogDistance, isFogged } from '../render/relief'
 import { dungeonSkin, FLOOR_SKINS, WALL_SUFFIXES, WALL_VARIANTS } from '../render/skin'
 import type { FloorSkin } from '../render/skin'
 import { propRef } from '../render/voxel-models'
-import { PORTAL_KEY, terrainKey } from '../scenes/BootScene'
+import { terrainKey, transitKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
-import { FACE_ROW, inLineWithFloor, roofKey, STRETCH, WALL_H, wallFaces } from './geometry'
+import { FACE_ROW, inLineWithFloor, roofKey, STRETCH, WALL_H, wallCutout, wallFaces } from './geometry'
 import { addVoxels } from './voxel-mesh'
 
 type Mesh = Phaser.GameObjects.Mesh3D
@@ -20,6 +20,7 @@ const EDGE_TINTS = [0x000000, 0x666666, 0xb3b3b3, 0xffffff]
 const SEARCHED_TINTS = [0x000000, 0x333333, 0x595959, 0x808080]
 const MARKER_Y = WALL_H + 0.02 // over the walls, so none hides it
 const MARKER_DZ = 0.35 // its light falls on the near half of the cell, and the pin over the middle
+const CUTOUT_FADE_MS = 55 // exponential smoothing constant (~150 ms to settle)
 const LIP = 4 // rows of the wall art just above the face: the edge of the roof
 const ROOFS = WALL_SUFFIXES.flatMap((imageWall) => ['', 'e', 'w', 'ew'].map((dotClass) => ({ imageWall, dotClass, diagonalClass: '' })))
 const CELL = TILE + 2 // atlas cells keep a 1 px gutter
@@ -36,6 +37,9 @@ const NO_FACE = 'none'
 export class MapLayer3D {
   private cells = new Map<string, Mesh[]>() // the floor or wall, and then the parts of its prop
   private markers = new Map<string, Phaser.GameObjects.Billboard3D>()
+  private wallAlpha = new Map<string, number>() // walls currently below full opacity
+  private targetAlpha = new Map<string, number>() // desired cutout alphas for the hero's cell
+  private cutoutReady = false // snaps on first updateFog after build() so spawns don't pop
 
   constructor(private scene: Phaser.Scene, private world: Phaser.GameObjects.World3D) {}
 
@@ -43,14 +47,17 @@ export class MapLayer3D {
   build(d: Dungeon): void {
     this.cells.clear()
     this.markers.clear()
+    this.wallAlpha.clear()
+    this.targetAlpha.clear()
+    this.cutoutReady = false
     const atlas = this.themeAtlas(d.theme)
     const skin = dungeonSkin(d)
-    d.tiles.forEach((row, r) => row.forEach((_tile, c) => {
+    d.tiles.forEach((row, r) => row.forEach((tile, c) => {
       const at = key({ r, c })
       const floor = skin.floors.get(at)
       const wall = skin.walls.get(at)
       const mesh = floor ? this.world.addPlane(c, 0, r, 1, 1, atlas, floorFrame(floor))
-        : wall === undefined ? this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
+        : wall === undefined ? this.world.addPlane(c, 0, r, 1, 1, transitKey(tile)).setLighting(false)
         : this.addWall(d, atlas, wall, { r, c })
       const prop = d.props[at]
       this.cells.set(at, prop ? [mesh, ...addVoxels(this.world, this.scene.textures, propRef(d.theme, prop), c, r)] : [mesh])
@@ -75,7 +82,8 @@ export class MapLayer3D {
       const [r, c] = k.split('_').map(Number)
       const visible = !isFogged(s, { r, c })
       for (const mesh of meshes) mesh.setVisible(visible)
-      if (visible && s.dungeon.tiles[r][c] !== 'P') { // the portal stands out even at the edge
+      const tile = s.dungeon.tiles[r][c]
+      if (visible && tile !== 'P' && tile !== 'C' && tile !== 'U') { // portals and cave stand out even at the edge
         const light = fogDistance(s, { r, c }, EDGE_TINTS.length - 1)
         const propTints = s.searched.get(k) === null ? SEARCHED_TINTS : EDGE_TINTS
         meshes.forEach((mesh, i) => {
@@ -87,6 +95,36 @@ export class MapLayer3D {
       const old = this.markers.get(k)
       if (marker && !old) this.markers.set(k, this.addMarker(marker, { r, c })) // a hero only senses one kind
       else if (!marker && old) { old.destroy(); this.markers.delete(k) }
+    }
+    this.targetAlpha = wallCutout(s.dungeon.tiles, s.player.pos)
+    if (!this.cutoutReady) {
+      this.cutoutReady = true
+      for (const [k, alpha] of this.targetAlpha) {
+        this.wallAlpha.set(k, alpha)
+        this.cells.get(k)?.[0].setAlpha(alpha)
+      }
+    }
+  }
+
+  /** Smoothly fades walls in and out of the hero's cutout zone. */
+  update(delta: number): void {
+    if (!this.wallAlpha.size && !this.targetAlpha.size) return
+    const step = 1 - Math.exp(-delta / CUTOUT_FADE_MS)
+    const keys = new Set([...this.wallAlpha.keys(), ...this.targetAlpha.keys()])
+    for (const k of keys) {
+      const mesh = this.cells.get(k)?.[0]
+      if (!mesh) { this.wallAlpha.delete(k); continue }
+      const target = this.targetAlpha.get(k) ?? 1
+      const cur = this.wallAlpha.get(k) ?? 1
+      if (Math.abs(target - cur) < 0.01) {
+        if (cur !== target) mesh.setAlpha(target)
+        if (target === 1) this.wallAlpha.delete(k)
+        else this.wallAlpha.set(k, target)
+        continue
+      }
+      const next = cur + (target - cur) * step
+      this.wallAlpha.set(k, next)
+      mesh.setAlpha(next)
     }
   }
 

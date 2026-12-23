@@ -539,6 +539,23 @@
       900
     ]
   },
+  "npcs/mage": {
+    "url": "assets/sprites/npcs__mage.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "frameRate": 3,
+    "durations": [
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      120,
+      900
+    ]
+  },
   "npcs/merchant": {
     "url": "assets/sprites/npcs__merchant.png",
     "frameWidth": 16,

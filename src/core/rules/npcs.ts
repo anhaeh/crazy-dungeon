@@ -1,7 +1,4 @@
 import { items, monsters, npcs, skills } from '../../data'
-import { VILLAGE } from '../dungeon/village'
-import { enterDungeon, enterVillage } from '../state'
-import { PORTAL_ID } from '../types'
 import type { GameEvent, GameState, LogKind, NpcAction, NpcDialog, NpcState, Rng } from '../types'
 import { levelUp } from './combat'
 import { inventoryFull } from './inventory'
@@ -106,7 +103,8 @@ export function talk(s: GameState, npcId: string, rng: Rng): GameEvent[] {
     }
     case 'merchant':
     case 'shopkeeper':
-    case 'trainer': {
+    case 'trainer':
+    case 'mage': {
       const ev: GameEvent[] = []
       if (s.selection) { s.selection = null; ev.push({ type: 'selected', selection: null }) }
       ev.push({ type: 'shopOpened', npcId })
@@ -148,36 +146,7 @@ export function talk(s: GameState, npcId: string, rng: Rng): GameEvent[] {
 const needsHealing = (s: GameState) =>
   s.player.damage > 0 || s.player.skills.some((k) => k.charges < skills[k.id].points)
 
-/** Adventure Mode: stepping on a dungeon portal asks whether to go deeper or back to the village. */
-export function portalDialog(s: GameState): GameEvent {
-  const next = s.dungeon.number + 1
-  return {
-    type: 'npcDialog',
-    dialog: {
-      npcId: PORTAL_ID,
-      title: 'Portal',
-      text: `The portal hums under your feet. Descend to floor ${next}, or return to the village? Next time you enter the dungeon you will start on floor ${next}.`,
-      highlights: [`floor ${next}`, 'the village'],
-      options: [{ action: 'returnToVillage', label: 'Village' }, { action: 'descend', label: 'Descend' }],
-    },
-  }
-}
-
-function portalAction(s: GameState, action: NpcAction, rng: Rng): GameEvent[] {
-  const d = s.dungeon
-  const p = s.player.pos
-  const onPortal = p.r === d.portal.r && p.c === d.portal.c
-  if (!s.adventure || s.phase !== 'playing' || d.number === VILLAGE || !onPortal) return []
-  if (action === 'descend') return enterDungeon(s, d.number + 1, rng.seed())
-  if (action === 'returnToVillage') {
-    s.adventure.nextFloor = d.number + 1
-    return enterVillage(s, rng.seed())
-  }
-  return []
-}
-
 export function npcAction(s: GameState, npcId: string, action: NpcAction, rng: Rng): GameEvent[] {
-  if (npcId === PORTAL_ID) return portalAction(s, action, rng)
   const npc = findNpc(s, npcId)
   if (!npc) return []
   const p = s.player

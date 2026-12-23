@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser'
-import type { Dir } from '../../core/types'
+import type { Dir, Tile } from '../../core/types'
 import { items } from '../../data'
 import { CHEST_HALO, CHEST_IMAGE, CHEST_SPARKLES, SPARKLES_FRAME, SPARKLES_FRAMES, SPARKLES_MS } from '../render/chest'
 import {
@@ -25,6 +25,10 @@ const THEME_IMAGES = ['props', 'solid_dot_n', 'solid_diagonal_e', 'solid_diagona
 export const terrainKey = (theme: string, image: string) => `${theme}/${image}`
 export const itemKey = (id: string) => `item:${id}`
 export const PORTAL_KEY = 'portal'
+export const CAVE_KEY = 'cave-entrance'
+export const PORTAL_UP_KEY = 'portal-up'
+/** Texture key of a transit tile (stairs down, cave mouth, or stairs up). */
+export const transitKey = (tile: Tile) => (tile === 'C' ? CAVE_KEY : tile === 'U' ? PORTAL_UP_KEY : PORTAL_KEY)
 export const PIXEL_FONT = 'PixelFont'
 /** Part of a move spent on the stepping frame; the standing one takes the rest. */
 const STEP_SHARE = 0.6
@@ -51,6 +55,8 @@ export class BootScene extends Phaser.Scene {
       for (const img of THEME_IMAGES) this.load.image(terrainKey(theme, img), `terrains/${theme}/${img}.png`)
     }
     this.load.image(PORTAL_KEY, 'terrains/Portal.png')
+    this.load.image(CAVE_KEY, 'terrains/Cave.png')
+    this.load.image(PORTAL_UP_KEY, 'terrains/PortalUp.png')
     for (const image of [CHEST_IMAGE, CHEST_HALO]) this.load.image(image, `${image}.png`)
     this.load.spritesheet(CHEST_SPARKLES, `${CHEST_SPARKLES}.png`, SPARKLES_FRAME)
     this.load.spritesheet(MARKER_SHEET, `${MARKER_SHEET}.png`, MARKER_FRAME)

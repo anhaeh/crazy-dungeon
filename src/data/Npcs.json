@@ -68,6 +68,9 @@
     "extra": 5
   },
   "trainer": {
-    "skills": 3
+    "pool": ["fury_attack", "bones_breaker", "double_arrow"]
+  },
+  "mage": {
+    "pool": ["heal", "drain_life", "storm", "explosion"]
   }
 }

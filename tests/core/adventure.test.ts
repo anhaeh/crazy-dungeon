@@ -1,23 +1,58 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { isVillage, VILLAGE } from '../../src/core/dungeon/village'
+import { CAVE_RETURN, isVillage, VILLAGE } from '../../src/core/dungeon/village'
 import { createRng } from '../../src/core/rng'
 import { attack } from '../../src/core/rules/combat'
 import { move } from '../../src/core/rules/movement'
 import { buyItem, buySkill, npcAction, talk } from '../../src/core/rules/npcs'
 import { searchable } from '../../src/core/rules/props'
 import { newGame } from '../../src/core/state'
-import { key, PORTAL_ID } from '../../src/core/types'
-import { props as propsData, skills } from '../../src/data'
+import { key } from '../../src/core/types'
+import type { Dir, Dungeon, Pos } from '../../src/core/types'
+import { npcs as npcsData, props as propsData, skills } from '../../src/data'
 import { fakeRng } from './helpers'
 
-const VILLAGERS = ['trainer', 'healer', 'shopkeeper', 'captain'] as const
+const VILLAGERS = ['trainer', 'mage', 'healer', 'shopkeeper', 'captain'] as const
+
+/** Cells reachable on foot from `start` (blocking on walls, props and NPCs, while still touching NPCs). */
+function reachable(d: Dungeon, start: Pos): Set<string> {
+  const blocked = new Set([...Object.keys(d.props), ...d.npcs.map((n) => key(n.pos))])
+  const seen = new Set([key(start)])
+  const queue = [start]
+  while (queue.length) {
+    const p = queue.pop()!
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const q = { r: p.r + dr, c: p.c + dc }
+      const t = d.tiles[q.r]?.[q.c]
+      if (t === undefined || t === 1 || seen.has(key(q))) continue
+      seen.add(key(q))
+      if (!blocked.has(key(q))) queue.push(q)
+    }
+  }
+  return seen
+}
+
+/** Finds a walkable step onto `target` from one of its 4 neighbours. */
+function stepOnto(d: Dungeon, target: Pos): { from: Pos; dir: Dir } {
+  const dirs: { dr: number; dc: number; dir: Dir }[] = [
+    { dr: 1, dc: 0, dir: 'up' },
+    { dr: -1, dc: 0, dir: 'down' },
+    { dr: 0, dc: 1, dir: 'left' },
+    { dr: 0, dc: -1, dir: 'right' },
+  ]
+  for (const { dr, dc, dir } of dirs) {
+    const from = { r: target.r + dr, c: target.c + dc }
+    const t = d.tiles[from.r]?.[from.c]
+    if (t !== undefined && t !== 1 && !d.props[key(from)]) return { from, dir }
+  }
+  throw new Error(`No walkable neighbour around ${key(target)}`)
+}
 
 describe('Adventure Mode village', () => {
-  it('starts in a fog-free village with 4 human villagers and no dungeon NPCs or monsters', () => {
+  it('starts in a fog-free village with 5 human villagers, 2x2 fountain/houses, and an exterior cave', () => {
     const s = newGame('paladin', createRng(7), 'adventure')
     expect(s.mode).toBe('adventure')
-    expect(s.adventure).toEqual({ nextFloor: 1, quest: null, questsDone: 0 })
+    expect(s.adventure).toEqual({ floors: {}, quest: null, questsDone: 0 })
     expect(isVillage(s.dungeon)).toBe(true)
     expect(s.dungeon.number).toBe(VILLAGE)
     expect(s.dungeon.theme).toBe('village')
@@ -25,19 +60,36 @@ describe('Adventure Mode village', () => {
     expect(s.entrySnapshot).toBeNull()
     expect(s.dungeon.monsters).toEqual([])
     expect(s.dungeon.npcs.map((n) => n.type).sort()).toEqual([...VILLAGERS].sort())
-    expect(Object.keys(s.dungeon.props).length).toBeGreaterThan(0)
-    // Village props are decorative scenery: valid for the theme, tall ones backed by forest, and not searchable
+    expect(s.dungeon.tiles[s.dungeon.portal.r][s.dungeon.portal.c]).toBe('C')
+
+    // Every 2x2 structure (fountain + 5 varied houses) and cave arch is placed
+    for (const prefix of ['fountain', 'armory', 'guardhouse', 'shop', 'tower', 'herbalist']) {
+      for (const q of ['nw', 'ne', 'sw', 'se'])
+        expect(Object.values(s.dungeon.props)).toContain(`${prefix}_${q}`)
+    }
+    expect(Object.values(s.dungeon.props)).toContain('cave_arch')
+
+    // Village props are decorative scenery: valid for the theme, tall ones backed by forest or another prop, not searchable
     for (const [cell, id] of Object.entries(s.dungeon.props)) {
       const def = propsData.village.find((p) => p.id === id)
       expect(def).toBeDefined()
       const [r, c] = cell.split('_').map(Number)
       expect(s.dungeon.tiles[r][c]).not.toBe(1)
-      if (def!.tall) expect(s.dungeon.tiles[r - 1][c]).toBe(1)
+      if (def!.tall) {
+        const northBlocked = s.dungeon.tiles[r - 1][c] === 1 || key({ r: r - 1, c }) in s.dungeon.props
+        expect(northBlocked).toBe(true)
+      }
       expect(searchable(s, cell)).toBe(false)
       expect(cell).not.toBe(key(s.dungeon.portal))
       expect(cell).not.toBe(key(s.dungeon.playerStart))
       expect(s.dungeon.npcs.some((n) => key(n.pos) === cell)).toBe(false)
     }
+
+    // Every villager, the exterior cave and the cave return landing are reachable from playerStart
+    const seen = reachable(s.dungeon, s.dungeon.playerStart)
+    for (const n of s.dungeon.npcs) expect(seen.has(key(n.pos))).toBe(true)
+    expect(seen.has(key(s.dungeon.portal))).toBe(true)
+    expect(seen.has(key(CAVE_RETURN))).toBe(true)
   })
 
   it.each(VILLAGERS)('villager "%s" has GIF, sprite sheet in manifest, and portrait', (id) => {
@@ -47,23 +99,37 @@ describe('Adventure Mode village', () => {
     expect(manifest[`npcs/${id}`]).toBeDefined()
     expect(existsSync(`public/${manifest[`npcs/${id}`].url}`)).toBe(true)
   })
+
+  it('has Cave.png and PortalUp.png transit textures on disk', () => {
+    expect(existsSync('public/assets/terrains/Cave.png')).toBe(true)
+    expect(existsSync('public/assets/terrains/PortalUp.png')).toBe(true)
+  })
 })
 
 describe('Adventure Mode villagers', () => {
-  it('trainer opens shop with unlearned skills and teaches them for gold', () => {
+  it('trainer teaches martial skills and mage teaches magic skills', () => {
     const s = newGame('paladin', createRng(1), 'adventure')
     const trainer = s.dungeon.npcs.find((n) => n.type === 'trainer')!
-    expect(trainer.skills!.length).toBeGreaterThan(0)
-    for (const id of trainer.skills!) expect(s.player.skills.some((k) => k.id === id)).toBe(false)
+    const mage = s.dungeon.npcs.find((n) => n.type === 'mage')!
+
+    // Paladin starts with fury_attack (martial) and heal (magic)
+    expect(trainer.skills!.every((id) => npcsData.trainer.pool.includes(id))).toBe(true)
+    expect(trainer.skills).not.toContain('fury_attack')
+    expect(mage.skills!.every((id) => npcsData.mage.pool.includes(id))).toBe(true)
+    expect(mage.skills).not.toContain('heal')
 
     expect(talk(s, trainer.id, fakeRng(0))).toContainEqual({ type: 'shopOpened', npcId: trainer.id })
-    const skillId = trainer.skills![0]
-    s.player.gold = skills[skillId].price
-    const ev = buySkill(s, trainer.id, skillId)
-    expect(ev.some((e) => e.type === 'toast' && e.log === 'buy')).toBe(true)
-    expect(s.player.skills.some((k) => k.id === skillId)).toBe(true)
+    expect(talk(s, mage.id, fakeRng(0))).toContainEqual({ type: 'shopOpened', npcId: mage.id })
+
+    const martialId = trainer.skills![0]
+    const magicId = mage.skills![0]
+    s.player.gold = skills[martialId].price + skills[magicId].price
+
+    buySkill(s, trainer.id, martialId)
+    buySkill(s, mage.id, magicId)
+    expect(s.player.skills.some((k) => k.id === martialId)).toBe(true)
+    expect(s.player.skills.some((k) => k.id === magicId)).toBe(true)
     expect(s.player.gold).toBe(0)
-    expect(s.dungeon.npcs.some((n) => n.id === trainer.id)).toBe(true) // stays in village
   })
 
   it('shopkeeper opens shop with items and sells them for gold', () => {
@@ -107,22 +173,18 @@ describe('Adventure Mode villagers', () => {
     const s = newGame('paladin', createRng(4), 'adventure')
     const captain = s.dungeon.npcs.find((n) => n.type === 'captain')!
 
-    // Offer quest
     const offer = talk(s, captain.id, fakeRng(0))[0]
     if (offer.type !== 'npcDialog') throw new Error('expected dialog')
     expect(offer.dialog.options.map((o) => o.action)).toContain('acceptQuest')
 
-    // Accept quest
     npcAction(s, captain.id, 'acceptQuest', fakeRng(0))
     const q = s.adventure!.quest!
     expect(q).toEqual({ target: 8, kills: 0, gold: 250, exp: 5 })
 
-    // In-progress dialog
     const mid = talk(s, captain.id, fakeRng(0))[0]
     if (mid.type !== 'npcDialog') throw new Error('expected dialog')
     expect(mid.dialog.options.map((o) => o.action)).toEqual(['close'])
 
-    // Kill monsters in combat to complete the quest
     s.player.baseAttack = 999
     for (let i = 0; i < q.target; i++) {
       s.dungeon.monsters = [{ id: `m${i}`, pos: { r: 1, c: 2 }, kind: 'goblin', level: 1, damage: 0, alive: true }]
@@ -132,7 +194,6 @@ describe('Adventure Mode villagers', () => {
     }
     expect(q.kills).toBe(q.target)
 
-    // Claim reward
     const done = talk(s, captain.id, fakeRng(0))[0]
     if (done.type !== 'npcDialog') throw new Error('expected dialog')
     expect(done.dialog.options.map((o) => o.action)).toEqual(['claimQuest'])
@@ -143,59 +204,79 @@ describe('Adventure Mode villagers', () => {
     expect(s.adventure!.quest).toBeNull()
     expect(s.adventure!.questsDone).toBe(1)
 
-    // Next quest is bigger
     npcAction(s, captain.id, 'acceptQuest', fakeRng(0))
     expect(s.adventure!.quest).toEqual({ target: 12, kills: 0, gold: 400, exp: 8 })
   })
 })
 
-describe('Adventure Mode portals', () => {
-  it('village portal enters nextFloor; dungeon portal offers Descend or Village and remembers nextFloor', () => {
+describe('Adventure Mode cave and multi-floor navigation', () => {
+  it('cave enters floor 1 with cave exit back to village; deeper floors have stairs up and preserve floor state', () => {
     const s = newGame('paladin', createRng(5), 'adventure')
-    // Step onto village portal
-    s.player.pos = { r: s.dungeon.portal.r + 1, c: s.dungeon.portal.c }
-    const enter = move(s, 'up', createRng(10))
-    expect(enter.some((e) => e.type === 'dungeonEntered')).toBe(true)
-    expect(s.dungeon.number).toBe(1)
-    expect(s.fogEnabled).toBe(true)
-    expect(s.entrySnapshot).toBeNull()
 
-    // Step onto dungeon 1 portal -> opens choice dialog instead of immediately descending
-    const p1 = s.dungeon.portal
-    // Find a walkable neighbour of portal
-    const dirs = [
-      { dr: 1, dc: 0, dir: 'up' as const },
-      { dr: -1, dc: 0, dir: 'down' as const },
-      { dr: 0, dc: 1, dir: 'left' as const },
-      { dr: 0, dc: -1, dir: 'right' as const },
-    ]
-    const step = dirs.find(({ dr, dc }) => s.dungeon.tiles[p1.r + dr]?.[p1.c + dc] !== 1)!
-    s.player.pos = { r: p1.r + step.dr, c: p1.c + step.dc }
+    // Enter floor 1 through the exterior village cave
+    const enterStep = stepOnto(s.dungeon, s.dungeon.portal)
+    s.player.pos = enterStep.from
+    const enter1 = move(s, enterStep.dir, createRng(10))
+    expect(enter1.some((e) => e.type === 'dungeonEntered')).toBe(true)
+    expect(s.dungeon.number).toBe(1)
+    expect(s.dungeon.backPortal).toBeDefined()
+    const cave1 = s.dungeon.backPortal!
+    expect(s.dungeon.tiles[cave1.r][cave1.c]).toBe('C')
+    // Hero spawns adjacent to the cave so the cave exit is immediately visible
+    expect(Math.abs(s.player.pos.r - cave1.r) + Math.abs(s.player.pos.c - cave1.c)).toBeLessThanOrEqual(1)
+
+    // Kill a monster on floor 1 to verify persistence
+    const slainId = s.dungeon.monsters[0].id
+    s.dungeon.monsters[0].alive = false
+    const floor1Seed = s.dungeon.seed
+
+    // Descend to floor 2 via floor 1's down stairs ('P')
+    s.dungeon.monsters = s.dungeon.monsters.filter((m) => m.id === slainId)
+    s.dungeon.npcs = []
+    const downStep = stepOnto(s.dungeon, s.dungeon.portal)
+    s.player.pos = downStep.from
+    move(s, downStep.dir, createRng(11))
+    expect(s.dungeon.number).toBe(2)
+    expect(s.dungeon.backPortal).toBeDefined()
+    const up2 = s.dungeon.backPortal!
+    expect(s.dungeon.tiles[up2.r][up2.c]).toBe('U')
+
+    // Climb back up to floor 1 via floor 2's up stairs ('U')
     s.dungeon.monsters = []
     s.dungeon.npcs = []
-    const onPortal = move(s, step.dir, createRng(11))
+    const upStep = stepOnto(s.dungeon, up2)
+    s.player.pos = upStep.from
+    move(s, upStep.dir, createRng(12))
     expect(s.dungeon.number).toBe(1)
-    const dlg = onPortal.find((e) => e.type === 'npcDialog')
-    expect(dlg?.type).toBe('npcDialog')
-    if (dlg?.type === 'npcDialog') {
-      expect(dlg.dialog.npcId).toBe(PORTAL_ID)
-      expect(dlg.dialog.options.map((o) => o.action)).toEqual(['returnToVillage', 'descend'])
-    }
+    expect(s.dungeon.seed).toBe(floor1Seed)
+    expect(s.dungeon.monsters.find((m) => m.id === slainId)?.alive).toBe(false)
+    // Lands next to floor 1's down portal
+    expect(Math.abs(s.player.pos.r - s.dungeon.portal.r) + Math.abs(s.player.pos.c - s.dungeon.portal.c)).toBeLessThanOrEqual(1)
 
-    // Choose Village -> goes to village, nextFloor becomes 2
-    const back = npcAction(s, PORTAL_ID, 'returnToVillage', createRng(12))
-    expect(back.some((e) => e.type === 'dungeonEntered')).toBe(true)
+    // Exit floor 1 back to the village via the cave ('C')
+    const backToVillage = stepOnto(s.dungeon, cave1)
+    s.player.pos = backToVillage.from
+    move(s, backToVillage.dir, createRng(13))
     expect(isVillage(s.dungeon)).toBe(true)
-    expect(s.adventure!.nextFloor).toBe(2)
+    expect(s.player.pos).toEqual(CAVE_RETURN)
+  })
 
-    // Re-enter dungeon from village portal -> lands on floor 2
-    s.player.pos = { r: s.dungeon.portal.r + 1, c: s.dungeon.portal.c }
-    move(s, 'up', createRng(13))
+  it('Classic Mode dungeons do not have a cave exit or up stairs', () => {
+    const s = newGame('paladin', createRng(9), 'classic')
+    expect(s.dungeon.number).toBe(1)
+    expect(s.dungeon.backPortal).toBeUndefined()
+    for (const row of s.dungeon.tiles) {
+      expect(row).not.toContain('C')
+      expect(row).not.toContain('U')
+    }
+    // Descending to floor 2 in classic also has no up stairs
+    s.dungeon.monsters = []
+    s.dungeon.npcs = []
+    const step = stepOnto(s.dungeon, s.dungeon.portal)
+    s.player.pos = step.from
+    move(s, step.dir, createRng(10))
     expect(s.dungeon.number).toBe(2)
-
-    // Choose Descend on floor 2 portal -> lands on floor 3
-    s.player.pos = { ...s.dungeon.portal }
-    npcAction(s, PORTAL_ID, 'descend', createRng(14))
-    expect(s.dungeon.number).toBe(3)
+    expect(s.dungeon.backPortal).toBeUndefined()
+    for (const row of s.dungeon.tiles) expect(row).not.toContain('U')
   })
 })

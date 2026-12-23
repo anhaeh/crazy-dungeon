@@ -9,27 +9,50 @@ export const VILLAGE = 0
 
 export interface VillageInput { learnedSkills: string[]; seed: number }
 
-// `#` dense forest trees (village border), `.` grass, `,` / `;` wildflowers & cobbles, `P` portal into the dungeon,
-// `@` where the hero arrives, T/S/H/C are the human villagers, K/t/L/W/b/U are decorative voxel scenery.
+// `#` dense forest trees (village border), `.` grass, `,` / `;` wildflowers & cobbles,
+// `C` cave entrance outside the village (with `A` cave_arch above it), `>` where you step out of the cave,
+// `@` hero spawn in the village square, T/Q/S/M/H are the 5 human villagers,
+// t/L/b/U are 1x1 voxel scenery, and 2x2 structures are stamped via `STRUCTURES` below.
 const MAP = [
-  '###############',
-  '######.P.######',
-  '####.L...L.####',
-  '##tK.......Kt##',
-  '##.T..;.,..S.##',
-  '#b...........U#',
-  '#....,.....,.##',
-  '##.....W.....##',
-  '####....,..####',
-  '##tK.......Kt##',
-  '##.H.......C.##',
-  '###b.,...,..###',
-  '####...@...####',
-  '###############',
+  '######################',
+  '########t.A..t########',
+  '########..C...########',
+  '#########.>..#########',
+  '#########....#########',
+  '########L....L########',
+  '##t......;..;......t##',
+  '##..................##',
+  '##..T............Q..##',
+  '####..............####',
+  '#t.......;..;.......t#',
+  '#U..................b#',
+  '#b.S....,....,....M..#',
+  '##........@.........##',
+  '######..........######',
+  '###t..........,..tt###',
+  '###......,..,..b...###',
+  '####.H.....;.....#####',
+  '######..,....,.,######',
+  '######################',
 ]
-const VILLAGERS: Record<string, NpcType> = { T: 'trainer', S: 'shopkeeper', H: 'healer', C: 'captain' }
-const SCENERY: Record<string, string> = { K: 'cottage', t: 'tree', L: 'lantern', W: 'well', b: 'bush', U: 'supplies' }
-const TILES: Record<string, Tile> = { '#': 1, ',': 2, ';': 3, P: 'P' }
+
+/** Top-left (row, col) of each 2×2 voxel structure (fountain + 5 varied NPC houses). */
+const STRUCTURES: readonly { name: string; r: number; c: number }[] = [
+  { name: 'fountain', r: 10, c: 10 },
+  { name: 'armory', r: 6, c: 3 },
+  { name: 'guardhouse', r: 6, c: 17 },
+  { name: 'shop', r: 10, c: 2 },
+  { name: 'tower', r: 10, c: 18 },
+  { name: 'herbalist', r: 15, c: 4 },
+]
+
+const VILLAGERS: Record<string, NpcType> = {
+  T: 'trainer', Q: 'captain', S: 'shopkeeper', M: 'mage', H: 'healer',
+}
+const SCENERY: Record<string, string> = {
+  A: 'cave_arch', t: 'tree', L: 'lantern', b: 'bush', U: 'supplies',
+}
+const TILES: Record<string, Tile> = { '#': 1, ',': 2, ';': 3, C: 'C' }
 
 /** Remove and return a random element of `arr`. */
 function take<T>(rng: Rng, arr: T[]): T {
@@ -38,16 +61,20 @@ function take<T>(rng: Rng, arr: T[]): T {
   return v
 }
 
-/** The Adventure Mode hub: a forest clearing with cottages, villagers and a portal down; shop/trainer stock come from `seed`. */
+/** Cell right outside the cave mouth where the hero emerges when leaving floor 1. */
+export const CAVE_RETURN: Pos = { r: 3, c: 10 }
+
+/** The Adventure Mode hub: forest-bordered village with 2×2 fountain, 5 varied 2×2 houses, 5 human NPCs, and a cave outside the town. */
 export function generateVillage(i: VillageInput): Dungeon {
   const rng = createRng(i.seed)
   let portal: Pos = { r: 0, c: 0 }
   let playerStart: Pos = { r: 0, c: 0 }
   const npcs: NpcState[] = []
   const props: Record<string, string> = {}
+
   const tiles = MAP.map((row, r) => [...row].map((ch, c): Tile => {
     const pos = { r, c }
-    if (ch === 'P') portal = pos
+    if (ch === 'C') portal = pos
     if (ch === '@') playerStart = pos
     const type = VILLAGERS[ch]
     if (type) npcs.push({ id: `v${npcs.length}`, pos, type })
@@ -56,6 +83,13 @@ export function generateVillage(i: VillageInput): Dungeon {
     return TILES[ch] ?? 0
   }))
 
+  for (const { name, r, c } of STRUCTURES) {
+    props[key({ r, c })] = `${name}_nw`
+    props[key({ r, c: c + 1 })] = `${name}_ne`
+    props[key({ r: r + 1, c })] = `${name}_sw`
+    props[key({ r: r + 1, c: c + 1 })] = `${name}_se`
+  }
+
   for (const npc of npcs) {
     if (npc.type === 'shopkeeper') {
       const pool = Object.keys(itemsData).filter((k) => itemsData[k].type !== 'potion' && itemsData[k].type !== 'key')
@@ -63,9 +97,10 @@ export function generateVillage(i: VillageInput): Dungeon {
       for (let n = 0; n < npcsData.shopkeeper.extra && pool.length; n++) npc.items.push(take(rng, pool))
     }
     if (npc.type === 'trainer') {
-      const pool = Object.keys(skillsData).filter((k) => !i.learnedSkills.includes(k))
-      npc.skills = []
-      for (let n = 0; n < npcsData.trainer.skills && pool.length; n++) npc.skills.push(take(rng, pool))
+      npc.skills = npcsData.trainer.pool.filter((k) => k in skillsData && !i.learnedSkills.includes(k))
+    }
+    if (npc.type === 'mage') {
+      npc.skills = npcsData.mage.pool.filter((k) => k in skillsData && !i.learnedSkills.includes(k))
     }
   }
 

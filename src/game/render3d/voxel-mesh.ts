@@ -2,10 +2,9 @@ import * as Phaser from 'phaser'
 import { modelKey, voxelModel } from '../render/voxel-models'
 import type { ModelRef } from '../render/voxel-models'
 import { buildMesh } from '../render/voxels'
-import { FACE_ROW, WALL_H } from './geometry'
-import { TILE } from '../zoom'
+import { PX_H } from './geometry'
 
-const LAYER_H = WALL_H / (TILE - FACE_ROW) // models are as tall per pixel as the walls
+const LAYER_H = PX_H // one voxel layer matches one upright pixel of the sprites and 2D view
 
 const built = new WeakMap<Phaser.GameObjects.World3D, Map<string, string[]>>() // model -> its geometries, which outlive each dungeon
 
