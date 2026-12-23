@@ -202,6 +202,99 @@
       500
     ]
   },
+  "monsters/GoblinArcher": {
+    "url": "assets/sprites/monsters__GoblinArcher.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 2,
+    "durations": [
+      1000,
+      500,
+      200,
+      200,
+      500
+    ]
+  },
+  "monsters/GoblinArcher_death": {
+    "url": "assets/sprites/monsters__GoblinArcher_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "frameRate": 10,
+    "durations": [
+      90,
+      90,
+      90,
+      90,
+      100,
+      110,
+      120,
+      140
+    ]
+  },
+  "monsters/GoblinBrute": {
+    "url": "assets/sprites/monsters__GoblinBrute.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 2,
+    "durations": [
+      1000,
+      500,
+      200,
+      200,
+      500
+    ]
+  },
+  "monsters/GoblinBrute_death": {
+    "url": "assets/sprites/monsters__GoblinBrute_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "frameRate": 10,
+    "durations": [
+      90,
+      90,
+      90,
+      90,
+      100,
+      110,
+      120,
+      140
+    ]
+  },
+  "monsters/GoblinMage": {
+    "url": "assets/sprites/monsters__GoblinMage.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 2,
+    "durations": [
+      1000,
+      500,
+      200,
+      200,
+      500
+    ]
+  },
+  "monsters/GoblinMage_death": {
+    "url": "assets/sprites/monsters__GoblinMage_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "frameRate": 10,
+    "durations": [
+      90,
+      90,
+      90,
+      90,
+      100,
+      110,
+      120,
+      140
+    ]
+  },
   "monsters/GoblinMarauder": {
     "url": "assets/sprites/monsters__GoblinMarauder.png",
     "frameWidth": 16,
@@ -229,6 +322,68 @@
       90,
       110,
       240
+    ]
+  },
+  "monsters/GoblinRogue": {
+    "url": "assets/sprites/monsters__GoblinRogue.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 2,
+    "durations": [
+      1000,
+      500,
+      200,
+      200,
+      500
+    ]
+  },
+  "monsters/GoblinRogue_death": {
+    "url": "assets/sprites/monsters__GoblinRogue_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "frameRate": 10,
+    "durations": [
+      90,
+      90,
+      90,
+      90,
+      100,
+      110,
+      120,
+      140
+    ]
+  },
+  "monsters/GoblinShaman": {
+    "url": "assets/sprites/monsters__GoblinShaman.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 5,
+    "frameRate": 2,
+    "durations": [
+      1000,
+      500,
+      200,
+      200,
+      500
+    ]
+  },
+  "monsters/GoblinShaman_death": {
+    "url": "assets/sprites/monsters__GoblinShaman_death.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "frameRate": 10,
+    "durations": [
+      90,
+      90,
+      90,
+      90,
+      100,
+      110,
+      120,
+      140
     ]
   },
   "monsters/Goblin_death": {

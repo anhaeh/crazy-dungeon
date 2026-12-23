@@ -14,7 +14,10 @@ export interface GenInput {
 }
 
 const THEMES: DungeonTheme[] = ['cave', 'crypt', 'plateau', 'inferno']
-const MONSTER_KINDS = ['goblin', 'golem', 'gorgon', 'imp', 'bat', 'leech', 'goblin_marauder', 'viper', 'black_knight']
+/** Original 9 regular monsters for Classic Mode (order kept exact for save-seed determinism). */
+const CLASSIC_MONSTER_KINDS = ['goblin', 'golem', 'gorgon', 'imp', 'bat', 'leech', 'goblin_marauder', 'viper', 'black_knight']
+/** All non-boss monsters (including the expanded goblin clan) available for themed Adventure Mode floors. */
+const ALL_MONSTER_KINDS = Object.keys(monstersData).filter((k) => !k.startsWith('boss_'))
 
 function createMaze(roomCount: number, seed: number, rng: Rng): { tiles: Tile[][]; start: Pos } {
   const dungeon = new Dungeon({
@@ -124,9 +127,9 @@ export function generateDungeon(i: GenInput): DungeonState {
     addNpc(t, pos)
   }
 
-  // Monsters (Adventure Mode restricts the pool to monsters native to this floor's theme)
-  const themedPool = i.themed ? MONSTER_KINDS.filter((k) => monstersData[k].habitats.includes(theme)) : MONSTER_KINDS
-  const available = [...(themedPool.length ? themedPool : MONSTER_KINDS)]
+  // Monsters (Adventure Mode restricts the pool to all non-boss monsters native to this floor's theme)
+  const themedPool = i.themed ? ALL_MONSTER_KINDS.filter((k) => monstersData[k].habitats.includes(theme)) : CLASSIC_MONSTER_KINDS
+  const available = [...(themedPool.length ? themedPool : CLASSIC_MONSTER_KINDS)]
   const kinds: string[] = []
   const count = Math.min(5, available.length)
   for (let n = 0; n < count; n++) kinds.push(take(rng, available))

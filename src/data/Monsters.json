@@ -71,6 +71,51 @@
     "habitats": ["cave", "plateau"],
     "lore": "Scarred veterans of goblin raiding bands, clad in scavenged leather and brazen enough to challenge armed knights head-on."
   },
+  "goblin_mage": {
+    "name": "Goblin Mage",
+    "image": "GoblinMage",
+    "health": 28,
+    "attack": 4,
+    "gold": 50,
+    "habitats": ["cave", "crypt"],
+    "lore": "Self-taught hedge-casters draped in stolen wizard robes, channeling volatile purple sparks through cracked focus orbs."
+  },
+  "goblin_rogue": {
+    "name": "Goblin Rogue",
+    "image": "GoblinRogue",
+    "health": 30,
+    "attack": 4,
+    "gold": 45,
+    "habitats": ["cave", "plateau"],
+    "lore": "Shadow-cloaked cutthroats who coat their twin daggers in cave-mold venom and strike from the darkest corners of the corridor."
+  },
+  "goblin_archer": {
+    "name": "Goblin Archer",
+    "image": "GoblinArcher",
+    "health": 26,
+    "attack": 3,
+    "gold": 40,
+    "habitats": ["plateau", "cave"],
+    "lore": "Keen-eyed skirmishers crowned with stolen red feathers. They loiter behind ruins and loose crooked arrows in sudden volleys."
+  },
+  "goblin_shaman": {
+    "name": "Goblin Shaman",
+    "image": "GoblinShaman",
+    "health": 36,
+    "attack": 4,
+    "gold": 55,
+    "habitats": ["plateau", "crypt"],
+    "lore": "Bone-masked mystics who commune with restless cave spirits, brandishing glowing fetishes that sear flesh with pale green fire."
+  },
+  "goblin_brute": {
+    "name": "Goblin Brute",
+    "image": "GoblinBrute",
+    "health": 50,
+    "attack": 5,
+    "gold": 60,
+    "habitats": ["cave", "inferno"],
+    "lore": "Hulking warband enforcers armored in salvaged iron pauldrons and horned helms, swinging spiked clubs heavy enough to crack stone."
+  },
   "black_knight": {
     "name": "Black Knight",
     "image": "BlackKnight",

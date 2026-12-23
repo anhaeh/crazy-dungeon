@@ -22,6 +22,25 @@ describe('Bestiary helpers', () => {
     for (const [id] of bosses) expect(id.startsWith('boss_')).toBe(true)
   })
 
+  it('includes all 7 goblin classes in Monsters.json and the Bestiary', () => {
+    const goblinIds = [
+      'goblin',
+      'goblin_marauder',
+      'goblin_mage',
+      'goblin_rogue',
+      'goblin_archer',
+      'goblin_shaman',
+      'goblin_brute',
+    ]
+    for (const id of goblinIds) {
+      expect(monsters[id], id).toBeDefined()
+      expect(monsters[id].habitats.length).toBeGreaterThan(0)
+      expect(monsters[id].lore.length).toBeGreaterThan(0)
+    }
+    const allIds = filterMonsters('all').map(([id]) => id)
+    for (const id of goblinIds) expect(allIds).toContain(id)
+  })
+
   it('resolves idle (4 directions), attack (4 directions) and death sprite specs for every monster', () => {
     for (const def of Object.values(monsters)) {
       for (const dir of ['down', 'left', 'right', 'up'] as const) {
