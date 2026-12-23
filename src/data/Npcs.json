@@ -51,5 +51,23 @@
   },
   "viking":  {
     "price": 100
+  },
+  "healer": {
+    "price": 20
+  },
+  "captain": {
+    "baseTarget": 8,
+    "targetStep": 4,
+    "baseGold": 250,
+    "goldStep": 150,
+    "baseExp": 5,
+    "expStep": 3
+  },
+  "shopkeeper": {
+    "stock": ["potion", "potion", "bigPotion", "key"],
+    "extra": 5
+  },
+  "trainer": {
+    "skills": 3
   }
 }

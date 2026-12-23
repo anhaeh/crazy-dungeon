@@ -23,7 +23,7 @@ const LOOK_Y = 0.3 // the camera centres on the hero's waist
 /** Lower to 512, or 0 for no shadows, if the view is slow on phones. */
 const SHADOW_SIZE = 1024
 const SHADOW_TILES = 24
-const THEME_LIGHT: Record<Theme, number> = { cave: 0xffc890, crypt: 0xb8c8ff, plateau: 0xfff0c8, inferno: 0xff9060 }
+const THEME_LIGHT: Record<Theme, number> = { cave: 0xffc890, crypt: 0xb8c8ff, plateau: 0xfff0c8, inferno: 0xff9060, village: 0xfff4d6 }
 const DELTA: Record<Dir, { x: number; z: number }> = {
   up: { x: 0, z: -1 }, down: { x: 0, z: 1 }, left: { x: -1, z: 0 }, right: { x: 1, z: 0 },
 }

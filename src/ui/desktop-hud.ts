@@ -2,7 +2,7 @@ import type { Bus } from '../bridge/bus'
 import type { Controller } from '../bridge/controller'
 import { canUseSkill } from '../core/rules/skills'
 import { h, inputBlocked, onTap } from './dom'
-import { playerVitals } from './hud'
+import { floorLabel, playerVitals } from './hud'
 import { SKILL_HOTKEYS } from './keyboard'
 import { closeSheet } from './panels/sheet'
 import { syncSkillSlot, type SkillSlotView } from './skills-bar'
@@ -98,7 +98,7 @@ export function mountDesktopHud(
     expFill.style.width = `${pct(v.expPct)}%`
     expText.textContent = `EXP ${v.exp}/${v.nextExp}`
     gold.textContent = String(v.gold)
-    dungeon.textContent = `D${v.dungeon}`
+    dungeon.textContent = floorLabel(v.dungeon)
     slots.forEach((slot, i) => {
       syncSkillSlot(slot, s, i)
       if (slot.el.classList.contains('is-disabled') || slot.el.classList.contains('is-empty')) {

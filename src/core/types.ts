@@ -2,10 +2,12 @@ export type Dir = 'up' | 'down' | 'left' | 'right'
 export interface Pos { r: number; c: number }
 export const key = (p: Pos) => `${p.r}_${p.c}`
 export type Tile = 0 | 1 | 2 | 3 | 'P'
-export type Theme = 'cave' | 'crypt' | 'plateau' | 'inferno'
+export type Theme = 'cave' | 'crypt' | 'plateau' | 'inferno' | 'village'
 export interface WallSprite { imageWall: string; dotClass: string; diagonalClass: string }
 export interface MonsterState { id: string; pos: Pos; kind: string; level: number; damage: number; alive: boolean }
 export type NpcType = 'merchant' | 'necromancer' | 'chest' | 'viking' | 'monk' | 'zombie'
+  // Adventure Mode villagers (humans, only in the village)
+  | 'trainer' | 'healer' | 'shopkeeper' | 'captain'
 export interface NpcState { id: string; pos: Pos; type: NpcType; items?: string[]; skills?: string[] }
 export interface Dungeon {
   number: number; seed: number; bossId: string | null; theme: Theme
@@ -25,8 +27,21 @@ export interface PlayerState {
 export type Marker = 'monster' | 'npc' | 'exit'
 /** The id of a prop is the key of its cell. */
 export type Selection = { kind: 'monster' | 'npc' | 'prop'; id: string } | null
+/** `classic`: one dungeon after another. `adventure`: a village hub, the dungeon is entered and left through portals. */
+export type GameMode = 'classic' | 'adventure'
+/** The captain's bounty: slay `target` monsters, then come back for the reward. */
+export interface Quest { target: number; kills: number; gold: number; exp: number }
+export interface AdventureState {
+  /** Floor the village portal leads to: the one after the last floor left through a portal. */
+  nextFloor: number
+  quest: Quest | null
+  questsDone: number
+}
 export interface GameState {
   phase: 'playing' | 'dead' | 'won'
+  mode: GameMode
+  /** Only in Adventure Mode. */
+  adventure: AdventureState | null
   player: PlayerState; dungeon: Dungeon
   /** Props already searched in this dungeon, by cell: the item left inside for lack of room, or null when there is nothing left. */
   searched: Map<string, string | null>
@@ -42,8 +57,13 @@ export interface SaveData {
   skills: SkillSlot[]; inventory: string[]; dungeonNumber: number; dungeonSeed: number
 }
 export type NpcAction = 'close' | 'openChest' | 'breakChest' | 'payViking' | 'payMonk' | 'openShop'
+  | 'payHealer' | 'acceptQuest' | 'claimQuest' | 'descend' | 'returnToVillage'
+/** `npcId` of the dialog shown on an Adventure Mode portal (there is no NPC behind it). */
+export const PORTAL_ID = 'portal'
 export type NpcDialog = {
   npcId: string
+  /** Sheet title when there is no NPC to name it after (the portal). */
+  title?: string
   text: string
   /** Fragments of `text` worth standing out (prices, names…). */
   highlights?: string[]

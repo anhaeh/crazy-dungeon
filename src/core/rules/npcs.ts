@@ -1,7 +1,11 @@
 import { items, monsters, npcs, skills } from '../../data'
+import { VILLAGE } from '../dungeon/village'
+import { enterDungeon, enterVillage } from '../state'
+import { PORTAL_ID } from '../types'
 import type { GameEvent, GameState, LogKind, NpcAction, NpcDialog, NpcState, Rng } from '../types'
 import { levelUp } from './combat'
 import { inventoryFull } from './inventory'
+import { nextQuest, questComplete } from './quest'
 
 const BOSS_INTERVAL = 6
 const MAX_SKILLS = 6
@@ -100,16 +104,80 @@ export function talk(s: GameState, npcId: string, rng: Rng): GameEvent[] {
         : `Hello adventurer. It is said that ${BOSS_INTERVAL - 1} floors down, a powerful monster inhabits, the ${boss}. Get all the necessary equipment to defeat this fearsome creature. Be very careful and good luck.`
       return [dialog(text, [{ action: 'close', label: 'Go away' }], [`${BOSS_INTERVAL - 1} floors down`, boss])]
     }
-    case 'merchant': {
+    case 'merchant':
+    case 'shopkeeper':
+    case 'trainer': {
       const ev: GameEvent[] = []
       if (s.selection) { s.selection = null; ev.push({ type: 'selected', selection: null }) }
       ev.push({ type: 'shopOpened', npcId })
       return ev
     }
+    case 'healer': {
+      const c = cost(s, npcs.healer.price)
+      if (!needsHealing(s))
+        return [dialog('You look in good health, traveler. Come back to me if the dungeon leaves you hurt.', [{ action: 'close', label: 'Thanks' }])]
+      return [dialog(
+        `Those wounds look bad. For ${c} gold coins I can heal you and restore your skills. Shall I?`,
+        [{ action: 'payHealer', label: 'Heal me', disabled: s.player.gold < c }, { action: 'close', label: 'Maybe later' }],
+        [`${c} gold coins`, 'heal you', 'restore your skills'],
+      )]
+    }
+    case 'captain': {
+      const q = s.adventure?.quest
+      if (!s.adventure) return []
+      if (!q) {
+        const next = nextQuest(s.adventure.questsDone)
+        return [dialog(
+          `Monsters keep crawling up from the dungeon under our village. Slay ${next.target} of them and I will pay you ${next.gold} gold coins.`,
+          [{ action: 'acceptQuest', label: 'Accept' }, { action: 'close', label: 'Not now' }],
+          [`${next.target} of them`, `${next.gold} gold coins`],
+        )]
+      }
+      if (!questComplete(q))
+        return [dialog(`You have slain ${q.kills} of ${q.target} monsters. Come back when the job is done.`,
+          [{ action: 'close', label: 'On my way' }], [`${q.kills} of ${q.target}`])]
+      return [dialog(
+        `Well done, adventurer! The village is safer thanks to you. Here are your ${q.gold} gold coins and ${q.exp} experience.`,
+        [{ action: 'claimQuest', label: 'Claim reward' }],
+        [`${q.gold} gold coins`, `${q.exp} experience`],
+      )]
+    }
   }
 }
 
+const needsHealing = (s: GameState) =>
+  s.player.damage > 0 || s.player.skills.some((k) => k.charges < skills[k.id].points)
+
+/** Adventure Mode: stepping on a dungeon portal asks whether to go deeper or back to the village. */
+export function portalDialog(s: GameState): GameEvent {
+  const next = s.dungeon.number + 1
+  return {
+    type: 'npcDialog',
+    dialog: {
+      npcId: PORTAL_ID,
+      title: 'Portal',
+      text: `The portal hums under your feet. Descend to floor ${next}, or return to the village? Next time you enter the dungeon you will start on floor ${next}.`,
+      highlights: [`floor ${next}`, 'the village'],
+      options: [{ action: 'returnToVillage', label: 'Village' }, { action: 'descend', label: 'Descend' }],
+    },
+  }
+}
+
+function portalAction(s: GameState, action: NpcAction, rng: Rng): GameEvent[] {
+  const d = s.dungeon
+  const p = s.player.pos
+  const onPortal = p.r === d.portal.r && p.c === d.portal.c
+  if (!s.adventure || s.phase !== 'playing' || d.number === VILLAGE || !onPortal) return []
+  if (action === 'descend') return enterDungeon(s, d.number + 1, rng.seed())
+  if (action === 'returnToVillage') {
+    s.adventure.nextFloor = d.number + 1
+    return enterVillage(s, rng.seed())
+  }
+  return []
+}
+
 export function npcAction(s: GameState, npcId: string, action: NpcAction, rng: Rng): GameEvent[] {
+  if (npcId === PORTAL_ID) return portalAction(s, action, rng)
   const npc = findNpc(s, npcId)
   if (!npc) return []
   const p = s.player
@@ -148,6 +216,35 @@ export function npcAction(s: GameState, npcId: string, action: NpcAction, rng: R
       p.gold -= c
       for (const slot of p.skills) slot.charges = skills[slot.id].points
       return [toast('Your skills have been restored.', 'npc'), ...remove(s, npc, true)]
+    }
+    case 'payHealer': {
+      if (npc.type !== 'healer' || !needsHealing(s)) return []
+      const c = cost(s, npcs.healer.price)
+      if (p.gold < c) return []
+      p.gold -= c
+      const amount = p.damage
+      p.damage = 0
+      for (const slot of p.skills) slot.charges = skills[slot.id].points
+      const ev: GameEvent[] = amount > 0 ? [{ type: 'healed', amount }] : []
+      return [...ev, toast('Your wounds are healed and your skills restored.', 'heal')]
+    }
+    case 'acceptQuest': {
+      const adv = s.adventure
+      if (npc.type !== 'captain' || !adv || adv.quest) return []
+      adv.quest = nextQuest(adv.questsDone)
+      return [toast(`New quest: slay ${adv.quest.target} monsters in the dungeon`, 'npc')]
+    }
+    case 'claimQuest': {
+      const adv = s.adventure
+      const q = adv?.quest
+      if (npc.type !== 'captain' || !adv || !q || !questComplete(q)) return []
+      adv.quest = null
+      adv.questsDone += 1
+      p.gold += q.gold
+      p.exp += q.exp
+      const ev = [toast(`Quest reward: ${q.gold} gold and ${q.exp} experience`, 'gold')]
+      if (p.exp >= p.nextLevelExp) ev.push(...levelUp(p))
+      return ev
     }
     default: return []
   }

@@ -32,5 +32,11 @@
     { "id": "magma_rock", "name": "Magma rock", "tall": false },
     { "id": "shards", "name": "Obsidian shards", "tall": false },
     { "id": "pod", "name": "Infernal pod", "tall": false }
+  ],
+  "village": [
+    { "id": "tree", "name": "Oak tree", "tall": true },
+    { "id": "bush", "name": "Bush", "tall": false },
+    { "id": "well", "name": "Well", "tall": false },
+    { "id": "supplies", "name": "Supplies", "tall": false }
   ]
 }

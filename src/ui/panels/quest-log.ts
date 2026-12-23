@@ -1,4 +1,6 @@
 import type { QuestLog } from '../../bridge/quest-log'
+import { isVillage } from '../../core/dungeon/village'
+import { questComplete } from '../../core/rules/quest'
 import type { LogKind } from '../../core/types'
 import { h } from '../dom'
 import { openSheet, type PanelDeps } from './sheet'
@@ -24,10 +26,18 @@ export const LOG_ICONS: Record<LogKind, string> = {
 
 /** Everything that happened in the current dungeon, newest first. */
 export function openQuestLog(deps: PanelDeps, log: QuestLog): void {
+  const s = deps.ctrl.getState()
+  const q = s.adventure?.quest
+  const banner = q && h('div', { class: `quest-banner${questComplete(q) ? ' is-done' : ''}` },
+    questComplete(q)
+      ? `Quest complete! Return to the captain for ${q.gold} gold`
+      : `Active quest: slay ${q.kills}/${q.target} monsters (${q.gold} gold)`,
+  )
   const list = h('ol', { class: 'quest-log' }, ...log.entries().map(({ kind, text }) =>
     h('li', { class: `quest-log__entry quest-log__entry--${kind}` },
       h('img', { class: 'quest-log__icon', src: LOG_ICONS[kind], alt: '' }),
       h('span', { class: 'quest-log__text' }, text),
     )))
-  openSheet(deps.root, `Quest log · Dungeon ${deps.ctrl.getState().dungeon.number}`, list, { className: 'sheet--log' })
+  const place = isVillage(s.dungeon) ? 'Village' : `Dungeon ${s.dungeon.number}`
+  openSheet(deps.root, `Quest log · ${place}`, banner ? h('div', {}, banner, list) : list, { className: 'sheet--log' })
 }

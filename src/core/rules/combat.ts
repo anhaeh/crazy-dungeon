@@ -2,6 +2,7 @@ import { heroes, monsters, skills } from '../../data'
 import { stats } from '../stats'
 import { key } from '../types'
 import type { GameEvent, GameState, MonsterState, PlayerState, Rng } from '../types'
+import { questKill } from './quest'
 
 /** Experience the player gains per monster killed, whatever its kind or level. */
 export const MONSTER_EXP = 1
@@ -79,6 +80,7 @@ export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: 
     )
     p.exp += MONSTER_EXP
     if (p.exp >= p.nextLevelExp) events.push(...levelUp(p))
+    events.push(...questKill(s))
     const k = key(monster.pos)
     if (dropsItem(p, rng) && !(k in s.dungeon.items)) {
       s.dungeon.items[k] = 'potion'

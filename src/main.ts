@@ -6,7 +6,7 @@ import { createRng } from './core/rng'
 import { SaveError, areaOf, decodeSave, type SaveData } from './core/save'
 import { enterDungeon, loadGame, newGame } from './core/state'
 import { stats } from './core/stats'
-import type { GameEvent, GameState } from './core/types'
+import type { GameEvent, GameMode, GameState } from './core/types'
 import { createGame, showDungeon } from './game/config'
 import { chooseView, chosenView, hasWebGL, type ViewOption } from './game/view-mode'
 import { ASSETS_READY } from './game/scenes/BootScene'
@@ -61,15 +61,20 @@ let run: Run | null = null
 // Router: menu → classSelect | load → game → end → menu.
 function showMenu(error?: string): void {
   stopRun()
-  showMainMenu(ui, { onNew: showClasses, onLoad: showLoad, error })
+  showMainMenu(ui, {
+    onNew: () => showClasses('classic'),
+    onAdventure: () => showClasses('adventure'),
+    onLoad: showLoad,
+    error,
+  })
 }
 
 function showLoad(): void {
   showLoadScreen(ui, { onLoad: startRun, onBack: () => showMenu() })
 }
 
-function showClasses(): void {
-  showClassSelect(ui, { onStart: startRun, onBack: () => showMenu() })
+function showClasses(mode: GameMode): void {
+  showClassSelect(ui, { onStart: (classId) => startRun(classId, mode), onBack: () => showMenu() })
 }
 
 function stopRun(): void {
@@ -92,11 +97,11 @@ function scopedBus(bus: Bus): Bus & { dispose(): void } {
 }
 
 /** Starts a new run for a class, or resumes a save at the start of its dungeon. */
-function startRun(from: string | SaveData): void {
+function startRun(from: string | SaveData, mode: GameMode = 'classic'): void {
   stopRun()
   ui.replaceChildren()
   const rng = createRng(Date.now())
-  const state = typeof from === 'string' ? newGame(from, rng) : loadGame(from)
+  const state = typeof from === 'string' ? newGame(from, rng, mode) : loadGame(from)
   const bus = scopedBus(createBus())
   const controller = createController(state, bus, rng)
   const log = createQuestLog(state, bus)

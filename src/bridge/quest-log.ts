@@ -1,3 +1,4 @@
+import { isVillage } from '../core/dungeon/village'
 import type { GameState, LogKind } from '../core/types'
 import { items, monsters } from '../data'
 import type { Bus } from './bus'
@@ -12,7 +13,10 @@ export interface QuestLog {
 export function createQuestLog(state: GameState, bus: Bus): QuestLog {
   let log: LogEntry[] = []
   const add = (kind: LogKind, text: string) => { log.unshift({ kind, text }) }
-  const begin = () => { log = []; add('dungeon', `Begin dungeon ${state.dungeon.number}`) }
+  const begin = () => {
+    log = []
+    add('dungeon', isVillage(state.dungeon) ? 'Entered the village' : `Begin dungeon ${state.dungeon.number}`)
+  }
   // Dead monsters stay in the list, so the killing blow still finds its name.
   const monsterName = (id: string | undefined) => {
     const m = state.dungeon.monsters.find((x) => x.id === id)

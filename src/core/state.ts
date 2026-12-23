@@ -1,10 +1,11 @@
 import { heroes, skills } from '../data'
 import { generateDungeon } from './dungeon/generate'
+import { generateVillage } from './dungeon/village'
 import { snapshot } from './save'
 import { key } from './types'
-import type { GameEvent, GameState, Marker, PlayerState, Pos, Rng, SaveData } from './types'
+import type { GameEvent, GameMode, GameState, Marker, PlayerState, Pos, Rng, SaveData } from './types'
 
-export function newGame(classId: string, rng: Rng): GameState {
+export function newGame(classId: string, rng: Rng, mode: GameMode = 'classic'): GameState {
   const hero = heroes[classId]
   if (!hero) throw new Error(`Unknown class: ${classId}`)
   const player: PlayerState = {
@@ -14,6 +15,12 @@ export function newGame(classId: string, rng: Rng): GameState {
     damage: 0, gold: 0, score: 0, area: 1,
     skills: hero.skills.map((id) => ({ id, charges: skills[id].points })),
     inventory: [],
+  }
+  if (mode === 'adventure') {
+    const s = blankState(player, 'adventure')
+    s.adventure = { nextFloor: 1, quest: null, questsDone: 0 }
+    enterVillage(s, rng.seed())
+    return s
   }
   return start(player, 1, rng.seed())
 }
@@ -29,10 +36,31 @@ export function loadGame(d: SaveData): GameState {
   return start(player, d.dungeonNumber, d.dungeonSeed)
 }
 
+function blankState(player: PlayerState, mode: GameMode): GameState {
+  return {
+    phase: 'playing', mode, adventure: null, player,
+    discovered: new Set<string>(), searched: new Map<string, string | null>(),
+    fogEnabled: true, selection: null, entrySnapshot: null,
+  } as unknown as GameState
+}
+
 function start(player: PlayerState, number: number, seed: number): GameState {
-  const s = { phase: 'playing', player, discovered: new Set<string>(), searched: new Map<string, string | null>(), fogEnabled: true, selection: null, entrySnapshot: null } as unknown as GameState
+  const s = blankState(player, 'classic')
   enterDungeon(s, number, seed)
   return s
+}
+
+/** Adventure Mode: back to the village hub (no fog, no monsters, restocked villagers). */
+export function enterVillage(s: GameState, seed: number): GameEvent[] {
+  const p = s.player
+  s.dungeon = generateVillage({ learnedSkills: p.skills.map((k) => k.id), seed })
+  s.entrySnapshot = null // saves only cover Classic runs for now
+  p.pos = { ...s.dungeon.playerStart }
+  s.discovered = new Set()
+  s.searched = new Map()
+  s.fogEnabled = false
+  s.selection = null
+  return [{ type: 'dungeonEntered' }, { type: 'toast', text: 'Welcome to the village' }]
 }
 
 export function enterDungeon(s: GameState, number: number, seed: number): GameEvent[] {
@@ -40,7 +68,7 @@ export function enterDungeon(s: GameState, number: number, seed: number): GameEv
   s.dungeon = generateDungeon({
     number, area: p.area, playerLevel: p.level, learnedSkills: p.skills.map((k) => k.id), seed,
   })
-  s.entrySnapshot = snapshot(s) // before the boss area increment, so a load regenerates the same room
+  s.entrySnapshot = s.mode === 'classic' ? snapshot(s) : null // saves only cover Classic runs for now
   if (number % 6 === 0) p.area += 1
   p.pos = { ...s.dungeon.playerStart }
   s.discovered = new Set()

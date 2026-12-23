@@ -20,8 +20,9 @@ export function openMenu(deps: PanelDeps, opts: MenuOptions): void {
   const retreat = async () => {
     if (await confirm(deps.root, 'Retreat and lose this run?')) opts.onRetreat()
   }
+  const s = deps.ctrl.getState()
   const save = button('Save', () => openSave(deps), SECONDARY_BTN)
-  save.disabled = deps.ctrl.getState().phase !== 'playing'
+  save.disabled = s.phase !== 'playing' || !s.entrySnapshot
   const { view } = opts
   const content = h('div', { class: 'menu' },
     h('p', { class: 'menu__score' }, `Score: ${deps.ctrl.getState().player.score}`),

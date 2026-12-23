@@ -249,4 +249,12 @@ const inferno = () => {
   }
 }
 
-export const PROPS = { cave: cave(), crypt: crypt(), plateau: plateau(), inferno: inferno() }
+const p = plateau()
+const c = cave()
+export const PROPS = {
+  cave: c,
+  crypt: crypt(),
+  plateau: p,
+  inferno: inferno(),
+  village: { tree: p.tree, bush: p.bush, well: p.well, supplies: c.supplies },
+}

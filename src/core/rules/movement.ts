@@ -1,10 +1,11 @@
 import { items, terrains } from '../../data'
+import { isVillage } from '../dungeon/village'
 import { enterDungeon, revealAround } from '../state'
 import { key } from '../types'
 import type { Dir, GameEvent, GameState, LogKind, Pos, Rng } from '../types'
 import { attack } from './combat'
 import { inventoryFull } from './inventory'
-import { talk } from './npcs'
+import { portalDialog, talk } from './npcs'
 import { searchable, searchProp } from './props'
 
 const DELTAS: Record<Dir, Pos> = {
@@ -88,6 +89,13 @@ export function move(s: GameState, dir: Dir, rng: Rng): GameEvent[] {
       events.push({ type: 'itemPicked', itemId, pos: { ...to } }, toast(`Player picked ${items[itemId].name}`, 'pickup'))
     }
   }
-  if (same(to, s.dungeon.portal)) events.push(...enterDungeon(s, s.dungeon.number + 1, rng.seed()))
+  if (same(to, s.dungeon.portal)) {
+    if (s.adventure) {
+      if (isVillage(s.dungeon)) events.push(...enterDungeon(s, s.adventure.nextFloor, rng.seed()))
+      else events.push(portalDialog(s))
+    } else {
+      events.push(...enterDungeon(s, s.dungeon.number + 1, rng.seed()))
+    }
+  }
   return events
 }

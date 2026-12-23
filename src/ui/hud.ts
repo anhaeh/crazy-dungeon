@@ -1,10 +1,14 @@
 import type { Bus } from '../bridge/bus'
 import type { Controller } from '../bridge/controller'
+import { VILLAGE } from '../core/dungeon/village'
 import { stats } from '../core/stats'
 import type { GameState } from '../core/types'
 import { h, onTap } from './dom'
 
 export interface HudOptions { onMenu(): void }
+
+/** Short label for the current floor: `Village` on the Adventure Mode hub, `D1`.. in the dungeon. */
+export const floorLabel = (dungeon: number): string => (dungeon === VILLAGE ? 'Village' : `D${dungeon}`)
 
 /** Numbers the portrait HUD and the desktop HUD both paint. One formula, two layouts. */
 export interface PlayerVitals {
@@ -70,7 +74,7 @@ export function mountHud(root: HTMLElement, ctrl: Controller, bus: Bus, opts: Hu
     level.textContent = `Lv ${v.level}`
     exp.textContent = `Exp ${v.exp}/${v.nextExp}`
     gold.textContent = String(v.gold)
-    dungeon.textContent = `D${v.dungeon}`
+    dungeon.textContent = floorLabel(v.dungeon)
   }
   bus.on('stateChanged', refresh)
   refresh()

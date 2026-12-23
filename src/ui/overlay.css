@@ -538,6 +538,16 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
 .quest-log__entry + .quest-log__entry { border-top: 1px solid rgba(255, 255, 255, .12); }
 .quest-log__icon { width: 24px; height: 24px; flex: none; object-fit: contain; }
 .quest-log__text { min-width: 0; overflow-wrap: anywhere; }
+.quest-banner {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--frame-edge);
+  background: rgba(201, 162, 74, .12);
+  color: var(--dialog-gold);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.quest-banner.is-done { border-color: var(--frame-gold); background: rgba(201, 162, 74, .22); }
 
 /* NPC dialog */
 .dialog__text { margin: 0; font-size: 18px; line-height: 1.5; color: var(--dialog-text); }
@@ -593,15 +603,20 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   left: calc(.5 * var(--cell));
   width: calc(6 * var(--cell));
   height: calc(5 * var(--cell));
-  padding: calc(.75 * var(--cell));
+  padding: calc(.55 * var(--cell)) calc(.7 * var(--cell));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(.2 * var(--cell));
+  gap: calc(.16 * var(--cell));
   background: url('/assets/ui/intro__frame.png') center / 100% 100% no-repeat;
   image-rendering: pixelated;
+}
+#ui .intro__menu .intro-btn {
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 18px;
 }
 
 .intro__version {

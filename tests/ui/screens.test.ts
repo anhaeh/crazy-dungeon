@@ -15,22 +15,25 @@ const btn = (text: string) => buttons().find((b) => b.textContent?.trim() === te
 const click = (el: Element | undefined | null) => (el as HTMLElement).click()
 
 describe('showMainMenu', () => {
-  it('shows the intro art and a New Game button that calls onNew', () => {
+  it('shows the intro art and an Enter the Dungeon button that calls onNew', () => {
     const onNew = vi.fn()
     showMainMenu(root, { onNew })
     const srcs = [...root.querySelectorAll('img')].map((i) => i.getAttribute('src'))
     for (const art of ['intro__title.png', 'intro__skullHead.gif', 'intro__fire.gif', 'intro__hands.gif'])
       expect(srcs.some((s) => s?.endsWith(art))).toBe(true)
-    expect(buttons().map((b) => b.textContent)).toEqual(['New Game'])
-    click(btn('New Game'))
+    expect(buttons().map((b) => b.textContent)).toEqual(['Enter the Dungeon'])
+    click(btn('Enter the Dungeon'))
     expect(onNew).toHaveBeenCalledOnce()
   })
 
-  it('adds Load only when onLoad is given', () => {
+  it('adds Adventure Mode and Load only when their callbacks are given', () => {
+    const onAdventure = vi.fn()
     const onLoad = vi.fn()
-    showMainMenu(root, { onNew: () => {}, onLoad })
-    expect(buttons().map((b) => b.textContent)).toEqual(['New Game', 'Load'])
+    showMainMenu(root, { onNew: () => {}, onAdventure, onLoad })
+    expect(buttons().map((b) => b.textContent)).toEqual(['Enter the Dungeon', 'Adventure Mode', 'Load'])
+    click(btn('Adventure Mode'))
     click(btn('Load'))
+    expect(onAdventure).toHaveBeenCalledOnce()
     expect(onLoad).toHaveBeenCalledOnce()
   })
 

@@ -4,7 +4,7 @@ import { openSheet, type PanelDeps } from './sheet'
 
 export const portraitSrc = (type: NpcType) => `assets/npcs/portraits/${type}.png`
 
-const title = (type: string) => type[0].toUpperCase() + type.slice(1)
+export const npcTitle = (type: string) => type[0].toUpperCase() + type.slice(1)
 
 /** `text` as nodes, with the first appearance of each highlight wrapped; the ones it lacks are ignored. */
 function highlighted(text: string, highlights: string[] = []): (string | HTMLElement)[] {
@@ -49,7 +49,7 @@ function open(deps: PanelDeps, d: NpcDialog): void {
     h('div', { class: 'dialog__options' }, ...options),
   )
   // Dispatch after the sheet is gone so a sheet opened by the action isn't closed by us.
-  const sheet = openSheet(deps.root, npc ? title(npc.type) : '', content, {
+  const sheet = openSheet(deps.root, npc ? npcTitle(npc.type) : (d.title ?? ''), content, {
     portrait: npc && portraitSrc(npc.type),
     onClose: () => deps.ctrl.dispatch({ kind: 'npc', npcId: d.npcId, action }),
   })
