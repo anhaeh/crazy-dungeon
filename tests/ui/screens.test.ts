@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { version } from '../../package.json'
 import { showClassSelect } from '../../src/ui/screens/class-select'
 import { showEndScreen } from '../../src/ui/screens/end-screen'
 import { whatsappUrl } from '../../src/ui/share'
@@ -35,7 +36,7 @@ describe('showMainMenu', () => {
 
   it('shows the package version', () => {
     showMainMenu(root, { onNew: () => {} })
-    expect(root.querySelector('.intro__version')?.textContent).toBe('v2.0.0')
+    expect(root.querySelector('.intro__version')?.textContent).toBe(`v${version}`)
   })
 })
 
