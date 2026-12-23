@@ -1,18 +1,17 @@
-import { blob, clamp, digits, mod, N, noise, pal, rand, scatter, set, shape, stamp } from './lib.mjs'
+import { blob, cells, clamp, digits, mod, N, noise, pal, rand, scatter, set, shape, stamp } from './lib.mjs'
 
-/** Adventure Mode's village: grass, wild flowers, thatched roofs and timber-framed cottages with warm windows. */
+/** Adventure Mode's village: grassy forest clearing surrounded by dense trees, wildflowers and cobble paths. */
 export function village() {
-  const GRASS = pal('#1d3314', '#26421a', '#2f5220', '#3a6227', '#4a7632')
-  const STRAW = pal('#4a3416', '#6b4c1e', '#8a6626', '#a98232', '#c9a24a')
-  const RIM = pal('#2a1a0e', '#4a2e18', '#6b4426', '#8c5e36')
-  const FACE = pal('#120c08', '#2a1a0e', '#4a2e18', '#a89a7c', '#c8baa0')
+  const GRASS = pal('#1e3615', '#28451b', '#325621', '#3e6828', '#4e7c33')
+  const LEAF = pal('#0c1e0c', '#153012', '#1f4418', '#2d5c20', '#3f762b', '#579239')
+  const RIM = pal('#0b190a', '#183613', '#2a561e', '#43782c')
+  const BARK = pal('#170e09', '#2b1b11', '#422a1b', '#5a3b26', '#744f34')
   const STONE = pal('#3a3632', '#55504a', '#6e6862', '#8a847c')
-  const GLASS = pal('#d89a3a', '#f2c66a')
   const FLOWER = pal('#c83a3a', '#e8d24a', '#e8e4dc', '#7a4ac8')
   const w = noise(31)
 
   const flowerKey = { 1: GRASS[0], 2: GRASS[3], r: FLOWER[0], y: FLOWER[1], w: FLOWER[2], v: FLOWER[3] }
-  const stoneKey = { 0: FACE[0], 1: STONE[0], 2: STONE[1], 3: STONE[2], 4: STONE[3] }
+  const stoneKey = { 0: BARK[0], 1: STONE[0], 2: STONE[1], 3: STONE[2], 4: STONE[3] }
   const TUFT = ['4..3', '.32.', '0110']
   const tuftKey = { 0: GRASS[0], 1: GRASS[1], 2: GRASS[2], 3: GRASS[3], 4: GRASS[4] }
   const cobble = (img, x, y, w0, h0, r) => {
@@ -21,12 +20,20 @@ export function village() {
       set(img, x + i, y + j, i === 0 || j === 0 ? STONE[3] : i === w0 - 1 || j === h0 - 1 ? STONE[0] : STONE[r() < 0.35 ? 2 : 1])
     }
   }
+  const CANOPY_DRIP = [
+    '34321234432123432123',
+    '23432123322343212232',
+    '32234321234321233212',
+    '43212343212344321233',
+    '22343221233223432212',
+    '34432234321234322342',
+  ].map(digits)
 
   return {
-    outline: FACE[0], rim: RIM, corner: 3,
+    outline: LEAF[0], rim: RIM, corner: 6,
     wobble: {
-      n: digits('00011000000110000000'), e: digits('00000110000001100000'),
-      w: digits('00001100000011000000'), s: digits('00000000000000000000'),
+      n: digits('00122100012210001100'), e: digits('00012210001221001100'),
+      w: digits('00112100012210011000'), s: digits('00122100012100012100'),
     },
     floor(v) {
       const f = noise(5 + v * 101), blade = noise(23 + v * 53)
@@ -37,30 +44,32 @@ export function village() {
     },
     details: [
       null, null,
-      (img) => scatter(img, rand(7), 7, [1, 1, 19, 18], [['4', '2'], ['.3', '2.']], tuftKey), // grass sprouts
-      (img) => scatter(img, rand(11), 5, [2, 2, 18, 18], [['.w.', 'wyw', '.w.']], flowerKey), // daisies
-      (img) => { // small clover patch
+      (img) => scatter(img, rand(7), 7, [1, 1, 19, 18], [['4', '2'], ['.3', '2.']], tuftKey),
+      (img) => scatter(img, rand(11), 5, [2, 2, 18, 18], [['.w.', 'wyw', '.w.']], flowerKey),
+      (img) => {
         const r = rand(19)
         blob(img, shape(10, 10, 6, 5, r, 0.2), (d) => (r() < 0.4 + d * 0.4 ? null : r() < 0.4 ? GRASS[4] : GRASS[3]))
       },
-      (img) => { // stepping stone in the grass
+      (img) => {
         const r = rand(29)
         cobble(img, 6, 6, 8, 7, r)
         stamp(img, 4, 11, TUFT, tuftKey)
       },
     ],
     foot: [
-      (img) => { // stone garden border along cottage walls
+      (img) => { // fallen leaves and moss along the tree line
         const r = rand(13)
-        for (let x = 0; x < 20; x += 5) cobble(img, x, 0, 5, 4, r)
-        stamp(img, 2, 4, TUFT, tuftKey); stamp(img, 14, 4, TUFT, tuftKey)
+        for (let x = 0; x < 20; x++) {
+          const len = Math.round(2 + 2 * Math.sin(x * 0.8) + r() * 2)
+          for (let y = 0; y < len; y++) set(img, x, y, LEAF[y === len - 1 ? 0 : r() < 0.3 ? 3 : 1])
+        }
       },
-      (img) => { // flower bed under a window
+      (img) => { // woodland flowers along the roots
         stamp(img, 2, 0, ['.r..w..y.', 'ryrwywyry', '.r2.2..y.'], flowerKey)
         stamp(img, 13, 1, ['.v.', 'vyv', '.2.'], flowerKey)
       },
-      (img) => { // tuft of tall grass against the footing
-        stamp(img, 1, 0, TUFT, tuftKey); stamp(img, 7, 1, TUFT, tuftKey); stamp(img, 13, 0, TUFT, tuftKey)
+      (img) => { // tall grass tufts under the trees
+        stamp(img, 1, 0, TUFT, tuftKey); stamp(img, 8, 1, TUFT, tuftKey); stamp(img, 14, 0, TUFT, tuftKey)
       },
     ],
     decorA: [
@@ -80,11 +89,11 @@ export function village() {
       },
     ],
     decorB: [
-      (img) => { // worn patch of dirt with pebbles
+      (img) => { // worn path patch with pebbles
         const r = rand(9)
         for (let y = 2; y < N - 1; y++) for (let x = 2; x < N - 1; x++) {
           const d = Math.hypot((x - 10) / 7, (y - 10) / 5.5) + r() * 0.3
-          if (d < 1) set(img, x, y, r() < 0.3 ? STRAW[0] : RIM[1])
+          if (d < 1) set(img, x, y, r() < 0.3 ? BARK[1] : BARK[2])
         }
         stamp(img, 6, 8, ['.33.', '3221', '0110'], stoneKey)
         stamp(img, 12, 11, ['32', '10'], stoneKey)
@@ -94,67 +103,79 @@ export function village() {
         const r = rand(37)
         cobble(img, 2, 3, 7, 6, r); cobble(img, 11, 6, 6, 6, r); cobble(img, 5, 11, 7, 6, r)
       },
-      (img) => { // mossy flat stones
+      (img) => { // flat village pavers
         const r = rand(41)
         cobble(img, 4, 4, 11, 10, r)
         stamp(img, 4, 4, TUFT, tuftKey); stamp(img, 12, 11, TUFT, tuftKey)
       },
     ],
-    top(v) { // thatch: rows of straw, darker where each row tucks under the next
-      const straw = noise(44 + v * 71)
-      return (k, x, y) => {
-        if (y % 4 === 3) return STRAW[straw[k] > 0.5 ? 1 : 0]
-        const s = straw[(y - (y % 4)) * N + x]
-        return STRAW[clamp((s > 0.7 ? 4 : s > 0.3 ? 3 : 2) - (y % 4 === 2 ? 1 : 0), 4)]
+    top(v) { // dense forest tree crowns: layered round leaf clusters with sunlit tops
+      const crowns = cells(41, 11, 1, v), g = noise(44 + v * 71)
+      return (k) => {
+        const [d, gap] = crowns[k]
+        if (gap < 0.55) return LEAF[g[k] > 0.5 ? 1 : 0]
+        const shade = d < 1.7 ? 5 : d < 3.0 ? 4 : d < 4.2 ? 3 : 2
+        return LEAF[clamp(shade + (g[k] > 0.8 ? 1 : g[k] < 0.2 ? -1 : 0), 5)]
       }
     },
     topDetails: [
       null, null,
-      (img) => { // weathered darker straw patch
+      (img) => { // sunlit leafy bough
         const r = rand(51)
-        blob(img, shape(10, 9, 5, 4, r, 0.2), () => (r() < 0.3 ? null : STRAW[1]))
+        blob(img, shape(9, 8, 5, 4, r, 0.22), (d) => (r() < 0.25 ? null : d < 0.55 ? LEAF[5] : LEAF[4]))
       },
-      (img) => { // moss growing on the thatch
-        const r = rand(57)
-        blob(img, shape(8, 8, 4, 3, r, 0.2), () => (r() < 0.3 ? null : r() < 0.5 ? GRASS[3] : GRASS[2]))
+      (img) => { // forest blossoms in the canopy
+        for (const [x, y] of [[6, 6], [12, 9], [8, 12], [14, 5]]) {
+          set(img, x, y, FLOWER[2]); set(img, x + 1, y, FLOWER[1])
+        }
       },
-      (img) => { // stone chimney cap
-        const r = rand(61)
-        cobble(img, 6, 5, 8, 7, r)
-        for (let y = 7; y <= 9; y++) for (let x = 8; x <= 11; x++) set(img, x, y, FACE[0])
+      (img) => { // hint of an oak branch peeking through the leaves
+        for (let i = 0; i < 6; i++) { set(img, 6 + i, 7 + (i >> 1), BARK[3]); set(img, 6 + i, 8 + (i >> 1), BARK[1]) }
       },
-      (img) => { // brighter golden straw bundle
-        for (let y = 5; y <= 11; y++) for (let x = 5; x <= 14; x++) if ((x + y) % 3 !== 0) set(img, x, y, STRAW[4])
+      (img) => { // golden-green treetop cluster
+        const r = rand(63)
+        blob(img, shape(11, 10, 4.5, 3.5, r, 0.2), () => (r() < 0.3 ? null : r() < 0.45 ? FLOWER[1] : LEAF[5]))
       },
     ],
-    rimAt({ k, outer, along }) { // wooden eaves
-      if (along % 5 === 4) return RIM[0]
-      return RIM[outer ? (w[k] > 0.6 ? 3 : 2) : 1]
+    rimAt({ k, outer, along }) { // leafy canopy edge
+      if (along % 4 === 3 && w[k] < 0.45) return LEAF[1]
+      return RIM[outer ? (w[k] > 0.55 ? 3 : 2) : w[k] > 0.5 ? 1 : 0]
     },
-    face(v) { // plaster between timbers, a warm lit window (or timber brace), stone footing
+    face(v) { // hanging boughs over shaded tree trunks and dark woodland undergrowth
+      const drip = CANOPY_DRIP[v]
+      const trunkA = 3 + (v % 3), trunkB = 13 - (v % 2)
       return (k, x, fy) => {
-        if (fy === 8) return STONE[(x + (w[k] > 0.5 ? 1 : 0)) % 4 === 0 ? 0 : w[k] > 0.7 ? 2 : 1]
-        if (fy === 0 || x % 10 === 0 || x % 10 === 9) return FACE[w[k] > 0.8 ? 1 : 2]
-        if (v === 3 && x >= 6 && x <= 13 && fy >= 1) { // cottage door
-          if (x === 6 || x === 13 || fy === 1) return FACE[1]
-          return x === 11 && fy === 5 ? GLASS[1] : RIM[x % 2 ? 2 : 1]
+        const overhang = drip[x]
+        if (fy < overhang) return LEAF[clamp((w[k] > 0.7 ? 4 : w[k] > 0.3 ? 3 : 2) - (fy === overhang - 1 ? 1 : 0), 5)]
+        if (fy === overhang) return LEAF[0]
+        if (fy === 8) return w[k] > 0.45 ? LEAF[2] : LEAF[1] // mossy ground line
+        const onTrunk = (x >= trunkA && x <= trunkA + 3) || (x >= trunkB && x <= trunkB + 3)
+        if (onTrunk) {
+          const edge = x === trunkA || x === trunkB
+          const lit = x === trunkA + 1 || x === trunkB + 1
+          return BARK[edge ? 1 : lit ? (w[k] > 0.5 ? 4 : 3) : 2]
         }
-        const win = (v !== 2) && x % 10 >= 3 && x % 10 <= 6 && fy >= 2 && fy <= 5
-        if (win) return x % 10 === 3 || x % 10 === 6 || fy === 2 || fy === 5 ? FACE[1] : GLASS[fy === 3 ? 1 : 0]
-        return FACE[w[k] > 0.85 ? 3 : 4]
+        // Dark shaded woods & undergrowth between trunks
+        return fy >= 6 ? LEAF[w[k] > 0.6 ? 2 : 1] : LEAF[w[k] > 0.8 ? 1 : 0]
       }
     },
     faceDetails: [
       null, null,
-      (img) => { // diagonal timber cross-brace
-        for (let i = 1; i <= 7; i++) { set(img, 1 + i, i, FACE[2]); set(img, 18 - i, i, FACE[2]) }
+      (img) => { // little woodland flowers at the trunk roots
+        for (const [x, y, c] of [[2, 7, FLOWER[2]], [9, 7, FLOWER[1]], [16, 7, FLOWER[0]]]) {
+          set(img, x, y, c); set(img, x, y + 1, LEAF[3])
+        }
       },
-      null,
-      (img) => { // flower box under left window
-        for (let x = 3; x <= 6; x++) { set(img, x, 6, RIM[1]); set(img, x, 5, x % 2 ? FLOWER[0] : FLOWER[1]) }
+      (img) => { // red woodland mushrooms by the roots
+        for (const [x, y] of [[8, 6], [10, 7]]) {
+          set(img, x, y, FLOWER[0]); set(img, x + 1, y, FLOWER[0]); set(img, x, y + 1, FLOWER[2])
+        }
       },
-      (img) => { // ivy creeping up the timber wall
-        for (const [x, y] of [[1, 7], [2, 6], [2, 5], [3, 4], [17, 7], [16, 6], [17, 5]]) set(img, x, y, GRASS[3])
+      (img) => { // mossy fern beside the trunks
+        for (const [x, y] of [[7, 6], [8, 5], [9, 6], [10, 7], [8, 7]]) set(img, x, y, LEAF[4])
+      },
+      (img) => { // wild berry bush in the shade
+        for (const [x, y] of [[7, 5], [9, 6], [11, 5]]) { set(img, x, y, FLOWER[0]); set(img, x + 1, y, LEAF[3]) }
       },
     ],
     motifs: [

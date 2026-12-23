@@ -249,6 +249,47 @@ const inferno = () => {
   }
 }
 
+const village = (p, c) => {
+  const PLASTER = pal('#9a8c72', '#b8aa90', '#d0c4aa')
+  const THATCH = pal('#5a3e18', '#7d5922', '#a0762c', '#c2983e')
+  const STONE = pal('#46423d', '#625c55', '#827b72')
+  return {
+    tree: p.tree,
+    bush: p.bush,
+    well: p.well,
+    supplies: c.supplies,
+    cottage() { // timber-framed cottage with pitched thatched roof, stone chimney and warm lit window
+      const m = model()
+      m.box(2, 0, 4, 17, 1, 15, mottle(STONE, 1, 21)) // stone foundation
+      m.box(2, 2, 4, 17, 7, 15, mottle(PLASTER, 1, 22)) // plaster walls
+      // Corner timbers and top beam
+      m.tint((x, y, z) => y >= 2 && y <= 7 && (y === 7 || ((x === 2 || x === 17) && (z === 4 || z === 15))), WOOD[1])
+      // Wooden door (left front) and warm glowing window (right front)
+      m.box(4, 1, 15, 7, 5, 15, (x, y) => (x === 4 || x === 7 || y === 5 ? WOOD[0] : WOOD[2]))
+      m.set(6, 3, 15, glow(FIRE[1]))
+      m.box(11, 3, 15, 14, 5, 15, (x, y) => (x === 11 || x === 14 || y === 3 || y === 5 ? WOOD[0] : glow(FIRE[y === 4 ? 1 : 0])))
+      // Pitched thatched roof (layers 8..14)
+      for (let i = 0; i <= 6; i++) {
+        const z0 = 3 + Math.floor(i * 0.85), z1 = 16 - Math.floor(i * 0.85)
+        if (z0 <= z1) m.box(1, 8 + i, z0, 18, 8 + i, z1, (x, y, z) => THATCH[clampIdx((z === z0 || z === z1 ? 1 : 2) + (grain(x, y, z, 23) > 0.65 ? 1 : 0), 3)])
+      }
+      // Stone chimney on the right slope
+      m.box(13, 10, 6, 15, 15, 8, mottle(STONE, 1, 24)).box(14, 15, 7, 14, 15, 7, pal('#1a1614')[0])
+      return m
+    },
+    lantern() { // timber lamp post with hanging warm lantern
+      const m = model()
+      m.box(7, 0, 7, 11, 1, 11, mottle(STONE, 1, 25)) // stone base
+      m.box(8, 2, 8, 10, 14, 10, mottle(WOOD, 1, 26)) // wooden post
+      m.box(8, 13, 8, 14, 14, 10, WOOD[2]) // top arm
+      m.box(13, 12, 9, 13, 12, 9, IRON[2]) // hook
+      m.box(12, 8, 8, 14, 11, 10, (x, y, z) => (y === 8 || y === 11 ? IRON[1] : glow(FIRE[y === 10 ? 2 : 1])))
+      return m
+    },
+  }
+}
+const clampIdx = (v, max) => Math.max(0, Math.min(max, v))
+
 const p = plateau()
 const c = cave()
 export const PROPS = {
@@ -256,5 +297,5 @@ export const PROPS = {
   crypt: crypt(),
   plateau: p,
   inferno: inferno(),
-  village: { tree: p.tree, bush: p.bush, well: p.well, supplies: c.supplies },
+  village: village(p, c),
 }

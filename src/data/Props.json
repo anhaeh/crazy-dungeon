@@ -35,6 +35,8 @@
   ],
   "village": [
     { "id": "tree", "name": "Oak tree", "tall": true },
+    { "id": "cottage", "name": "Cottage", "tall": true },
+    { "id": "lantern", "name": "Lantern post", "tall": true },
     { "id": "bush", "name": "Bush", "tall": false },
     { "id": "well", "name": "Well", "tall": false },
     { "id": "supplies", "name": "Supplies", "tall": false }

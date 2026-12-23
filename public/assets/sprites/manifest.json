@@ -509,24 +509,34 @@
     "url": "assets/sprites/npcs__captain.png",
     "frameWidth": 16,
     "frameHeight": 16,
-    "frames": 3,
-    "frameRate": 1,
+    "frames": 8,
+    "frameRate": 3,
     "durations": [
-      200,
-      100,
-      2100
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      120,
+      900
     ]
   },
   "npcs/healer": {
     "url": "assets/sprites/npcs__healer.png",
     "frameWidth": 16,
     "frameHeight": 16,
-    "frames": 3,
-    "frameRate": 1,
+    "frames": 8,
+    "frameRate": 3,
     "durations": [
-      200,
-      100,
-      2100
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      120,
+      900
     ]
   },
   "npcs/merchant": {
@@ -581,24 +591,34 @@
     "url": "assets/sprites/npcs__shopkeeper.png",
     "frameWidth": 16,
     "frameHeight": 16,
-    "frames": 3,
-    "frameRate": 1,
+    "frames": 8,
+    "frameRate": 3,
     "durations": [
-      200,
-      100,
-      2100
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      120,
+      900
     ]
   },
   "npcs/trainer": {
     "url": "assets/sprites/npcs__trainer.png",
     "frameWidth": 16,
     "frameHeight": 16,
-    "frames": 3,
-    "frameRate": 1,
+    "frames": 8,
+    "frameRate": 3,
     "durations": [
-      200,
-      100,
-      2100
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      120,
+      900
     ]
   },
   "npcs/viking": {

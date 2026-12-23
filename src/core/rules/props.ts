@@ -1,4 +1,5 @@
 import { items, props } from '../../data'
+import { isVillage } from '../dungeon/village'
 import { stats } from '../stats'
 import type { GameEvent, GameState, Rng } from '../types'
 import { dropsItem } from './combat'
@@ -10,8 +11,8 @@ const LOOT = ['potion', 'potion', 'potion', 'potion', 'potion', 'potion', 'potio
 const GOLD_CHANCE = 0.30
 const GOLD = { min: 2, max: 10 } // the weakest monsters give 35
 
-/** A prop can be searched once; what doesn't fit in the inventory waits inside. */
-export const searchable = (s: GameState, cell: string): boolean => cell in s.dungeon.props && s.searched.get(cell) !== null
+/** A prop can be searched once in a dungeon (village scenery is decorative); what doesn't fit waits inside. */
+export const searchable = (s: GameState, cell: string): boolean => !isVillage(s.dungeon) && cell in s.dungeon.props && s.searched.get(cell) !== null
 
 /** Looks for something inside the prop of a cell: an item as often as a monster drops one, a few coins or nothing. */
 export function searchProp(s: GameState, cell: string, rng: Rng): GameEvent[] {

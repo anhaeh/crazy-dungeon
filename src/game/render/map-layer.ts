@@ -1,5 +1,4 @@
 import * as Phaser from 'phaser'
-import { searchable } from '../../core/rules/props'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
 import type { Dungeon, GameState, Marker, Pos, Tile } from '../../core/types'
@@ -47,7 +46,7 @@ export class MapLayer {
   prop(at: Pos): Phaser.GameObjects.Image | undefined { return this.props.get(key(at)) }
 
   updateFog(s: GameState): void {
-    for (const [k, prop] of this.props) if (!searchable(s, k)) prop.setTint(SEARCHED_TINT)
+    for (const [k, prop] of this.props) if (s.searched.get(k) === null) prop.setTint(SEARCHED_TINT)
     const covering = coveringWalls(s)
     for (const [k, cap] of this.caps) cap.setAlpha(covering.has(k) ? CAP_ALPHA : 1)
     for (const [k, objs] of this.cells) {

@@ -1,5 +1,4 @@
 import * as Phaser from 'phaser'
-import { searchable } from '../../core/rules/props'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
 import type { Dungeon, GameState, Marker, Pos, Theme, WallSprite } from '../../core/types'
@@ -78,7 +77,7 @@ export class MapLayer3D {
       for (const mesh of meshes) mesh.setVisible(visible)
       if (visible && s.dungeon.tiles[r][c] !== 'P') { // the portal stands out even at the edge
         const light = fogDistance(s, { r, c }, EDGE_TINTS.length - 1)
-        const propTints = searchable(s, k) ? EDGE_TINTS : SEARCHED_TINTS
+        const propTints = s.searched.get(k) === null ? SEARCHED_TINTS : EDGE_TINTS
         meshes.forEach((mesh, i) => {
           const tint = (i ? propTints : EDGE_TINTS)[light]
           if (mesh.tint !== tint) mesh.setTint(tint)

@@ -5,9 +5,10 @@ import { createRng } from '../../src/core/rng'
 import { attack } from '../../src/core/rules/combat'
 import { move } from '../../src/core/rules/movement'
 import { buyItem, buySkill, npcAction, talk } from '../../src/core/rules/npcs'
+import { searchable } from '../../src/core/rules/props'
 import { newGame } from '../../src/core/state'
-import { PORTAL_ID } from '../../src/core/types'
-import { skills } from '../../src/data'
+import { key, PORTAL_ID } from '../../src/core/types'
+import { props as propsData, skills } from '../../src/data'
 import { fakeRng } from './helpers'
 
 const VILLAGERS = ['trainer', 'healer', 'shopkeeper', 'captain'] as const
@@ -24,6 +25,19 @@ describe('Adventure Mode village', () => {
     expect(s.entrySnapshot).toBeNull()
     expect(s.dungeon.monsters).toEqual([])
     expect(s.dungeon.npcs.map((n) => n.type).sort()).toEqual([...VILLAGERS].sort())
+    expect(Object.keys(s.dungeon.props).length).toBeGreaterThan(0)
+    // Village props are decorative scenery: valid for the theme, tall ones backed by forest, and not searchable
+    for (const [cell, id] of Object.entries(s.dungeon.props)) {
+      const def = propsData.village.find((p) => p.id === id)
+      expect(def).toBeDefined()
+      const [r, c] = cell.split('_').map(Number)
+      expect(s.dungeon.tiles[r][c]).not.toBe(1)
+      if (def!.tall) expect(s.dungeon.tiles[r - 1][c]).toBe(1)
+      expect(searchable(s, cell)).toBe(false)
+      expect(cell).not.toBe(key(s.dungeon.portal))
+      expect(cell).not.toBe(key(s.dungeon.playerStart))
+      expect(s.dungeon.npcs.some((n) => key(n.pos) === cell)).toBe(false)
+    }
   })
 
   it.each(VILLAGERS)('villager "%s" has GIF, sprite sheet in manifest, and portrait', (id) => {
