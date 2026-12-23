@@ -4,6 +4,7 @@ import { h } from '../dom'
 export interface MainMenuOptions {
   onNew(): void
   onAdventure?(): void
+  onBestiary?(): void
   onLoad?(): void
   /** Shown under the buttons, e.g. why a `#save=` link did not load. */
   error?: string
@@ -35,6 +36,7 @@ export function showMainMenu(root: HTMLElement, opts: MainMenuOptions): HTMLElem
     h('div', { class: 'intro__menu' },
       introButton('Enter the Dungeon', opts.onNew),
       opts.onAdventure && introButton('Adventure Mode', opts.onAdventure),
+      opts.onBestiary && introButton('Bestiary', opts.onBestiary),
       opts.onLoad && introButton('Load', opts.onLoad),
       opts.error && h('p', { class: 'intro__error', role: 'alert' }, opts.error),
     ),

@@ -26,14 +26,17 @@ describe('showMainMenu', () => {
     expect(onNew).toHaveBeenCalledOnce()
   })
 
-  it('adds Adventure Mode and Load only when their callbacks are given', () => {
+  it('adds Adventure Mode, Bestiary and Load only when their callbacks are given', () => {
     const onAdventure = vi.fn()
+    const onBestiary = vi.fn()
     const onLoad = vi.fn()
-    showMainMenu(root, { onNew: () => {}, onAdventure, onLoad })
-    expect(buttons().map((b) => b.textContent)).toEqual(['Enter the Dungeon', 'Adventure Mode', 'Load'])
+    showMainMenu(root, { onNew: () => {}, onAdventure, onBestiary, onLoad })
+    expect(buttons().map((b) => b.textContent)).toEqual(['Enter the Dungeon', 'Adventure Mode', 'Bestiary', 'Load'])
     click(btn('Adventure Mode'))
+    click(btn('Bestiary'))
     click(btn('Load'))
     expect(onAdventure).toHaveBeenCalledOnce()
+    expect(onBestiary).toHaveBeenCalledOnce()
     expect(onLoad).toHaveBeenCalledOnce()
   })
 

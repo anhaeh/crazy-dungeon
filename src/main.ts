@@ -24,6 +24,7 @@ import { mountNpcDialogs } from './ui/panels/npc-dialog'
 import { closeSheet, onSheetOpen } from './ui/panels/sheet'
 import { openQuestLog } from './ui/panels/quest-log'
 import { mountRotateNotice } from './ui/rotate-notice'
+import { showBestiary } from './ui/screens/bestiary'
 import { showClassSelect } from './ui/screens/class-select'
 import { runSummary } from './ui/share'
 import { showEndScreen } from './ui/screens/end-screen'
@@ -64,9 +65,14 @@ function showMenu(error?: string): void {
   showMainMenu(ui, {
     onNew: () => showClasses('classic'),
     onAdventure: () => showClasses('adventure'),
+    onBestiary: showBestiaryScreen,
     onLoad: showLoad,
     error,
   })
+}
+
+function showBestiaryScreen(): void {
+  showBestiary(ui, { onBack: () => showMenu() })
 }
 
 function showLoad(): void {

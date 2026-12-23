@@ -1,15 +1,19 @@
 import Dungeon from 'dungeon-generator'
-import { items as itemsData, skills as skillsData } from '../../data'
+import { items as itemsData, monsters as monstersData, skills as skillsData } from '../../data'
 import { createRng } from '../rng'
 import { key } from '../types'
-import type { Dungeon as DungeonState, MonsterState, NpcState, NpcType, Pos, Rng, Theme, Tile } from '../types'
+import type { Dungeon as DungeonState, DungeonTheme, MonsterState, NpcState, NpcType, Pos, Rng, Tile } from '../types'
 import { generateBossRoom } from './boss'
 import { placeProps } from './props'
 import { computeWallSprites } from './walls'
 
-export interface GenInput { number: number; area: number; playerLevel: number; learnedSkills: string[]; seed: number }
+export interface GenInput {
+  number: number; area: number; playerLevel: number; learnedSkills: string[]; seed: number
+  /** Adventure Mode: spawn only monsters native to the floor's theme. Classic leaves this false. */
+  themed?: boolean
+}
 
-const THEMES: Theme[] = ['cave', 'crypt', 'plateau', 'inferno']
+const THEMES: DungeonTheme[] = ['cave', 'crypt', 'plateau', 'inferno']
 const MONSTER_KINDS = ['goblin', 'golem', 'gorgon', 'imp', 'bat', 'leech', 'goblin_marauder', 'viper', 'black_knight']
 
 function createMaze(roomCount: number, seed: number, rng: Rng): { tiles: Tile[][]; start: Pos } {
@@ -120,10 +124,12 @@ export function generateDungeon(i: GenInput): DungeonState {
     addNpc(t, pos)
   }
 
-  // Monsters
-  const available = [...MONSTER_KINDS]
+  // Monsters (Adventure Mode restricts the pool to monsters native to this floor's theme)
+  const themedPool = i.themed ? MONSTER_KINDS.filter((k) => monstersData[k].habitats.includes(theme)) : MONSTER_KINDS
+  const available = [...(themedPool.length ? themedPool : MONSTER_KINDS)]
   const kinds: string[] = []
-  for (let n = 0; n < 5; n++) kinds.push(take(rng, available))
+  const count = Math.min(5, available.length)
+  for (let n = 0; n < count; n++) kinds.push(take(rng, available))
   const maxLevel = i.playerLevel + (i.area === 2 ? 1 : i.area > 2 ? 2 : 0)
   for (let n = 0; n < roomCount * 3; n++) {
     const num = rng.next()

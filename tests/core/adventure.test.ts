@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { generateDungeon } from '../../src/core/dungeon/generate'
 import { CAVE_RETURN, isVillage, VILLAGE } from '../../src/core/dungeon/village'
 import { createRng } from '../../src/core/rng'
 import { attack } from '../../src/core/rules/combat'
@@ -9,7 +10,7 @@ import { FORAGE_PROPS, searchable, searchProp } from '../../src/core/rules/props
 import { enterAdventureFloor, newGame } from '../../src/core/state'
 import { key } from '../../src/core/types'
 import type { Dir, Dungeon, Pos } from '../../src/core/types'
-import { npcs as npcsData, props as propsData, skills } from '../../src/data'
+import { monsters as monstersData, npcs as npcsData, props as propsData, skills } from '../../src/data'
 import { fakeRng } from './helpers'
 
 const VILLAGERS = ['trainer', 'mage', 'healer', 'shopkeeper', 'captain'] as const
@@ -309,5 +310,30 @@ describe('Adventure Mode cave and multi-floor navigation', () => {
     expect(s.dungeon.number).toBe(2)
     expect(s.dungeon.backPortal).toBeUndefined()
     for (const row of s.dungeon.tiles) expect(row).not.toContain('U')
+  })
+
+  it('Adventure Mode themes regular monsters and boss rooms to their habitats while Classic Mode keeps the full mix', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const adv = generateDungeon({ number: 1, area: 1, playerLevel: 1, learnedSkills: [], seed, themed: true })
+      expect(adv.monsters.length).toBeGreaterThan(0)
+      for (const m of adv.monsters) {
+        expect(monstersData[m.kind].habitats).toContain(adv.theme)
+      }
+    }
+    // Fire Elemental (boss_3) always gets an inferno boss room in Adventure Mode
+    for (let seed = 1; seed <= 10; seed++) {
+      const boss3 = generateDungeon({ number: 18, area: 3, playerLevel: 5, learnedSkills: [], seed, themed: true })
+      expect(boss3.theme).toBe('inferno')
+    }
+    // Classic Mode ignores habitats and mixes all monster kinds across themes
+    let sawCrossTheme = false
+    for (let seed = 1; seed <= 20; seed++) {
+      const classic = generateDungeon({ number: 1, area: 1, playerLevel: 1, learnedSkills: [], seed })
+      if (classic.monsters.some((m) => !monstersData[m.kind].habitats.includes(classic.theme))) {
+        sawCrossTheme = true
+        break
+      }
+    }
+    expect(sawCrossTheme).toBe(true)
   })
 })

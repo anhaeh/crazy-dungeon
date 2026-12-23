@@ -4,111 +4,143 @@
     "image": "Gorgon",
     "health": 40,
     "attack": 5,
-    "gold": 60
+    "gold": 60,
+    "habitats": ["crypt", "inferno"],
+    "lore": "Cursed priestesses of forgotten catacombs whose venomous gaze and serpent coils turn careless trespassers into stone."
   },
   "golem": {
     "name": "Golem",
     "image": "Golem",
     "health": 30,
     "attack": 4,
-    "gold": 50
+    "gold": 50,
+    "habitats": ["cave", "plateau"],
+    "lore": "Animated monoliths hewn from living rock by ancient masons. Their masters are dust, yet they still guard every threshold."
   },
   "imp": {
     "name": "Imp",
     "image": "Imp",
     "health": 25,
     "attack": 3,
-    "gold": 40
+    "gold": 40,
+    "habitats": ["inferno"],
+    "lore": "Cackling lesser fiends born in volcanic fissures. They delight in ambushing travelers with jagged claws and sparks of brimstone."
   },
   "goblin": {
     "name": "Goblin",
     "image": "Goblin",
     "health": 25,
     "attack": 2,
-    "gold": 35
+    "gold": 35,
+    "habitats": ["cave", "plateau"],
+    "lore": "Cunning tunnel scavengers that nest in damp caverns and overgrown ruins, hoarding rusted blades and pilfered coin."
   },
   "bat": {
     "name": "Bat",
     "image": "Bat",
     "health": 30,
     "attack": 2,
-    "gold": 40
+    "gold": 40,
+    "habitats": ["cave", "crypt"],
+    "lore": "Oversized cavern dwellers drawn to torchlight and warm blood. They swoop silently from vaulted ceilings in sudden flurries."
   },
   "leech": {
     "name": "Leech",
     "image": "Leech",
     "health": 55,
     "attack": 3,
-    "gold": 50
+    "gold": 50,
+    "habitats": ["cave", "crypt"],
+    "lore": "Bloated subterranean parasites thriving in flooded passages and damp ossuaries. Thick hide makes them surprisingly hard to put down."
   },
   "viper": {
     "name": "Viper",
     "image": "Viper",
     "health": 40,
     "attack": 3,
-    "gold": 45
+    "gold": 45,
+    "habitats": ["plateau", "inferno"],
+    "lore": "Coiled serpents sunning atop cracked flagstones and ash-choked ledges. They strike with blinding speed at anything that crosses their path."
   },
   "goblin_marauder": {
     "name": "Goblin Marauder",
     "image": "GoblinMarauder",
     "health": 35,
     "attack": 3,
-    "gold": 40
+    "gold": 40,
+    "habitats": ["cave", "plateau"],
+    "lore": "Scarred veterans of goblin raiding bands, clad in scavenged leather and brazen enough to challenge armed knights head-on."
   },
   "black_knight": {
     "name": "Black Knight",
     "image": "BlackKnight",
     "health": 35,
     "attack": 3,
-    "gold": 40
+    "gold": 40,
+    "habitats": ["crypt", "inferno"],
+    "lore": "Oathbound champions whose armor walks on long after their hearts stopped beating, patrolling the deep vaults in grim silence."
   },
   "boss_1": {
     "name": "Beholder",
     "image": "Boss_1",
     "health": 250,
     "attack": 6,
-    "gold": 200
+    "gold": 200,
+    "habitats": ["crypt", "cave"],
+    "lore": "A floating tyrant of sleepless malice that claims the upper depths as its domain. Its great central eye sees through every shadow."
   },
   "boss_2": {
     "name": "Ice Golem",
     "image": "IceGolem",
     "health": 350,
     "attack": 7,
-    "gold": 350
+    "gold": 350,
+    "habitats": ["cave", "plateau"],
+    "lore": "A towering colossus forged from permafrost and glacier stone. Every heavy stride leaves a crust of hoarfrost across the floor."
   },
   "boss_3": {
     "name": "Fire Elemental",
     "image": "FireElemental",
     "health": 500,
     "attack": 7,
-    "gold": 500
+    "gold": 500,
+    "habitats": ["inferno"],
+    "lore": "Pure unbound flame torn from the magma heart of the underworld. Steel scorches on contact and ashes rain wherever it passes."
   },
   "boss_4": {
     "name": "Iron Golem",
     "image": "IronGolem",
     "health": 600,
     "attack": 8,
-    "gold": 700
+    "gold": 700,
+    "habitats": ["cave", "crypt"],
+    "lore": "A dreadnought of riveted black iron hammered in subterranean forges to seal the lower sanctums against all mortals."
   },
   "boss_5": {
     "name": "King Golem",
     "image": "Golem",
     "health": 650,
     "attack": 9,
-    "gold": 800
+    "gold": 800,
+    "habitats": ["plateau", "cave"],
+    "lore": "The eldest and mightiest of the stone wardens, crowned by millennia of moss and battle scars. Few blades can chip its granite hide."
   },
   "boss_6": {
     "name": "King Imp",
     "image": "Imp",
     "health": 800,
     "attack": 9,
-    "gold": 1000
+    "gold": 1000,
+    "habitats": ["inferno"],
+    "lore": "Wicked overlord of the burning pits, commanding legions of lesser fiends with a cruel laugh and blistering fury."
   },
   "boss_7": {
     "name": "Queen Gorgon",
     "image": "Gorgon",
     "health": 1200,
     "attack": 15,
-    "gold": 1500
+    "gold": 1500,
+    "habitats": ["inferno", "crypt"],
+    "lore": "Sovereign of the abyss and final terror of the dungeon. Countless heroes stand petrified in silent tribute before her throne."
   }
 }

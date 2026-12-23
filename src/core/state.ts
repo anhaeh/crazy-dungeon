@@ -143,7 +143,7 @@ export function enterAdventureFloor(s: GameState, number: number, arrival: 'from
     s.fogEnabled = existing.fogEnabled
   } else {
     const d = generateDungeon({
-      number, area: p.area, playerLevel: p.level, learnedSkills: p.skills.map((k) => k.id), seed: rng.seed(),
+      number, area: p.area, playerLevel: p.level, learnedSkills: p.skills.map((k) => k.id), seed: rng.seed(), themed: true,
     })
     d.backPortal = pickWallStairs(d)
     d.tiles[d.backPortal.r][d.backPortal.c] = 'U'

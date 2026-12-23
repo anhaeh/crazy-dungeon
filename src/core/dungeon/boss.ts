@@ -1,14 +1,17 @@
+import { monsters } from '../../data'
 import { createRng } from '../rng'
-import type { Dungeon, Theme, Tile } from '../types'
+import type { Dungeon, DungeonTheme, Tile } from '../types'
 import { placeProps } from './props'
 import { computeWallSprites } from './walls'
 import type { GenInput } from './generate'
 
-const THEMES: Theme[] = ['cave', 'crypt', 'plateau', 'inferno']
+const THEMES: DungeonTheme[] = ['cave', 'crypt', 'plateau', 'inferno']
 
 export function generateBossRoom(i: GenInput): Dungeon {
   const rng = createRng(i.seed)
-  const theme = rng.pick(THEMES)
+  const bossId = 'boss_' + i.area
+  const habitats = i.themed ? (monsters[bossId]?.habitats as DungeonTheme[] | undefined) : undefined
+  const theme = rng.pick(habitats?.length ? habitats : THEMES)
   const tiles: Tile[][] = [
     [1, 1, 1, 1, 1],
     [1, 'P', 0, 0, 1],
