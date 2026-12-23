@@ -2,7 +2,7 @@ import * as Phaser from 'phaser'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
 import type { Dungeon, GameState, Marker, Pos, Tile } from '../../core/types'
-import { terrainKey, transitKey } from '../scenes/BootScene'
+import { CAVE_MODEL, FOUNTAIN_FX, terrainKey, transitKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { MARKER_SHEET, markerAnim, markerStart } from './markers'
 import { coveringWalls, DEPTH, floorShadows, isFogged, rowDepth, shadowVisible, WALL_H, wallDepth, wallPieces } from './relief'
@@ -22,7 +22,7 @@ const SHADOW_WEST = 3
 /** Soft oval where a prop meets the floor. */
 const PROP_SHADOW = { w: 20, h: 9, lift: 5, alpha: 0.35 } as const
 
-type Piece = Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse
+type Piece = Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse | Phaser.GameObjects.Sprite
 
 interface FloorShadow { rect: Phaser.GameObjects.Rectangle; floor: Pos; wall: Pos }
 
@@ -84,7 +84,13 @@ export class MapLayer {
     const { north, west } = floorShadows(d.tiles, { r, c })
     if (north) shade({ r: r - 1, c }, TILE, SHADOW_NORTH)
     if (west) shade({ r, c: c - 1 }, SHADOW_WEST, north ? TILE - SHADOW_NORTH : TILE, north ? SHADOW_NORTH : 0)
-    return [this.scene.add.image(x, y, texture, floor?.frame).setOrigin(0).setDisplaySize(TILE, TILE).setDepth(DEPTH.map)]
+    const out: Phaser.GameObjects.Image[] = [
+      this.scene.add.image(x, y, texture, floor?.frame).setOrigin(0).setDisplaySize(TILE, TILE).setDepth(DEPTH.map),
+    ]
+    if (tile === 'C') {
+      out.push(this.scene.add.image(x, (r + 1) * TILE, voxelTexture(this.scene.textures, CAVE_MODEL)).setOrigin(0, 1).setDepth(rowDepth(r)))
+    }
+    return out
   }
 
   private buildProp(d: Dungeon, k: string, id: string): Piece[] {
@@ -94,7 +100,11 @@ export class MapLayer {
     const { w, h, lift, alpha } = PROP_SHADOW
     const prop = this.scene.add.image(x, foot, voxelTexture(this.scene.textures, propRef(d.theme, id))).setOrigin(0, 1).setDepth(rowDepth(r))
     this.props.set(k, prop)
-    return [this.scene.add.ellipse(x + TILE / 2, foot - lift, w, h, 0x000000, alpha).setDepth(DEPTH.shadow), prop]
+    const out: Piece[] = [this.scene.add.ellipse(x + TILE / 2, foot - lift, w, h, 0x000000, alpha).setDepth(DEPTH.shadow), prop]
+    if (id === 'fountain_nw') {
+      out.push(this.scene.add.sprite((c + 1) * TILE, (r + 2) * TILE, FOUNTAIN_FX).setOrigin(0.5, 1).setDepth(rowDepth(r + 1) + 0.0002).play(FOUNTAIN_FX))
+    }
+    return out
   }
 
   private buildWall(d: Dungeon, r: number, c: number, variant: number): Phaser.GameObjects.Image[] {

@@ -2,7 +2,7 @@ import * as Phaser from 'phaser'
 import type { Bus } from '../../bridge/bus'
 import type { Controller } from '../../bridge/controller'
 import { selectedPos } from '../../core/rules/movement'
-import type { Dir, GameEvent, Theme } from '../../core/types'
+import type { Dir, Dungeon, GameEvent, Theme } from '../../core/types'
 import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
 import { COLORS, critShake, DAMAGE_FLOAT_MS, damageText, foundText, levelUpFlash, NPC_FADE_MS } from '../render/fx'
@@ -43,6 +43,8 @@ export class Dungeon3DScene extends Phaser.Scene {
   private map!: MapLayer3D
   private entities!: EntityLayer3D
   private fx!: Fx3D
+  private builtDungeon?: Dungeon
+  private fadeRelease?: () => void
 
   constructor() { super('dungeon') }
 
@@ -115,6 +117,7 @@ export class Dungeon3DScene extends Phaser.Scene {
 
   private rebuild() {
     const s = this.controller.getState()
+    this.builtDungeon = s.dungeon
     this.fx.clear()
     this.world.removeAll()
     this.torch.color = THEME_LIGHT[s.dungeon.theme]
@@ -127,6 +130,7 @@ export class Dungeon3DScene extends Phaser.Scene {
 
   private refresh() {
     const s = this.controller.getState()
+    if (s.dungeon !== this.builtDungeon) return // wait for dungeonEntered to rebuild
     this.map.updateFog(s)
     this.stars.sync(s)
     this.entities.sync(s)
@@ -163,10 +167,12 @@ export class Dungeon3DScene extends Phaser.Scene {
   }
 
   private onDungeonEntered() {
+    this.fadeRelease?.()
     const release = this.gate.acquire()
+    this.fadeRelease = () => { this.fadeRelease = undefined; release() }
     this.rebuild()
     const cam = this.cameras.main
-    cam.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, release)
+    cam.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, () => this.fadeRelease?.())
     cam.fadeIn(DUNGEON_FADE_MS)
   }
 

@@ -3,9 +3,9 @@ import { blob, cells, clamp, digits, mod, N, noise, pal, rand, scatter, set, sha
 /** Adventure Mode's village: grassy forest clearing surrounded by dense trees, wildflowers and cobble paths. */
 export function village() {
   const GRASS = pal('#1e3615', '#28451b', '#325621', '#3e6828', '#4e7c33')
-  const LEAF = pal('#0c1e0c', '#153012', '#1f4418', '#2d5c20', '#3f762b', '#579239')
-  const RIM = pal('#0b190a', '#183613', '#2a561e', '#43782c')
-  const BARK = pal('#170e09', '#2b1b11', '#422a1b', '#5a3b26', '#744f34')
+  const LEAF = pal('#0a1b0c', '#132d12', '#1d4218', '#2c5c20', '#417a2c', '#5e9b3c', '#7ab84d')
+  const RIM = pal('#0b1a0b', '#173413', '#2b591e', '#498230')
+  const BARK = pal('#160d08', '#2c1c12', '#472e1c', '#634129', '#7f5638')
   const STONE = pal('#3a3632', '#55504a', '#6e6862', '#8a847c')
   const FLOWER = pal('#c83a3a', '#e8d24a', '#e8e4dc', '#7a4ac8')
   const w = noise(31)
@@ -109,54 +109,59 @@ export function village() {
         stamp(img, 4, 4, TUFT, tuftKey); stamp(img, 12, 11, TUFT, tuftKey)
       },
     ],
-    top(v) { // dense forest tree crowns: layered round leaf clusters with sunlit tops
-      const crowns = cells(41, 11, 1, v), g = noise(44 + v * 71)
-      return (k) => {
+    top(v) { // lush sculpted tree crowns: sunlit top-left leaf domes with deep shaded pockets
+      const crowns = cells(41, 7, 1, v), g = noise(44 + v * 71)
+      return (k, x, y) => {
         const [d, gap] = crowns[k]
-        if (gap < 0.55) return LEAF[g[k] > 0.5 ? 1 : 0]
-        const shade = d < 1.7 ? 5 : d < 3.0 ? 4 : d < 4.2 ? 3 : 2
-        return LEAF[clamp(shade + (g[k] > 0.8 ? 1 : g[k] < 0.2 ? -1 : 0), 5)]
+        if (gap < 0.65) return LEAF[g[k] > 0.55 ? 1 : 0]
+        const sun = ((N - x) + (N - y)) / (2 * N) // gentle light from top-left
+        const dome = d < 1.8 ? 5.2 : d < 3.2 ? 4.2 : d < 4.6 ? 3.1 : 2.1
+        return LEAF[clamp(Math.round(dome + (sun - 0.5) * 1.4 + (g[k] - 0.5) * 1.2), 6)]
       }
     },
     topDetails: [
       null, null,
-      (img) => { // sunlit leafy bough
+      (img) => { // sunlit golden-green bough
         const r = rand(51)
-        blob(img, shape(9, 8, 5, 4, r, 0.22), (d) => (r() < 0.25 ? null : d < 0.55 ? LEAF[5] : LEAF[4]))
+        blob(img, shape(8, 7, 5.5, 4.5, r, 0.22), (d) => (r() < 0.25 ? null : d < 0.5 ? LEAF[6] : LEAF[5]))
       },
-      (img) => { // forest blossoms in the canopy
+      (img) => { // delicate white & yellow blossoms in the crown
         for (const [x, y] of [[6, 6], [12, 9], [8, 12], [14, 5]]) {
           set(img, x, y, FLOWER[2]); set(img, x + 1, y, FLOWER[1])
         }
       },
-      (img) => { // hint of an oak branch peeking through the leaves
-        for (let i = 0; i < 6; i++) { set(img, 6 + i, 7 + (i >> 1), BARK[3]); set(img, 6 + i, 8 + (i >> 1), BARK[1]) }
+      (img) => { // darker evergreen pine crown accent
+        const r = rand(59)
+        blob(img, shape(10, 10, 6, 5, r, 0.18), (d) => (r() < 0.2 ? null : d < 0.45 ? LEAF[4] : d < 0.8 ? LEAF[2] : LEAF[1]))
       },
-      (img) => { // golden-green treetop cluster
-        const r = rand(63)
-        blob(img, shape(11, 10, 4.5, 3.5, r, 0.2), () => (r() < 0.3 ? null : r() < 0.45 ? FLOWER[1] : LEAF[5]))
+      (img) => { // ripe red orchard apples peeking through leaves
+        for (const [x, y] of [[5, 7], [13, 6], [9, 12], [14, 12]]) {
+          set(img, x, y, FLOWER[0]); set(img, x, y - 1, LEAF[6])
+        }
       },
     ],
     rimAt({ k, outer, along }) { // leafy canopy edge
       if (along % 4 === 3 && w[k] < 0.45) return LEAF[1]
       return RIM[outer ? (w[k] > 0.55 ? 3 : 2) : w[k] > 0.5 ? 1 : 0]
     },
-    face(v) { // hanging boughs over shaded tree trunks and dark woodland undergrowth
+    face(v) { // hanging boughs over thicker gnarled tree trunks, roots and woodland shade
       const drip = CANOPY_DRIP[v]
-      const trunkA = 3 + (v % 3), trunkB = 13 - (v % 2)
+      const trunk = 4 + (v % 3) * 4 // one main sturdy trunk per tile variant (more natural, less picket-fence!)
+      const farTrunk = (trunk + 10) % 16
       return (k, x, fy) => {
         const overhang = drip[x]
-        if (fy < overhang) return LEAF[clamp((w[k] > 0.7 ? 4 : w[k] > 0.3 ? 3 : 2) - (fy === overhang - 1 ? 1 : 0), 5)]
+        if (fy < overhang) return LEAF[clamp((w[k] > 0.65 ? 5 : w[k] > 0.3 ? 3 : 2) - (fy === overhang - 1 ? 1 : 0), 6)]
         if (fy === overhang) return LEAF[0]
-        if (fy === 8) return w[k] > 0.45 ? LEAF[2] : LEAF[1] // mossy ground line
-        const onTrunk = (x >= trunkA && x <= trunkA + 3) || (x >= trunkB && x <= trunkB + 3)
-        if (onTrunk) {
-          const edge = x === trunkA || x === trunkB
-          const lit = x === trunkA + 1 || x === trunkB + 1
-          return BARK[edge ? 1 : lit ? (w[k] > 0.5 ? 4 : 3) : 2]
+        if (fy === 8) { // roots flaring into mossy soil
+          if (x >= trunk - 1 && x <= trunk + 5) return BARK[x === trunk || x === trunk + 1 ? 3 : 1]
+          return w[k] > 0.45 ? LEAF[3] : LEAF[1]
         }
-        // Dark shaded woods & undergrowth between trunks
-        return fy >= 6 ? LEAF[w[k] > 0.6 ? 2 : 1] : LEAF[w[k] > 0.8 ? 1 : 0]
+        if (x >= trunk && x <= trunk + 4) {
+          const left = x === trunk, hi = x === trunk + 1, right = x === trunk + 4
+          return BARK[right ? 0 : left ? 2 : hi ? (w[k] > 0.4 ? 4 : 3) : 2]
+        }
+        if (x >= farTrunk && x <= farTrunk + 2 && fy >= 3) return BARK[x === farTrunk ? 1 : 0] // distant deeper trunk
+        return fy >= 6 ? LEAF[w[k] > 0.55 ? 2 : 1] : LEAF[w[k] > 0.78 ? 1 : 0]
       }
     },
     faceDetails: [

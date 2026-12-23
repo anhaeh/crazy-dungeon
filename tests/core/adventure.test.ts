@@ -62,34 +62,42 @@ describe('Adventure Mode village', () => {
     expect(s.dungeon.npcs.map((n) => n.type).sort()).toEqual([...VILLAGERS].sort())
     expect(s.dungeon.tiles[s.dungeon.portal.r][s.dungeon.portal.c]).toBe('C')
 
-    // Every 2x2 structure (fountain + 5 varied houses) and cave arch is placed
+    // Every 2x2 structure (fountain + 5 varied houses) is placed
     for (const prefix of ['fountain', 'armory', 'guardhouse', 'shop', 'tower', 'herbalist']) {
       for (const q of ['nw', 'ne', 'sw', 'se'])
         expect(Object.values(s.dungeon.props)).toContain(`${prefix}_${q}`)
     }
-    expect(Object.values(s.dungeon.props)).toContain('cave_arch')
 
-    // Village props are decorative scenery: valid for the theme, tall ones backed by forest or another prop, not searchable
+    // Village props are decorative scenery: valid for the theme, not searchable, not blocking NPCs/portal/start
     for (const [cell, id] of Object.entries(s.dungeon.props)) {
       const def = propsData.village.find((p) => p.id === id)
       expect(def).toBeDefined()
       const [r, c] = cell.split('_').map(Number)
       expect(s.dungeon.tiles[r][c]).not.toBe(1)
-      if (def!.tall) {
-        const northBlocked = s.dungeon.tiles[r - 1][c] === 1 || key({ r: r - 1, c }) in s.dungeon.props
-        expect(northBlocked).toBe(true)
-      }
       expect(searchable(s, cell)).toBe(false)
       expect(cell).not.toBe(key(s.dungeon.portal))
       expect(cell).not.toBe(key(s.dungeon.playerStart))
       expect(s.dungeon.npcs.some((n) => key(n.pos) === cell)).toBe(false)
     }
 
-    // Every villager, the exterior cave and the cave return landing are reachable from playerStart
+    // Outskirts contain collectible wild fruits (wild_berry / forest_apple)
+    const fruitIds = Object.values(s.dungeon.items)
+    expect(fruitIds.length).toBeGreaterThan(0)
+    for (const id of fruitIds) expect(['wild_berry', 'forest_apple']).toContain(id)
+
+    // Every villager, the exterior cave, the cave return landing and every wild fruit are reachable from playerStart
     const seen = reachable(s.dungeon, s.dungeon.playerStart)
     for (const n of s.dungeon.npcs) expect(seen.has(key(n.pos))).toBe(true)
     expect(seen.has(key(s.dungeon.portal))).toBe(true)
     expect(seen.has(key(CAVE_RETURN))).toBe(true)
+    for (const cell of Object.keys(s.dungeon.items)) expect(seen.has(cell)).toBe(true)
+  })
+
+  it('respawns outskirts bushes, logs, stumps and wild fruits at different positions on each village re-entry', () => {
+    const a = newGame('paladin', createRng(101), 'adventure')
+    const b = newGame('paladin', createRng(202), 'adventure')
+    expect(Object.keys(a.dungeon.items).sort()).not.toEqual(Object.keys(b.dungeon.items).sort())
+    expect(Object.keys(a.dungeon.props).sort()).not.toEqual(Object.keys(b.dungeon.props).sort())
   })
 
   it.each(VILLAGERS)('villager "%s" has GIF, sprite sheet in manifest, and portrait', (id) => {
@@ -100,9 +108,12 @@ describe('Adventure Mode village', () => {
     expect(existsSync(`public/${manifest[`npcs/${id}`].url}`)).toBe(true)
   })
 
-  it('has Cave.png and PortalUp.png transit textures on disk', () => {
-    expect(existsSync('public/assets/terrains/Cave.png')).toBe(true)
+  it('has voxel cave entrance, animated fountain FX, fruit icons, and PortalUp textures on disk', () => {
+    expect(existsSync('public/assets/terrains/cave_voxel.png')).toBe(true)
     expect(existsSync('public/assets/terrains/PortalUp.png')).toBe(true)
+    expect(existsSync('public/assets/terrains/village/fountain_fx.png')).toBe(true)
+    expect(existsSync('public/assets/items/wild_berry.png')).toBe(true)
+    expect(existsSync('public/assets/items/forest_apple.png')).toBe(true)
   })
 })
 

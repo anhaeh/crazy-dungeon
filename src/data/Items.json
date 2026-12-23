@@ -70,6 +70,24 @@
     "description": "This potion restore 100 points of life",
     "price": 600
   },
+  "wild_berry": {
+    "name": "Wild Berries",
+    "image": "wild_berry.png",
+    "legend": "+15 HP",
+    "type": "potion",
+    "counter": 15,
+    "description": "Sweet berries gathered near the village. Restores 15 HP",
+    "price": 80
+  },
+  "forest_apple": {
+    "name": "Forest Apple",
+    "image": "forest_apple.png",
+    "legend": "+25 HP",
+    "type": "potion",
+    "counter": 25,
+    "description": "Crisp orchard apple from the village outskirts. Restores 25 HP",
+    "price": 120
+  },
   "armor1": {
     "name": "Old Armor",
     "image": "Item__56.png",

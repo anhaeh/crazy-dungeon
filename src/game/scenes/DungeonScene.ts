@@ -2,7 +2,7 @@ import * as Phaser from 'phaser'
 import type { Bus } from '../../bridge/bus'
 import type { Controller } from '../../bridge/controller'
 import { selectedPos } from '../../core/rules/movement'
-import type { Dir, GameEvent, Pos } from '../../core/types'
+import type { Dir, Dungeon, GameEvent, Pos } from '../../core/types'
 import { monsters } from '../../data'
 import { AnimGate } from '../render/anim-gate'
 import { EntityLayer, foot } from '../render/entity-layer'
@@ -35,6 +35,8 @@ export class DungeonScene extends Phaser.Scene {
   private entities!: EntityLayer
   private gate!: AnimGate
   private selection!: Phaser.GameObjects.Graphics
+  private builtDungeon?: Dungeon
+  private fadeRelease?: () => void
 
   constructor() { super('dungeon') }
 
@@ -91,6 +93,7 @@ export class DungeonScene extends Phaser.Scene {
 
   private rebuild() {
     const s = this.controller.getState()
+    this.builtDungeon = s.dungeon
     clearFx(this)
     this.map.build(s.dungeon)
     this.entities.build(s)
@@ -104,6 +107,7 @@ export class DungeonScene extends Phaser.Scene {
 
   private refresh() {
     const s = this.controller.getState()
+    if (s.dungeon !== this.builtDungeon) return // wait for dungeonEntered to rebuild
     this.map.updateFog(s)
     this.entities.sync(s)
     this.updateSelection()
@@ -132,11 +136,13 @@ export class DungeonScene extends Phaser.Scene {
   }
 
   private onDungeonEntered() {
+    this.fadeRelease?.()
     const release = this.gate.acquire()
+    this.fadeRelease = () => { this.fadeRelease = undefined; release() }
     for (const t of this.tweens.getTweensOf(this.entities.hero)) t.stop()
     this.rebuild()
     const cam = this.cameras.main
-    cam.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, release)
+    cam.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, () => this.fadeRelease?.())
     cam.fadeIn(DUNGEON_FADE_MS)
   }
 

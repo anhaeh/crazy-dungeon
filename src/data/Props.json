@@ -34,11 +34,14 @@
     { "id": "pod", "name": "Infernal pod", "tall": false }
   ],
   "village": [
-    { "id": "tree", "name": "Oak tree", "tall": true },
+    { "id": "oak_tree", "name": "Oak tree", "tall": true },
+    { "id": "pine_tree", "name": "Pine tree", "tall": true },
+    { "id": "fruit_tree", "name": "Apple tree", "tall": true },
     { "id": "lantern", "name": "Lantern post", "tall": true },
-    { "id": "cave_arch", "name": "Cave entrance", "tall": true },
     { "id": "bush", "name": "Bush", "tall": false },
-    { "id": "well", "name": "Well", "tall": false },
+    { "id": "berry_bush", "name": "Berry bush", "tall": false },
+    { "id": "fallen_log", "name": "Fallen log", "tall": false },
+    { "id": "stump", "name": "Tree stump", "tall": false },
     { "id": "supplies", "name": "Supplies", "tall": false },
     { "id": "fountain_nw", "name": "Fountain", "tall": false },
     { "id": "fountain_ne", "name": "Fountain", "tall": false },

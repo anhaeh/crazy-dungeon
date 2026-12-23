@@ -431,10 +431,81 @@ const village = (p, c) => {
     [`${name}_se`]: () => parts.se,
   })
 
+  const OAK_LEAF = pal('#142b0f', '#214518', '#336622', '#4c872f', '#6ba83e')
+  const PINE_LEAF = pal('#0e241b', '#173b2c', '#23543e', '#347254', '#4d926c')
+  const BERRY = pal('#a81a24', '#e0343e', '#ff8078', '#f0b838')
+
+  /** Sculpted lush oak tree with flaring roots and sunlit multi-dome canopy. */
+  const oak = (seed, withFruit = false) => {
+    const m = model()
+    // Flaring roots + sturdy bark trunk
+    for (const [rx, rz] of [[5, 13], [14, 13], [6, 6], [13, 7]]) m.rod([MID, 2, MID], [rx, 0, rz], 1.5, 0.9, WOOD[1])
+    m.turn(MID, MID, 0, 7, (y) => (y < 2 ? 3.2 - y * 0.4 : 2.1), (x, y, z) => WOOD[x < 9 ? 2 : x > 10 ? 0 : 1])
+    // Multi-lobed leafy crown shaded by height + top-left sunlight
+    const shade = (x, y, z) => {
+      const sun = (y - 6) * 0.35 + (14 - x) * 0.14 + (12 - z) * 0.08 + (grain(x, y, z, seed) - 0.5) * 1.4
+      return OAK_LEAF[clampIdx(Math.round(sun), OAK_LEAF.length - 1)]
+    }
+    m.ball(MID, 9.5, MID, 8.2, 4.6, 7.6, shade)
+    m.ball(6.5, 10.5, 10.5, 5.2, 3.8, 5.0, shade)
+    m.ball(13.2, 10.2, 8.8, 5.0, 3.6, 4.8, shade)
+    m.ball(9.2, 12.6, 8.5, 5.4, 3.0, 5.0, shade)
+    if (withFruit) {
+      for (const [fx, fy, fz] of [[5, 9, 14], [12, 10, 15], [8, 12, 14], [15, 9, 12], [6, 13, 11], [13, 13, 10]])
+        m.set(fx, fy, fz, glow(BERRY[1])).set(fx, fy + 1, fz, glow(BERRY[2]))
+    }
+    return m
+  }
+
+  /** Tall layered evergreen pine tree. */
+  const pine = () => {
+    const m = model()
+    m.turn(MID, MID, 0, 5, (y) => (y < 1 ? 2.4 : 1.7), mottle(WOOD, 1, 15))
+    const tiers = [[3, 8, 8.4], [6, 11, 6.6], [9, 14, 4.6], [13, 15, 2.2]]
+    for (const [y0, y1, r0] of tiers) {
+      m.turn(MID, MID, y0, y1, (y) => r0 * (1 - (y - y0) / (y1 - y0 + 1.4)), (x, y, z) => {
+        const sun = (y - 3) * 0.22 + (12 - x) * 0.12 + (grain(x, y, z, 18) - 0.5) * 1.3
+        return PINE_LEAF[clampIdx(Math.round(sun), PINE_LEAF.length - 1)]
+      })
+    }
+    return m
+  }
+
+  /** Low shrub bursting with bright wild berries (height <= 8). */
+  const berryBush = () => {
+    const m = model()
+    const shade = (x, y, z) => OAK_LEAF[clampIdx(Math.round(y * 0.45 + (12 - x) * 0.1 + (grain(x, y, z, 28) - 0.5) * 1.2), 4)]
+    m.ball(8, 2.6, 10, 6.5, 4.2, 5.8, shade)
+    m.ball(13, 2.4, 11, 5.2, 3.6, 5.0, shade)
+    m.ball(10, 4.4, 9, 4.6, 3.0, 4.2, shade)
+    for (const [x, y, z, c] of [[5, 4, 14, 1], [8, 5, 15, 2], [11, 3, 16, 1], [15, 4, 14, 3], [13, 6, 12, 1], [7, 6, 11, 3], [10, 7, 10, 2]])
+      m.set(x, y, z, glow(BERRY[c]))
+    return m
+  }
+
+  /** Mossy fallen timber log with dark hollow end and woodland mushrooms (height <= 7). */
+  const fallenLog = () => {
+    const m = model()
+    m.fill((x, y, z) => x >= 2 && x <= 17 && Math.hypot(y - 2.6, z - 10 + (x - 10) * 0.15) <= 3.1, (x, y, z) => {
+      if (x === 2 || x === 17) return Math.hypot(y - 2.6, z - 10 + (x - 10) * 0.15) < 1.8 ? pal('#b89464')[0] : WOOD[0]
+      if (y >= 4 && grain(x, y, z, 36) < 0.42) return OAK_LEAF[grain(x, y, z, 37) > 0.5 ? 3 : 2]
+      return WOOD[y > 4 ? 3 : (y + z) % 3 === 0 ? 0 : 2]
+    })
+    // Tiny woodland mushrooms sprouting from the mossy bark
+    for (const [mx, my, mz] of [[6, 5, 10], [13, 4, 12], [10, 6, 9]]) {
+      m.set(mx, my, mz, pal('#dfd6c2')[0]).box(mx - 1, my + 1, mz, mx + 1, my + 1, mz, pal('#c8382c')[0])
+    }
+    return m
+  }
+
   return {
-    tree: p.tree,
+    oak_tree: () => oak(11, false),
+    pine_tree: pine,
+    fruit_tree: () => oak(19, true),
     bush: p.bush,
-    well: p.well,
+    berry_bush: berryBush,
+    fallen_log: fallenLog,
+    stump: p.stump,
     supplies: c.supplies,
     lantern() { // timber lamp post with hanging warm lantern
       const m = model()
@@ -443,19 +514,6 @@ const village = (p, c) => {
       m.box(8, 13, 8, 14, 14, 10, WOOD[2])
       m.box(13, 12, 9, 13, 12, 9, IRON[2])
       m.box(12, 8, 8, 14, 11, 10, (x, y) => (y === 8 || y === 11 ? IRON[1] : glow(FIRE[y === 10 ? 2 : 1])))
-      return m
-    },
-    cave_arch() { // mossy stone cliff crest rising over the exterior dungeon cave entrance
-      const m = model()
-      m.fill((x, y, z) => z >= 2 && z <= 18 && y <= 14 - Math.floor(Math.abs(x - MID) * 0.4), (x, y, z) => {
-        if (y >= 9 - Math.floor(Math.abs(x - MID) * 0.3) && grain(x, y, z, 31) < 0.65)
-          return LEAF[grain(x, y, z, 32) > 0.55 ? 3 : grain(x, y, z, 32) > 0.25 ? 2 : 1]
-        return mottle(STONE, y > 8 ? 3 : y < 2 ? 1 : 2, 33)(x, y, z)
-      })
-      // Rugged stone buttresses and glowing torches framing the cave mouth below
-      for (const tx of [2, 17]) {
-        m.box(tx, 2, 18, tx, 5, 18, WOOD[1]).set(tx, 6, 18, glow(FIRE[1])).set(tx, 7, 18, glow(FIRE[2]))
-      }
       return m
     },
     ...spread('fountain', fountain()),

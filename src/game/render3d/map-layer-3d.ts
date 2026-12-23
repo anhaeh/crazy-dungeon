@@ -7,7 +7,7 @@ import { fogDistance, isFogged } from '../render/relief'
 import { dungeonSkin, FLOOR_SKINS, WALL_SUFFIXES, WALL_VARIANTS } from '../render/skin'
 import type { FloorSkin } from '../render/skin'
 import { propRef } from '../render/voxel-models'
-import { terrainKey, transitKey } from '../scenes/BootScene'
+import { CAVE_MODEL, FOUNTAIN_FX, terrainKey, transitKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { FACE_ROW, inLineWithFloor, roofKey, STRETCH, WALL_H, wallCutout, wallFaces } from './geometry'
 import { addVoxels } from './voxel-mesh'
@@ -35,7 +35,7 @@ const NO_FACE = 'none'
 
 /** Floors, walls, props and portal; the markers of the passive skill float above. Fogged cells are hidden, which leaves room for the stars. */
 export class MapLayer3D {
-  private cells = new Map<string, Mesh[]>() // the floor or wall, and then the parts of its prop
+  private cells = new Map<string, (Mesh | Phaser.GameObjects.Billboard3D)[]>() // the floor or wall, then any voxels/fx
   private markers = new Map<string, Phaser.GameObjects.Billboard3D>()
   private wallAlpha = new Map<string, number>() // walls currently below full opacity
   private targetAlpha = new Map<string, number>() // desired cutout alphas for the hero's cell
@@ -59,8 +59,17 @@ export class MapLayer3D {
       const mesh = floor ? this.world.addPlane(c, 0, r, 1, 1, atlas, floorFrame(floor))
         : wall === undefined ? this.world.addPlane(c, 0, r, 1, 1, transitKey(tile)).setLighting(false)
         : this.addWall(d, atlas, wall, { r, c })
+      const parts: (Mesh | Phaser.GameObjects.Billboard3D)[] = [mesh]
+      if (tile === 'C') parts.push(...addVoxels(this.world, this.scene.textures, CAVE_MODEL, c, r))
       const prop = d.props[at]
-      this.cells.set(at, prop ? [mesh, ...addVoxels(this.world, this.scene.textures, propRef(d.theme, prop), c, r)] : [mesh])
+      if (prop) parts.push(...addVoxels(this.world, this.scene.textures, propRef(d.theme, prop), c, r))
+      if (prop === 'fountain_nw') {
+        const fx = this.world.addBillboard(c + 0.5, 0.08, r + 1.35, FOUNTAIN_FX, 0)
+          .setSizeToFrame(1 / TILE).setScale(1, STRETCH, 1).setLighting(false).setTransparent()
+        fx.play(FOUNTAIN_FX)
+        parts.push(fx)
+      }
+      this.cells.set(at, parts)
     }))
   }
 
@@ -75,19 +84,21 @@ export class MapLayer3D {
   }
 
   /** The parts of the prop of a cell. */
-  prop(at: Pos): Mesh[] { return this.cells.get(key(at))?.slice(1) ?? [] }
+  prop(at: Pos): Mesh[] { return (this.cells.get(key(at))?.slice(1) ?? []) as Mesh[] }
 
   updateFog(s: GameState): void {
     for (const [k, meshes] of this.cells) {
       const [r, c] = k.split('_').map(Number)
+      const tile = s.dungeon.tiles[r]?.[c]
+      if (tile === undefined) continue
       const visible = !isFogged(s, { r, c })
       for (const mesh of meshes) mesh.setVisible(visible)
-      const tile = s.dungeon.tiles[r][c]
-      if (visible && tile !== 'P' && tile !== 'C' && tile !== 'U') { // portals and cave stand out even at the edge
+      if (visible && tile !== 'P' && tile !== 'U') { // portals stand out even at the edge
         const light = fogDistance(s, { r, c }, EDGE_TINTS.length - 1)
         const propTints = s.searched.get(k) === null ? SEARCHED_TINTS : EDGE_TINTS
         meshes.forEach((mesh, i) => {
-          const tint = (i ? propTints : EDGE_TINTS)[light]
+          if (!('tint' in mesh)) return
+          const tint = (i && tile !== 'C' ? propTints : EDGE_TINTS)[light]
           if (mesh.tint !== tint) mesh.setTint(tint)
         })
       }
