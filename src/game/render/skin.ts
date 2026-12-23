@@ -84,7 +84,7 @@ export function dungeonSkin(d: Dungeon): Skin {
       skin.walls.set(at, repeated ? 0 : v)
       return
     }
-    if (tile === 'P' || tile === 'U' || skin.floors.has(at)) return
+    if (tile === 'P' || skin.floors.has(at)) return
     const drawing = Math.floor(roll(Salt.Drawing, r, c) * DRAWINGS)
     if (tile === 2 || tile === 3) skin.floors.set(at, floor(tile, drawing))
     else if (d.tiles[r - 1]?.[c] === 1 && roll(Salt.Foot, r, c) < FOOT_CHANCE) skin.floors.set(at, floor('foot', drawing))

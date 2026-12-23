@@ -72,7 +72,6 @@ const onCaveTrail = ({ r, c }: Pos) => r <= 7 && c >= 10 && c <= 15
 
 const OUTSKIRT_LOW_PROPS = ['bush', 'berry_bush', 'berry_bush', 'fallen_log', 'fallen_log', 'stump'] as const
 const OUTSKIRT_TREES = ['oak_tree', 'pine_tree', 'fruit_tree'] as const
-const WILD_FRUITS = ['wild_berry', 'wild_berry', 'forest_apple'] as const
 
 /** Remove and return a random element of `arr`. */
 function take<T>(rng: Rng, arr: T[]): T {
@@ -136,29 +135,31 @@ export function generateVillage(i: VillageInput): Dungeon {
     outskirts.push(p)
   }))
 
-  // Shuffle outskirts cells deterministically from `seed`
+  // Shuffle outskirts cells deterministically from `seed`; keep berry bushes well represented for foraging
   const shuffled = outskirts.map((p) => ({ p, by: rng.next() })).sort((a, b) => a.by - b.by).map((x) => x.p)
   const placed: Pos[] = []
   const propBudget = 24
+  let forageCount = 0
   for (const p of shuffled) {
     if (placed.length >= propBudget) break
     if (near(p, portal, 2) || near(p, CAVE_RETURN, 2)) continue
     if (placed.some((q) => near(p, q, 1))) continue
     if (!canBlock(p, walkable)) continue
-    // Place tall trees only near the outer forest rim (backed by `#`), and bushes/logs/stumps everywhere in outskirts
+    // Place tall trees near the outer forest rim (backed by `#`), and bushes/logs/stumps across the outskirts
     const backedByForest = tiles[p.r - 1]?.[p.c] === 1
-    const id = backedByForest && rng.next() < 0.55
-      ? rng.pick(OUTSKIRT_TREES)
-      : rng.pick(OUTSKIRT_LOW_PROPS)
+    let id: string
+    if (forageCount < 6 && !backedByForest) {
+      id = 'berry_bush'
+      forageCount++
+    } else if (backedByForest && rng.next() < 0.55) {
+      id = rng.pick(OUTSKIRT_TREES)
+      if (id === 'fruit_tree') forageCount++
+    } else {
+      id = rng.pick(OUTSKIRT_LOW_PROPS)
+      if (id === 'berry_bush') forageCount++
+    }
     props[key(p)] = id
     placed.push(p)
-  }
-
-  // Scatter fresh wild berries & forest apples on walkable outskirts tiles (respawning in new spots each visit)
-  const fruitSpots = shuffled.filter((p) => !props[key(p)] && !near(p, portal, 2) && !near(p, CAVE_RETURN, 1))
-  const fruitCount = Math.min(7, fruitSpots.length)
-  for (let n = 0; n < fruitCount; n++) {
-    items[key(fruitSpots[n])] = rng.pick(WILD_FRUITS)
   }
 
   for (const npc of npcs) {

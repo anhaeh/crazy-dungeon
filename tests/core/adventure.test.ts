@@ -5,8 +5,8 @@ import { createRng } from '../../src/core/rng'
 import { attack } from '../../src/core/rules/combat'
 import { move } from '../../src/core/rules/movement'
 import { buyItem, buySkill, npcAction, talk } from '../../src/core/rules/npcs'
-import { searchable } from '../../src/core/rules/props'
-import { newGame } from '../../src/core/state'
+import { FORAGE_PROPS, searchable, searchProp } from '../../src/core/rules/props'
+import { enterAdventureFloor, newGame } from '../../src/core/state'
 import { key } from '../../src/core/types'
 import type { Dir, Dungeon, Pos } from '../../src/core/types'
 import { npcs as npcsData, props as propsData, skills } from '../../src/data'
@@ -68,36 +68,48 @@ describe('Adventure Mode village', () => {
         expect(Object.values(s.dungeon.props)).toContain(`${prefix}_${q}`)
     }
 
-    // Village props are decorative scenery: valid for the theme, not searchable, not blocking NPCs/portal/start
+    // Village props: only fruit-bearing bushes/trees are harvestable, never blocking NPCs/portal/start
     for (const [cell, id] of Object.entries(s.dungeon.props)) {
       const def = propsData.village.find((p) => p.id === id)
       expect(def).toBeDefined()
       const [r, c] = cell.split('_').map(Number)
       expect(s.dungeon.tiles[r][c]).not.toBe(1)
-      expect(searchable(s, cell)).toBe(false)
+      expect(searchable(s, cell)).toBe(FORAGE_PROPS.has(id))
       expect(cell).not.toBe(key(s.dungeon.portal))
       expect(cell).not.toBe(key(s.dungeon.playerStart))
       expect(s.dungeon.npcs.some((n) => key(n.pos) === cell)).toBe(false)
     }
 
-    // Outskirts contain collectible wild fruits (wild_berry / forest_apple)
-    const fruitIds = Object.values(s.dungeon.items)
-    expect(fruitIds.length).toBeGreaterThan(0)
-    for (const id of fruitIds) expect(['wild_berry', 'forest_apple']).toContain(id)
+    // Fruits are harvested from bushes/trees, not scattered loose on the ground
+    expect(s.dungeon.items).toEqual({})
+    const bushes = Object.entries(s.dungeon.props).filter(([, id]) => FORAGE_PROPS.has(id)).map(([cell]) => cell)
+    expect(bushes.length).toBeGreaterThanOrEqual(6)
 
-    // Every villager, the exterior cave, the cave return landing and every wild fruit are reachable from playerStart
+    // Every villager, the exterior cave, the cave return landing and every fruit bush are reachable from playerStart
     const seen = reachable(s.dungeon, s.dungeon.playerStart)
     for (const n of s.dungeon.npcs) expect(seen.has(key(n.pos))).toBe(true)
     expect(seen.has(key(s.dungeon.portal))).toBe(true)
     expect(seen.has(key(CAVE_RETURN))).toBe(true)
-    for (const cell of Object.keys(s.dungeon.items)) expect(seen.has(cell)).toBe(true)
+    for (const cell of bushes) expect(seen.has(cell)).toBe(true)
   })
 
-  it('respawns outskirts bushes, logs, stumps and wild fruits at different positions on each village re-entry', () => {
-    const a = newGame('paladin', createRng(101), 'adventure')
+  it('harvests wild fruit from a village berry bush once per visit and respawns bushes on re-entry', () => {
+    const s = newGame('paladin', createRng(101), 'adventure')
+    const bushCell = Object.entries(s.dungeon.props).find(([, id]) => id === 'berry_bush')![0]
+    expect(searchable(s, bushCell)).toBe(true)
+
+    const ev = searchProp(s, bushCell, fakeRng(0.2))
+    expect(ev.some((e) => e.type === 'propSearched' && e.itemId === 'wild_berry')).toBe(true)
+    expect(s.player.inventory).toEqual(['wild_berry'])
+    expect(searchable(s, bushCell)).toBe(false) // already picked this visit
+
+    // Non-fruit village props cannot be searched
+    const fountainCell = Object.entries(s.dungeon.props).find(([, id]) => id === 'fountain_nw')![0]
+    expect(searchable(s, fountainCell)).toBe(false)
+
+    // Re-entering the village with a fresh seed moves and respawns outskirts bushes/logs/stumps
     const b = newGame('paladin', createRng(202), 'adventure')
-    expect(Object.keys(a.dungeon.items).sort()).not.toEqual(Object.keys(b.dungeon.items).sort())
-    expect(Object.keys(a.dungeon.props).sort()).not.toEqual(Object.keys(b.dungeon.props).sort())
+    expect(Object.keys(s.dungeon.props).sort()).not.toEqual(Object.keys(b.dungeon.props).sort())
   })
 
   it.each(VILLAGERS)('villager "%s" has GIF, sprite sheet in manifest, and portrait', (id) => {
@@ -108,9 +120,9 @@ describe('Adventure Mode village', () => {
     expect(existsSync(`public/${manifest[`npcs/${id}`].url}`)).toBe(true)
   })
 
-  it('has voxel cave entrance, animated fountain FX, fruit icons, and PortalUp textures on disk', () => {
+  it('has voxel cave entrance, voxel stairs-up, animated fountain FX, and fruit icons on disk', () => {
     expect(existsSync('public/assets/terrains/cave_voxel.png')).toBe(true)
-    expect(existsSync('public/assets/terrains/PortalUp.png')).toBe(true)
+    expect(existsSync('public/assets/terrains/stairs_up_voxel.png')).toBe(true)
     expect(existsSync('public/assets/terrains/village/fountain_fx.png')).toBe(true)
     expect(existsSync('public/assets/items/wild_berry.png')).toBe(true)
     expect(existsSync('public/assets/items/forest_apple.png')).toBe(true)
@@ -221,7 +233,7 @@ describe('Adventure Mode villagers', () => {
 })
 
 describe('Adventure Mode cave and multi-floor navigation', () => {
-  it('cave enters floor 1 with cave exit back to village; deeper floors have stairs up and preserve floor state', () => {
+  it('cave enters floor 1 with stairs up against a wall; deeper floors & boss rooms also place stairs up on a wall and preserve state', () => {
     const s = newGame('paladin', createRng(5), 'adventure')
 
     // Enter floor 1 through the exterior village cave
@@ -231,10 +243,11 @@ describe('Adventure Mode cave and multi-floor navigation', () => {
     expect(enter1.some((e) => e.type === 'dungeonEntered')).toBe(true)
     expect(s.dungeon.number).toBe(1)
     expect(s.dungeon.backPortal).toBeDefined()
-    const cave1 = s.dungeon.backPortal!
-    expect(s.dungeon.tiles[cave1.r][cave1.c]).toBe('C')
-    // Hero spawns adjacent to the cave so the cave exit is immediately visible
-    expect(Math.abs(s.player.pos.r - cave1.r) + Math.abs(s.player.pos.c - cave1.c)).toBeLessThanOrEqual(1)
+    const stairs1 = s.dungeon.backPortal!
+    // Inside the dungeon, floor 1 shows stairs going up ('U') backed by a wall
+    expect(s.dungeon.tiles[stairs1.r][stairs1.c]).toBe('U')
+    expect(s.dungeon.tiles[stairs1.r - 1][stairs1.c]).toBe(1)
+    expect(Math.abs(s.player.pos.r - stairs1.r) + Math.abs(s.player.pos.c - stairs1.c)).toBeLessThanOrEqual(1)
 
     // Kill a monster on floor 1 to verify persistence
     const slainId = s.dungeon.monsters[0].id
@@ -251,6 +264,7 @@ describe('Adventure Mode cave and multi-floor navigation', () => {
     expect(s.dungeon.backPortal).toBeDefined()
     const up2 = s.dungeon.backPortal!
     expect(s.dungeon.tiles[up2.r][up2.c]).toBe('U')
+    expect(s.dungeon.tiles[up2.r - 1][up2.c]).toBe(1)
 
     // Climb back up to floor 1 via floor 2's up stairs ('U')
     s.dungeon.monsters = []
@@ -264,12 +278,18 @@ describe('Adventure Mode cave and multi-floor navigation', () => {
     // Lands next to floor 1's down portal
     expect(Math.abs(s.player.pos.r - s.dungeon.portal.r) + Math.abs(s.player.pos.c - s.dungeon.portal.c)).toBeLessThanOrEqual(1)
 
-    // Exit floor 1 back to the village via the cave ('C')
-    const backToVillage = stepOnto(s.dungeon, cave1)
+    // Exit floor 1 back to the village via floor 1's stairs up ('U')
+    const backToVillage = stepOnto(s.dungeon, stairs1)
     s.player.pos = backToVillage.from
     move(s, backToVillage.dir, createRng(13))
     expect(isVillage(s.dungeon)).toBe(true)
     expect(s.player.pos).toEqual(CAVE_RETURN)
+
+    // Boss room (floor 6) also places stairs up against a north wall
+    enterAdventureFloor(s, 6, 'fromAbove', createRng(14))
+    const up6 = s.dungeon.backPortal!
+    expect(s.dungeon.tiles[up6.r][up6.c]).toBe('U')
+    expect(s.dungeon.tiles[up6.r - 1][up6.c]).toBe(1)
   })
 
   it('Classic Mode dungeons do not have a cave exit or up stairs', () => {

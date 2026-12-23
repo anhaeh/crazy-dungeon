@@ -92,9 +92,44 @@ export function enterVillage(s: GameState, seed: number, fromCave = false): Game
   return [{ type: 'dungeonEntered' }, { type: 'toast', text: fromCave ? 'Returned to the village' : 'Welcome to the village' }]
 }
 
+/** Picks a free cell near `d.playerStart` backed by a wall (preferring a north wall) for the stairs going up. */
+function pickWallStairs(d: Dungeon): Pos {
+  const taken = new Set([
+    key(d.portal),
+    ...d.npcs.map((n) => key(n.pos)),
+    ...d.monsters.map((m) => key(m.pos)),
+    ...Object.keys(d.props),
+    ...Object.keys(d.items),
+  ])
+  const free = (p: Pos) => {
+    const t = d.tiles[p.r]?.[p.c]
+    return t !== undefined && t !== 1 && t !== 'P' && !taken.has(key(p))
+  }
+  // BFS from playerStart so we stay in the starting room (or south chamber of boss rooms)
+  const seen = new Set([key(d.playerStart)])
+  const queue: Pos[] = [d.playerStart]
+  let anyWall: Pos | null = null
+  while (queue.length) {
+    const p = queue.shift()!
+    if (free(p)) {
+      if (d.tiles[p.r - 1]?.[p.c] === 1) return p
+      if (!anyWall && [[1, 0], [0, -1], [0, 1]].some(([dr, dc]) => d.tiles[p.r + dr]?.[p.c + dc] === 1)) anyWall = p
+    }
+    for (const [dr, dc] of [[-1, 0], [0, -1], [0, 1], [1, 0]]) {
+      const q = { r: p.r + dr, c: p.c + dc }
+      const k = key(q)
+      if (seen.has(k) || !free(q)) continue
+      seen.add(k)
+      queue.push(q)
+    }
+  }
+  return anyWall ?? { ...d.playerStart }
+}
+
 /**
  * Adventure Mode: move into floor `number`, preserving visited floors.
- * Floor 1 gets the cave exit (`'C'`) back to the village; deeper floors get stairs up (`'U'`) to floor `number - 1`.
+ * Every dungeon floor gets stairs up (`'U'`) placed against a wall (returning to the village from floor 1,
+ * or to floor `number - 1` from deeper floors).
  */
 export function enterAdventureFloor(s: GameState, number: number, arrival: 'fromAbove' | 'fromBelow', rng: Rng): GameEvent[] {
   if (!s.adventure) return enterDungeon(s, number, rng.seed())
@@ -110,8 +145,8 @@ export function enterAdventureFloor(s: GameState, number: number, arrival: 'from
     const d = generateDungeon({
       number, area: p.area, playerLevel: p.level, learnedSkills: p.skills.map((k) => k.id), seed: rng.seed(),
     })
-    d.backPortal = { ...d.playerStart }
-    d.tiles[d.backPortal.r][d.backPortal.c] = number === 1 ? 'C' : 'U'
+    d.backPortal = pickWallStairs(d)
+    d.tiles[d.backPortal.r][d.backPortal.c] = 'U'
     s.dungeon = d
     if (number % 6 === 0) p.area += 1
     s.discovered = new Set()

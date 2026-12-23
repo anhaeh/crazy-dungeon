@@ -2,7 +2,7 @@ import * as Phaser from 'phaser'
 import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
 import type { Dungeon, GameState, Marker, Pos, Tile } from '../../core/types'
-import { CAVE_MODEL, FOUNTAIN_FX, terrainKey, transitKey } from '../scenes/BootScene'
+import { CAVE_MODEL, FOUNTAIN_FX, PORTAL_KEY, STAIRS_UP_MODEL, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { MARKER_SHEET, markerAnim, markerStart } from './markers'
 import { coveringWalls, DEPTH, floorShadows, isFogged, rowDepth, shadowVisible, WALL_H, wallDepth, wallPieces } from './relief'
@@ -76,7 +76,7 @@ export class MapLayer {
     const y = r * TILE
     // The image fills the tile (some sources aren't 20×20, e.g. Portal is 24×24).
     const floor = skin.floors.get(key({ r, c }))
-    const texture = floor ? terrainKey(d.theme, floor.sheet) : transitKey(tile)
+    const texture = floor ? terrainKey(d.theme, floor.sheet) : PORTAL_KEY
     const shade = (wall: Pos, w: number, h: number, dy = 0) => this.shadows.push({
       rect: this.scene.add.rectangle(x, y + dy, w, h, 0x000000, SHADOW_ALPHA).setOrigin(0).setDepth(DEPTH.shadow),
       floor: { r, c }, wall,
@@ -87,8 +87,9 @@ export class MapLayer {
     const out: Phaser.GameObjects.Image[] = [
       this.scene.add.image(x, y, texture, floor?.frame).setOrigin(0).setDisplaySize(TILE, TILE).setDepth(DEPTH.map),
     ]
-    if (tile === 'C') {
-      out.push(this.scene.add.image(x, (r + 1) * TILE, voxelTexture(this.scene.textures, CAVE_MODEL)).setOrigin(0, 1).setDepth(rowDepth(r)))
+    if (tile === 'C' || tile === 'U') {
+      const model = tile === 'C' ? CAVE_MODEL : STAIRS_UP_MODEL
+      out.push(this.scene.add.image(x, (r + 1) * TILE, voxelTexture(this.scene.textures, model)).setOrigin(0, 1).setDepth(rowDepth(r)))
     }
     return out
   }

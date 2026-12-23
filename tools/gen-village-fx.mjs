@@ -1,5 +1,6 @@
 // Generates Adventure Mode's special village & cave visual assets:
 //   public/assets/terrains/cave_voxel.png           3D voxel cave entrance (slices, like chest.png)
+//   public/assets/terrains/stairs_up_voxel.png      3D voxel stone stairs climbing up into a lit doorway against a wall
 //   public/assets/terrains/village/fountain_fx.png  10-frame 40x40 animated water jets & ripples for the 2x2 fountain
 //   public/assets/items/wild_berry.png              16x16 wild forest berries icon
 //   public/assets/items/forest_apple.png            16x16 crisp forest apple icon
@@ -54,6 +55,43 @@ function caveEntrance() {
     m.box(tx, 3, 18, tx, 5, 18, WOOD[1])
     m.set(tx, 6, 18, glow(FIRE[1])).set(tx, 7, 18, glow(FIRE[2]))
     m.set(tx, 5, 19, WOOD[0]).set(tx, 6, 19, glow(FIRE[0]))
+  }
+  return m
+}
+
+/** 3D voxel stairs climbing UP against a north wall into a warm sunlit archway/exit. */
+function stairsUp() {
+  const STONE = pal('#2b2826', '#46423d', '#635e56', '#857f74', '#aba496', '#cfc6b0')
+  const LIGHT = pal('#e0c478', '#f5e2a4', '#fff8dc')
+  const m = model()
+
+  // Side stone parapet walls tapering down toward the front (+z)
+  for (let z = 0; z <= 18; z++) {
+    const h = Math.max(2, Math.round(14 - z * 0.65))
+    for (const [x0, x1] of [[2, 4], [15, 17]]) {
+      m.box(x0, 0, z, x1, h, z, (x, y) => mottle(STONE, y === h ? 4 : y < 2 ? 1 : 2, 71)(x, y, z))
+    }
+  }
+  // Stone doorway lintel against the north wall (z = 0..3) with warm daylight glowing through the exit
+  m.box(2, 12, 0, 17, 15, 3, mottle(STONE, 3, 72))
+  m.box(5, 7, 0, 14, 11, 1, (x, y) => glow(LIGHT[y >= 10 ? 2 : y >= 8 ? 1 : 0]))
+
+  // 5 ascending stone steps climbing from front (z=18, y=1) up toward the lit doorway at the north wall (z=2, y=9)
+  const steps = [
+    { z0: 15, z1: 18, top: 1 },
+    { z0: 12, z1: 14, top: 3 },
+    { z0: 9, z1: 11, top: 5 },
+    { z0: 5, z1: 8, top: 7 },
+    { z0: 1, z1: 4, top: 8 },
+  ]
+  for (let idx = 0; idx < steps.length; idx++) {
+    const { z0, z1, top } = steps[idx]
+    const lit = idx >= 3 ? 5 : idx >= 2 ? 4 : 3
+    m.box(5, 0, z0, 14, top, z1, (x, y, z) => {
+      if (y === top && idx === 4 && z <= 3) return glow(LIGHT[0])
+      if (y === top) return mottle(STONE, lit, 73)(x, y, z)
+      return mottle(STONE, Math.max(1, lit - 2), 74)(x, y, z)
+    })
   }
   return m
 }
@@ -183,8 +221,10 @@ mkdirSync('public/assets/items', { recursive: true })
 
 const caveSheet = slices([caveEntrance()])
 await save('public/assets/terrains/cave_voxel.png', caveSheet.w, caveSheet.h, caveSheet.d)
+const stairsSheet = slices([stairsUp()])
+await save('public/assets/terrains/stairs_up_voxel.png', stairsSheet.w, stairsSheet.h, stairsSheet.d)
 const fx = fountainFx()
 await save('public/assets/terrains/village/fountain_fx.png', fx.w, fx.h, fx.d)
 await save('public/assets/items/wild_berry.png', wildBerry.w, wildBerry.h, wildBerry.d)
 await save('public/assets/items/forest_apple.png', forestApple.w, forestApple.h, forestApple.d)
-console.log('Generated cave_voxel.png, fountain_fx.png, wild_berry.png, forest_apple.png')
+console.log('Generated cave_voxel.png, stairs_up_voxel.png, fountain_fx.png, wild_berry.png, forest_apple.png')

@@ -7,7 +7,7 @@ import { fogDistance, isFogged } from '../render/relief'
 import { dungeonSkin, FLOOR_SKINS, WALL_SUFFIXES, WALL_VARIANTS } from '../render/skin'
 import type { FloorSkin } from '../render/skin'
 import { propRef } from '../render/voxel-models'
-import { CAVE_MODEL, FOUNTAIN_FX, terrainKey, transitKey } from '../scenes/BootScene'
+import { CAVE_MODEL, FOUNTAIN_FX, PORTAL_KEY, STAIRS_UP_MODEL, terrainKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { FACE_ROW, inLineWithFloor, roofKey, STRETCH, WALL_H, wallCutout, wallFaces } from './geometry'
 import { addVoxels } from './voxel-mesh'
@@ -57,10 +57,11 @@ export class MapLayer3D {
       const floor = skin.floors.get(at)
       const wall = skin.walls.get(at)
       const mesh = floor ? this.world.addPlane(c, 0, r, 1, 1, atlas, floorFrame(floor))
-        : wall === undefined ? this.world.addPlane(c, 0, r, 1, 1, transitKey(tile)).setLighting(false)
+        : wall === undefined ? this.world.addPlane(c, 0, r, 1, 1, PORTAL_KEY).setLighting(false)
         : this.addWall(d, atlas, wall, { r, c })
       const parts: (Mesh | Phaser.GameObjects.Billboard3D)[] = [mesh]
       if (tile === 'C') parts.push(...addVoxels(this.world, this.scene.textures, CAVE_MODEL, c, r))
+      if (tile === 'U') parts.push(...addVoxels(this.world, this.scene.textures, STAIRS_UP_MODEL, c, r))
       const prop = d.props[at]
       if (prop) parts.push(...addVoxels(this.world, this.scene.textures, propRef(d.theme, prop), c, r))
       if (prop === 'fountain_nw') {
@@ -93,12 +94,12 @@ export class MapLayer3D {
       if (tile === undefined) continue
       const visible = !isFogged(s, { r, c })
       for (const mesh of meshes) mesh.setVisible(visible)
-      if (visible && tile !== 'P' && tile !== 'U') { // portals stand out even at the edge
+      if (visible && tile !== 'P') { // stairs down stand out even at the edge
         const light = fogDistance(s, { r, c }, EDGE_TINTS.length - 1)
         const propTints = s.searched.get(k) === null ? SEARCHED_TINTS : EDGE_TINTS
         meshes.forEach((mesh, i) => {
           if (!('tint' in mesh)) return
-          const tint = (i && tile !== 'C' ? propTints : EDGE_TINTS)[light]
+          const tint = (i && tile !== 'C' && tile !== 'U' ? propTints : EDGE_TINTS)[light]
           if (mesh.tint !== tint) mesh.setTint(tint)
         })
       }
