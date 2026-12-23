@@ -236,17 +236,26 @@ body { overscroll-behavior: none; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
 .toast--out { animation: toast-out 400ms ease-in forwards; } /* FADE_MS in toasts.ts */
 @keyframes toast-out { to { opacity: 0; } }
-/* Quest log button (tools/gen-log-button.mjs): sits where the toasts go, while there are none. */
-#ui .log-button {
+/* Quest log and bag buttons (tools/gen-log-button.mjs): sit where the toasts go, while there are none. */
+.hud-buttons {
   position: absolute;
   left: calc(var(--safe-left) + var(--ui-gap));
   bottom: calc(var(--safe-bottom) + 2 * var(--ui-gap) + 2 * var(--skill-slot) + var(--skill-gap));
-  width: 44px;
-  height: 44px;
-  background: url('/assets/ui/hud/log-button.png') center / contain no-repeat;
+  display: flex;
+  gap: var(--skill-gap);
   animation: toast-in 120ms ease-out;
 }
-#ui .log-button:active { filter: brightness(1.4); }
+.hud-buttons[hidden] { display: none; }
+#ui .log-button,
+#ui .bag-button {
+  width: 44px;
+  height: 44px;
+  background: center / contain no-repeat;
+}
+#ui .log-button { background-image: url('/assets/ui/hud/log-button.png'); }
+#ui .bag-button { background-image: url('/assets/ui/hud/bag-button.png'); }
+#ui .log-button:active,
+#ui .bag-button:active { filter: brightness(1.4); }
 
 /* ---------- Skills bar (bottom-left, left thumb) ---------- */
 .skills-bar {
@@ -925,12 +934,13 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   }
 
   .toasts,
-  #ui .log-button {
+  .hud-buttons {
     left: 0;
     right: 0;
     margin-inline: auto;
     bottom: calc(var(--safe-bottom) + var(--hud-margin));
   }
+  .hud-buttons { width: max-content; }
   .toasts {
     align-items: center;
     max-width: min(420px, calc(100vw - var(--vitals-w) - var(--rail-w) - 4 * var(--hud-margin)));

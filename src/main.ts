@@ -113,7 +113,7 @@ function startRun(from: string | SaveData): void {
   mountMinimapHud(ui, controller, bus, () => openMinimap(panels), abort.signal)
   mountHud(ui, controller, bus, { onMenu })
   mountTargetCard(ui, controller, bus)
-  const toasts = createToasts(ui, () => openQuestLog(panels, log))
+  const toasts = createToasts(ui, () => openQuestLog(panels, log), () => openBag(panels))
   bus.on('toast', (e) => toasts.push(e.text))
   mountSkillsBar(ui, controller, bus)
   mountDpad(ui, controller, bus)
