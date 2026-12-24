@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GameState, Tile } from '../../src/core/types'
-import { DEPTH, fogDistance, coveringWalls, floorShadows, rowDepth, shadowVisible, WALL_H, wallDepth, wallPieces } from '../../src/game/render/relief'
+import { DEPTH, fogDistance, coveringWalls, floorShadows, raisedFacePieces, rowDepth, shadowVisible, WALL_H, wallDepth, wallPieces } from '../../src/game/render/relief'
 
 const TILE = 20
 
@@ -19,6 +19,15 @@ describe('wallPieces', () => {
   it('marks as cap only the strip over the cell to the north', () => {
     const caps = wallPieces(true).filter((p) => p.cap)
     expect(caps).toEqual([{ dy: -WALL_H, srcY: 0, srcH: WALL_H, cap: true }])
+  })
+
+  it('raises the front by repeating its first rows, then drawing the whole face', () => {
+    const pieces = raisedFacePieces()
+    expect(pieces).toEqual([
+      { srcY: 12, srcH: WALL_H },
+      { srcY: 12, srcH: TILE - 12 },
+    ])
+    expect(pieces.reduce((n, p) => n + p.srcH, 0)).toBe(TILE - 12 + WALL_H)
   })
 })
 

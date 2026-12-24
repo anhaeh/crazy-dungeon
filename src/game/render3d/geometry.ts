@@ -1,6 +1,6 @@
 import { key } from '../../core/types'
 import type { Pos, Tile, WallSprite } from '../../core/types'
-import { WALL_H as RELIEF_WALL_H } from '../render/relief'
+import { FACE_H, FRONT_ROW } from '../render/relief'
 import type { Zone } from '../render/stars'
 import { TILE, tilesAcross } from '../zoom'
 
@@ -12,13 +12,13 @@ export const PITCH = rad(50)
 /** Vertical field of view, in degrees. */
 export const FOV = 35
 /** In the wall art, rows from here down are the south face. */
-export const FACE_ROW = 12
+export const FACE_ROW = FRONT_ROW
 /** Upright sprites look squashed from above; stretching them restores their drawn proportions. */
 export const STRETCH = 1 / Math.cos(PITCH)
 /** World height of one upright pixel on screen, shared by sprites, voxel props and walls. */
 export const PX_H = STRETCH / TILE
-/** Matches the 2D raised wall's front face (base face + relief lift) so walls keep the same proportion to NPCs. */
-export const WALL_H = (TILE - FACE_ROW + RELIEF_WALL_H) * PX_H
+/** Matches the 2D raised wall's front face (repeated rows + base face) so walls keep the same proportion to NPCs. */
+export const WALL_H = FACE_H * PX_H
 
 /** Where the camera sits, up and back from the point it looks at, to fit as many tiles in the width as the 2D view. */
 export function cameraOffset(width: number, height: number): { y: number; z: number } {

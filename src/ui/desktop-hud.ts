@@ -35,6 +35,7 @@ export function mountDesktopHud(
   const expText = h('span', { class: 'desk-xp__text' })
   const gold = h('span', { class: 'desk-status__gold-value' })
   const dungeon = h('span', { class: 'desk-status__floor' })
+  const campaign = h('span', { class: 'desk-status__campaign' })
 
   const slots: SkillSlotView[] = SKILL_HOTKEYS.map((key, i) => {
     const el = h('button', { class: 'desk-slot ui-control', type: 'button' })
@@ -66,6 +67,7 @@ export function mountDesktopHud(
         h('img', { src: `${ART}/icon-coins.png`, alt: '' }),
         gold,
       ),
+      campaign,
     ),
     menu,
     h('span', { class: 'desk-mapkey desk-keycap', 'aria-hidden': 'true' }, 'M'),
@@ -99,6 +101,8 @@ export function mountDesktopHud(
     expText.textContent = `EXP ${v.exp}/${v.nextExp}`
     gold.textContent = String(v.gold)
     dungeon.textContent = floorLabel(v.dungeon)
+    campaign.textContent = v.campaign
+    campaign.hidden = !v.campaign
     slots.forEach((slot, i) => {
       syncSkillSlot(slot, s, i)
       if (slot.el.classList.contains('is-disabled') || slot.el.classList.contains('is-empty')) {

@@ -2,7 +2,9 @@ export type Dir = 'up' | 'down' | 'left' | 'right'
 export interface Pos { r: number; c: number }
 export const key = (p: Pos) => `${p.r}_${p.c}`
 export type Tile = 0 | 1 | 2 | 3 | 'P' | 'C' | 'U'
-export type DungeonTheme = 'cave' | 'crypt' | 'plateau' | 'inferno'
+export type DungeonTheme = 'cave' | 'crypt' | 'plateau' | 'inferno' | 'swamp'
+/** A territory of Campaign Mode. Its name is not always its dungeon theme: see `MAP_THEME`. */
+export type CampaignMap = 'village' | 'swamp' | 'crypt' | 'frozen_village' | 'ashen_town' | 'ruins'
 export type Theme = DungeonTheme | 'village'
 export interface WallSprite { imageWall: string; dotClass: string; diagonalClass: string }
 export interface MonsterState { id: string; pos: Pos; kind: string; level: number; damage: number; alive: boolean }
@@ -30,8 +32,11 @@ export interface PlayerState {
 export type Marker = 'monster' | 'npc' | 'exit'
 /** The id of a prop is the key of its cell. */
 export type Selection = { kind: 'monster' | 'npc' | 'prop'; id: string } | null
-/** `classic`: one dungeon after another. `adventure`: a village hub, the dungeon is entered and left through portals. */
-export type GameMode = 'classic' | 'adventure'
+/**
+ * `classic`: one dungeon after another. `adventure`: a village hub, the dungeon is entered and left through portals.
+ * `campaign`: Adventure Mode where every floor belongs to one map (theme) until enough kills open the next one.
+ */
+export type GameMode = 'classic' | 'adventure' | 'campaign'
 /** The captain's bounty: slay `target` monsters, then come back for the reward. */
 export interface Quest { target: number; kills: number; gold: number; exp: number }
 /** Persisted state of a visited dungeon floor in Adventure Mode, so going up and down keeps progress. */
@@ -41,10 +46,14 @@ export interface FloorSnapshot {
   searched: Map<string, string | null>
   fogEnabled: boolean
 }
+/** Campaign progress: `order[index]` is the current map; `cleared` once its kills are done, until the hero goes back down. */
+export interface CampaignState { order: CampaignMap[]; index: number; kills: number; cleared: boolean }
 export interface AdventureState {
   floors: Record<number, FloorSnapshot>
   quest: Quest | null
   questsDone: number
+  /** Only in Campaign Mode. */
+  campaign?: CampaignState
 }
 export interface GameState {
   phase: 'playing' | 'dead' | 'won'

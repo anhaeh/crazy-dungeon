@@ -11,9 +11,13 @@ export interface GenInput {
   number: number; area: number; playerLevel: number; learnedSkills: string[]; seed: number
   /** Adventure Mode: spawn only monsters native to the floor's theme. Classic leaves this false. */
   themed?: boolean
+  /** Campaign Mode: the floor's theme, instead of a random one. */
+  theme?: DungeonTheme
 }
 
+/** Classic floors keep the original four themes so old seeds still build the same dungeon. */
 const THEMES: DungeonTheme[] = ['cave', 'crypt', 'plateau', 'inferno']
+const ADVENTURE_THEMES: DungeonTheme[] = [...THEMES, 'swamp']
 /** Original 9 regular monsters for Classic Mode (order kept exact for save-seed determinism). */
 const CLASSIC_MONSTER_KINDS = ['goblin', 'golem', 'gorgon', 'imp', 'bat', 'leech', 'goblin_marauder', 'viper', 'black_knight']
 /** All non-boss monsters (including the expanded goblin clan) available for themed Adventure Mode floors. */
@@ -56,7 +60,8 @@ function take<T>(rng: Rng, arr: T[]): T {
 export function generateDungeon(i: GenInput): DungeonState {
   if (i.number % 6 === 0) return generateBossRoom(i)
   const rng = createRng(i.seed)
-  const theme = rng.pick(THEMES)
+  const rolled = rng.pick(i.themed ? ADVENTURE_THEMES : THEMES) // rolled even when forced, so the rest of the seed stays put
+  const theme = i.theme ?? rolled
   const roomCount = rng.pick([7, 9, 11, 13])
   const { tiles, start } = createMaze(roomCount, i.seed, rng)
   const wallSprites = computeWallSprites(tiles)

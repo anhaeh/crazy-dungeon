@@ -15,6 +15,7 @@ import { crypt } from './terrains/crypt.mjs'
 import { inferno } from './terrains/inferno.mjs'
 import { filled, get, image, N, paste, set } from './terrains/lib.mjs'
 import { plateau } from './terrains/plateau.mjs'
+import { swamp } from './terrains/swamp.mjs'
 import { village } from './terrains/village.mjs'
 
 // A theme provides:
@@ -23,7 +24,7 @@ import { village } from './terrains/village.mjs'
 // foot, decorA, decorB, motifs: drawings over the plain floor.
 // rim: [shade, mid, light, bright] of the wall's edge; rimAt(o) picks its colour.
 // wobble: inward offset of each edge, 0 at both ends so tiles join. corner: radius.
-const THEMES = { cave, crypt, plateau, inferno, village }
+const THEMES = { cave, crypt, plateau, inferno, swamp, village }
 
 const LIP = 9 // row where a wall's top surface ends and its front face begins
 const FACE_TOP = LIP + 2 // the face spans rows 11..19

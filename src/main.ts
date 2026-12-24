@@ -6,7 +6,7 @@ import { createRng } from './core/rng'
 import { SaveError, areaOf, decodeSave, type SaveData } from './core/save'
 import { enterDungeon, loadGame, newGame } from './core/state'
 import { stats } from './core/stats'
-import type { GameEvent, GameMode, GameState } from './core/types'
+import type { CampaignMap, GameEvent, GameMode, GameState } from './core/types'
 import { createGame, showDungeon } from './game/config'
 import { chooseView, chosenView, hasWebGL, type ViewOption } from './game/view-mode'
 import { ASSETS_READY } from './game/scenes/BootScene'
@@ -30,6 +30,7 @@ import { runSummary } from './ui/share'
 import { showEndScreen } from './ui/screens/end-screen'
 import { showLoadScreen } from './ui/screens/load'
 import { showMainMenu } from './ui/screens/main-menu'
+import { showMapSelect } from './ui/screens/map-select'
 import { mountSkillsBar } from './ui/skills-bar'
 import { mountTargetCard } from './ui/target-card'
 import { createToasts } from './ui/toasts'
@@ -65,6 +66,7 @@ function showMenu(error?: string): void {
   showMainMenu(ui, {
     onNew: () => showClasses('classic'),
     onAdventure: () => showClasses('adventure'),
+    onCampaign: () => showClasses('campaign'),
     onBestiary: showBestiaryScreen,
     onLoad: showLoad,
     error,
@@ -80,7 +82,18 @@ function showLoad(): void {
 }
 
 function showClasses(mode: GameMode): void {
-  showClassSelect(ui, { onStart: (classId) => startRun(classId, mode), onBack: () => showMenu() })
+  showClassSelect(ui, {
+    onStart: (classId) => (mode === 'campaign' ? showMaps(classId) : startRun(classId, mode)),
+    onBack: () => showMenu(),
+  })
+}
+
+function showMaps(classId: string): void {
+  showMapSelect(ui, {
+    hero: classId,
+    onPick: (map) => startRun(classId, 'campaign', map),
+    onBack: () => showClasses('campaign'),
+  })
 }
 
 function stopRun(): void {
@@ -103,11 +116,11 @@ function scopedBus(bus: Bus): Bus & { dispose(): void } {
 }
 
 /** Starts a new run for a class, or resumes a save at the start of its dungeon. */
-function startRun(from: string | SaveData, mode: GameMode = 'classic'): void {
+function startRun(from: string | SaveData, mode: GameMode = 'classic', map?: CampaignMap): void {
   stopRun()
   ui.replaceChildren()
   const rng = createRng(Date.now())
-  const state = typeof from === 'string' ? newGame(from, rng, mode) : loadGame(from)
+  const state = typeof from === 'string' ? newGame(from, rng, mode, map) : loadGame(from)
   const bus = scopedBus(createBus())
   const controller = createController(state, bus, rng)
   const log = createQuestLog(state, bus)

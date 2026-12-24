@@ -3,7 +3,7 @@ import { monsterMaxHealth } from '../../core/rules/combat'
 import { key } from '../../core/types'
 import type { GameState, MonsterState, Pos, NpcType } from '../../core/types'
 import { monsters } from '../../data'
-import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
+import { itemKey } from '../scenes/BootScene'
 import { TILE } from '../zoom'
 import { Chest2D } from './chest-2d'
 import { FADING_NPCS } from './fx'
@@ -12,8 +12,6 @@ import type { HeroPose } from './hero-pose'
 import { MonsterPose } from './monster-pose'
 import { DEPTH, isFogged, rowDepth } from './relief'
 
-const LEVEL_COLOR = '#bfa561'
-const LEVEL_BG = '#000000eb'
 const HP_HEIGHT = 2
 const HP_COLOR = 0x960000
 const HP_BG = 0x000000
@@ -32,7 +30,7 @@ function fitToTile<T extends Phaser.GameObjects.Sprite | Phaser.GameObjects.Imag
   return o
 }
 
-export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite; hpFill: Phaser.GameObjects.Rectangle; hpBg: Phaser.GameObjects.Rectangle; level: Phaser.GameObjects.Text; pose: MonsterPose }
+export interface MonsterView { root: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite; hpFill: Phaser.GameObjects.Rectangle; hpBg: Phaser.GameObjects.Rectangle; pose: MonsterPose }
 
 /** One sprite per hero, monster, NPC and floor item, kept in sync with the state. */
 export class EntityLayer {
@@ -144,16 +142,8 @@ export class EntityLayer {
     sprite.play(k)
     const hpBg = this.scene.add.rectangle(0, TILE - HP_HEIGHT, TILE, HP_HEIGHT, HP_BG, 0.8).setOrigin(0)
     const hpFill = this.scene.add.rectangle(0, TILE - HP_HEIGHT, TILE, HP_HEIGHT, HP_COLOR).setOrigin(0)
-    const level = this.scene.add
-      .text(-2, 0, String(m.level), { fontFamily: PIXEL_FONT, fontSize: '8px', color: LEVEL_COLOR, backgroundColor: LEVEL_BG, padding: { x: 1, y: 0 }, resolution: this.scene.cameras.main.zoom })
-      .setOrigin(0)
-    const root = this.scene.add.container(0, 0, [this.shadow(TILE / 2, TILE), sprite, hpBg, hpFill, level])
-    return { root, sprite, hpFill, hpBg, level, pose: new MonsterPose(this.scene.anims, sprite, k) }
-  }
-
-  /** Redraws the level labels at the camera's zoom, so they aren't scaled up. */
-  setTextResolution(zoom: number): void {
-    for (const v of this.monsters.values()) v.level.setResolution(zoom)
+    const root = this.scene.add.container(0, 0, [this.shadow(TILE / 2, TILE), sprite, hpBg, hpFill])
+    return { root, sprite, hpFill, hpBg, pose: new MonsterPose(this.scene.anims, sprite, k) }
   }
 
   monster(id: string): MonsterView | undefined {

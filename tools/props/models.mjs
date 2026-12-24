@@ -249,6 +249,84 @@ const inferno = () => {
   }
 }
 
+const swamp = () => {
+  const BARK = pal('#1a1510', '#2a2219', '#3a3022', '#4d412e')
+  const MOSS = pal('#1a2810', '#273c16', '#36521d', '#4d6c28')
+  const MUD = pal('#17180f', '#27291b', '#3b3c28')
+  const WATER = pal('#102019', '#21392c', '#44705a')
+  const REED = pal('#3c3c18', '#5c5a26', '#837c36')
+  const CAT = pal('#3a200e', '#5a3418')
+  const WISP = pal('#2a5a44', '#5ea884', '#c4f0d0')
+  const bark = (seed) => mottle(BARK, 1, seed, 0.35)
+  const hanging = (m, x, y, z, len) => { for (let i = 0; i < len; i++) m.set(x, y - i, z, MOSS[i === len - 1 ? 0 : i % 3 === 1 ? 2 : 1]) }
+  const reeds = (m, spots, seed) => {
+    for (const [x, z, h] of spots) {
+      m.box(x, 0, z, x, h, z, (a, y) => REED[y > h - 3 ? 2 : y > 2 ? 1 : 0])
+      if ((x + z + seed) % 2) m.box(x, h - 2, z, x, h, z, (a, y) => CAT[y === h ? 0 : 1])
+    }
+  }
+  const pool = (m, x, z, rx, rz, seed) => m.fill((a, y, c) => y === 0 && ((a - x) / rx) ** 2 + ((c - z) / rz) ** 2 <= 1 - grain(a, 0, c, seed) * 0.25, (a, y, c) => WATER[grain(a, 1, c, seed) < 0.1 ? 2 : (a + c) % 5 === 0 ? 1 : 0])
+  return {
+    dead_tree() { // drowned cypress, bearded with moss
+      const m = model()
+      for (const [x, z] of [[4, 13], [15, 13], [6, 5], [14, 6], [9, 16]]) m.rod([9.5, 2, 9.5], [x, 0, z], 2, 0.8, bark(1))
+      m.rod([9.5, 0, 9.5], [9, 10, 9], 2.6, 1.5, bark(2)).rod([9, 9, 9], [3, 14, 10], 1.3, 0.5, bark(3)).rod([9, 8, 9], [16, 13, 8], 1.2, 0.5, bark(4)).rod([9, 10, 9], [10, 15, 7], 1, 0.4, BARK[2])
+      m.rod([5, 12.5, 10], [3, 15, 13], 0.7, 0.4, BARK[1]).rod([14, 11.5, 8], [17, 15, 11], 0.7, 0.4, BARK[1])
+      for (const [x, y, z, len] of [[4, 13, 11, 6], [6, 12, 10, 4], [15, 12, 9, 7], [13, 11, 9, 3], [10, 14, 8, 5], [17, 14, 11, 4], [3, 14, 13, 5]]) hanging(m, x, y, z, len)
+      return m.tint((x, y, z) => y < 3 && grain(x, y, z, 5) < 0.4, MOSS[1])
+    },
+    totem() { // a warning planted by the bog folk
+      const m = model()
+      m.ball(MID, 0, 9, 5, 1.6, 4.4, mottle(MUD, 1, 6))
+      m.turn(MID, 9, 0, 13, 1.6, bark(7)).box(5, 11, 9, 14, 11, 9, BARK[2])
+      skull(m, 7, 12, 11)
+      m.set(8, 14, 11, glow(WISP[1])).set(10, 14, 11, glow(WISP[1]))
+      for (const [x, len] of [[5, 5], [14, 4], [7, 3], [12, 6]]) { m.set(x, 10, 10, BONE[2]); hanging(m, x, 9, 10, len) }
+      for (const [x, y] of [[9, 7], [10, 5], [9, 3]]) m.set(x, y, 11, BONE[3])
+      return m
+    },
+    cattails() {
+      const m = model()
+      pool(m, 9.5, 10, 8, 6.5, 8)
+      reeds(m, [[4, 8, 7], [6, 6, 8], [5, 11, 5], [9, 5, 8], [12, 7, 6], [14, 9, 8], [15, 12, 5], [8, 13, 4], [11, 15, 6], [3, 14, 4]], 1)
+      return m
+    },
+    rotten_log() {
+      const m = model()
+      m.fill((x, y, z) => x >= 1 && x <= 18 && Math.hypot(y - 3, z - 10 + (x - 9) * 0.15) <= 3.4 - (x > 15 ? (x - 15) * 0.3 : 0), (x, y, z) => (x === 1 ? BARK[3] : x % 5 === 2 ? BARK[0] : bark(9)(x, y, z)))
+      m.tint((x, y, z) => x === 1 && Math.hypot(y - 3, z - 11.2) < 2, MUD[0])
+      m.tint((x, y, z) => !m.has(x, y + 1, z) && grain(x, 0, z, 10) < 0.35, (x, y, z) => MOSS[grain(x, y, z, 11) < 0.3 ? 3 : 2])
+      for (const [x, z] of [[5, 13], [11, 14], [15, 12]]) m.box(x - 1, 3, z, x + 1, 3, z + 1, glow(WISP[1])).set(x, 4, z, glow(WISP[2]))
+      return m
+    },
+    cypress_knees() { // roots breaking out of the water
+      const m = model()
+      pool(m, MID, 10, 8.5, 7, 12)
+      for (const [x, z, h, r] of [[6, 7, 6, 2.2], [12, 6, 4, 1.8], [14, 12, 7, 2.4], [7, 14, 3, 1.6], [10, 10, 5, 1.9]])
+        m.turn(x, z, 0, h, (y) => r * (1 - (y / (h + 1)) ** 1.5) + 0.4, (a, y, c) => (y === h ? BARK[3] : bark(13)(a, y, c)))
+      return m.tint((x, y, z) => y === 1 && grain(x, y, z, 14) < 0.6, MOSS[1])
+    },
+    cauldron() { // a hag's brew, still bubbling
+      const m = model()
+      for (const [x, z] of [[4, 6], [15, 6], [MID, 16]]) m.box(x, 0, z, x, 1, z, BARK[1])
+      m.turn(MID, 10, 0, 0, 3, glow(FIRE[0])).set(9, 0, 10, glow(FIRE[1]))
+      m.turn(MID, 10, 1, 6, (y) => 3.5 + Math.sin((y / 6.5) * Math.PI) * 2.4, (x, y, z) => IRON[y > 4 && grain(x, y, z, 19) < 0.3 ? 1 : 0])
+      m.fill((x, y, z) => y === 7 && Math.abs(Math.hypot(x - MID, z - 10) - 5) < 0.75, IRON[1])
+      m.turn(MID, 10, 6, 6, 4.4, (x, y, z) => glow(WISP[grain(x, 0, z, 15) < 0.2 ? 2 : grain(x, 1, z, 15) < 0.5 ? 1 : 0]))
+      return m.set(8, 7, 9, glow(WISP[2])).set(11, 7, 11, glow(WISP[2]))
+    },
+    sunken_bones() {
+      const m = model()
+      m.ball(MID, 0, 10, 8.4, 1.6, 7, mottle(MUD, 1, 16))
+      pool(m, 7, 13, 5, 3.5, 17)
+      for (let i = 0; i < 5; i++) m.rod([5 + i * 2.6, 0, 7], [4 + i * 2.6, 4 - Math.abs(i - 2) * 0.6, 10], 0.6, 0.5, BONE[3 - (i % 2)])
+      m.rod([4, 1, 7], [17, 1, 7], 0.8, 0.8, BONE[2])
+      skull(m, 13, 0, 15)
+      return m.tint((x, y, z) => y === 0 && grain(x, y, z, 18) < 0.3, MOSS[1])
+    },
+  }
+}
+
 const village = (p, c) => {
   const PLASTER = pal('#9a8c72', '#b8aa90', '#d0c4aa')
   const THATCH = pal('#5a3e18', '#7d5922', '#a0762c', '#c2983e')
@@ -533,5 +611,6 @@ export const PROPS = {
   crypt: crypt(),
   plateau: p,
   inferno: inferno(),
+  swamp: swamp(),
   village: village(p, c),
 }

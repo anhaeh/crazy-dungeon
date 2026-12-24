@@ -336,4 +336,20 @@ describe('Adventure Mode cave and multi-floor navigation', () => {
     }
     expect(sawCrossTheme).toBe(true)
   })
+
+  it('only Adventure Mode builds swamp floors, and they are filled with swamp creatures', () => {
+    const swamps = []
+    for (let seed = 1; seed <= 60; seed++) {
+      const input = { number: 2, area: 1, playerLevel: 1, learnedSkills: [], seed }
+      expect(generateDungeon(input).theme).not.toBe('swamp')
+      const adv = generateDungeon({ ...input, themed: true })
+      if (adv.theme === 'swamp') swamps.push(adv)
+    }
+    expect(swamps.length).toBeGreaterThan(0)
+    for (const d of swamps) {
+      const swampProps = propsData.swamp.map((p) => p.id)
+      for (const id of Object.values(d.props)) expect(swampProps).toContain(id)
+      for (const m of d.monsters) expect(monstersData[m.kind].habitats).toContain('swamp')
+    }
+  })
 })

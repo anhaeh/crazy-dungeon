@@ -50,7 +50,7 @@
     "health": 55,
     "attack": 3,
     "gold": 50,
-    "habitats": ["cave", "crypt"],
+    "habitats": ["cave", "crypt", "swamp"],
     "lore": "Bloated subterranean parasites thriving in flooded passages and damp ossuaries. Thick hide makes them surprisingly hard to put down."
   },
   "viper": {
@@ -59,7 +59,7 @@
     "health": 40,
     "attack": 3,
     "gold": 45,
-    "habitats": ["plateau", "inferno"],
+    "habitats": ["plateau", "inferno", "swamp"],
     "lore": "Coiled serpents sunning atop cracked flagstones and ash-choked ledges. They strike with blinding speed at anything that crosses their path."
   },
   "goblin_marauder": {
@@ -78,7 +78,7 @@
     "attack": 4,
     "gold": 50,
     "habitats": ["cave", "crypt"],
-    "lore": "Self-taught hedge-casters draped in stolen wizard robes, channeling volatile purple sparks through cracked focus orbs."
+    "lore": "Tunnel hedge-wizards who hide their bald domes under stolen pointed hats, coaxing violet sparks from a cracked orb lashed to a gnarled staff."
   },
   "goblin_rogue": {
     "name": "Goblin Rogue",
@@ -87,7 +87,7 @@
     "attack": 4,
     "gold": 45,
     "habitats": ["cave", "plateau"],
-    "lore": "Shadow-cloaked cutthroats who coat their twin daggers in cave-mold venom and strike from the darkest corners of the corridor."
+    "lore": "Masked cutthroats of the clan: a strip of black cloth over the eyes, a knife in each fist and cave-mold venom smeared on every blade."
   },
   "goblin_archer": {
     "name": "Goblin Archer",
@@ -96,7 +96,7 @@
     "attack": 3,
     "gold": 40,
     "habitats": ["plateau", "cave"],
-    "lore": "Keen-eyed skirmishers crowned with stolen red feathers. They loiter behind ruins and loose crooked arrows in sudden volleys."
+    "lore": "Clan scouts with a red feather tucked behind one ear and a quiver of crooked arrows, loosing from the dark before slipping away."
   },
   "goblin_shaman": {
     "name": "Goblin Shaman",
@@ -105,7 +105,7 @@
     "attack": 4,
     "gold": 55,
     "habitats": ["plateau", "crypt"],
-    "lore": "Bone-masked mystics who commune with restless cave spirits, brandishing glowing fetishes that sear flesh with pale green fire."
+    "lore": "Wears the skull of a horned beast on its dome and paints its face bone white. Its totem burns with the green fire of cave spirits."
   },
   "goblin_brute": {
     "name": "Goblin Brute",
@@ -114,7 +114,187 @@
     "attack": 5,
     "gold": 60,
     "habitats": ["cave", "inferno"],
-    "lore": "Hulking warband enforcers armored in salvaged iron pauldrons and horned helms, swinging spiked clubs heavy enough to crack stone."
+    "lore": "The biggest bruiser of the warband, its dome criss-crossed with stitched scars, shouldering a spiked iron pauldron and a studded club."
+  },
+  "gremblin_mage": {
+    "name": "Gremblin Mage",
+    "image": "GremblinMage",
+    "health": 28,
+    "attack": 4,
+    "gold": 50,
+    "habitats": ["cave", "crypt"],
+    "lore": "Gremblins are the goblins' gaunt, flat-skulled cousins. Their hedge-casters drape themselves in stolen wizard robes, channeling volatile purple sparks through cracked focus orbs."
+  },
+  "gremblin_rogue": {
+    "name": "Gremblin Rogue",
+    "image": "GremblinRogue",
+    "health": 30,
+    "attack": 4,
+    "gold": 45,
+    "habitats": ["cave", "plateau"],
+    "lore": "Shadow-cloaked gremblin cutthroats who coat their twin daggers in cave-mold venom and strike from the darkest corners of the corridor."
+  },
+  "gremblin_archer": {
+    "name": "Gremblin Archer",
+    "image": "GremblinArcher",
+    "health": 26,
+    "attack": 3,
+    "gold": 40,
+    "habitats": ["plateau", "cave"],
+    "lore": "Keen-eyed gremblin skirmishers crowned with stolen red feathers. They loiter behind ruins and loose crooked arrows in sudden volleys."
+  },
+  "gremblin_shaman": {
+    "name": "Gremblin Shaman",
+    "image": "GremblinShaman",
+    "health": 36,
+    "attack": 4,
+    "gold": 55,
+    "habitats": ["plateau", "crypt"],
+    "lore": "Bone-masked gremblin mystics who commune with restless cave spirits, brandishing glowing fetishes that sear flesh with pale green fire."
+  },
+  "gremblin_brute": {
+    "name": "Gremblin Brute",
+    "image": "GremblinBrute",
+    "health": 50,
+    "attack": 5,
+    "gold": 60,
+    "habitats": ["cave", "inferno"],
+    "lore": "Hulking gremblin enforcers armored in salvaged iron and horned helms, swinging spiked clubs heavy enough to crack stone."
+  },
+  "skeleton": {
+    "name": "Skeleton",
+    "image": "Skeleton",
+    "health": 30,
+    "attack": 3,
+    "gold": 40,
+    "habitats": ["crypt", "cave"],
+    "lore": "Rank-and-file dead raised from the ossuaries, still clutching the notched sword and battered shield they were buried with."
+  },
+  "skeleton_archer": {
+    "name": "Skeleton Archer",
+    "image": "SkeletonArcher",
+    "health": 26,
+    "attack": 3,
+    "gold": 40,
+    "habitats": ["crypt", "plateau"],
+    "lore": "Hooded bowmen who never tire and never blink. Their glowing sockets track a mark down the longest corridor before the string sings."
+  },
+  "skeleton_mage": {
+    "name": "Skeleton Mage",
+    "image": "SkeletonMage",
+    "health": 28,
+    "attack": 4,
+    "gold": 50,
+    "habitats": ["crypt", "inferno"],
+    "lore": "Necromancers who outlived their own flesh, wrapped in deep blue robes and hurling bolts of cold soulfire from a crowned staff."
+  },
+  "skeleton_knight": {
+    "name": "Skeleton Knight",
+    "image": "SkeletonKnight",
+    "health": 45,
+    "attack": 4,
+    "gold": 60,
+    "habitats": ["crypt", "plateau"],
+    "lore": "Fallen champions bound by an oath that outlasted death, still marching in rusted plate under a crimson tabard and a gilded cross."
+  },
+  "skeleton_berserker": {
+    "name": "Skeleton Berserker",
+    "image": "SkeletonBerserker",
+    "health": 38,
+    "attack": 5,
+    "gold": 55,
+    "habitats": ["inferno", "cave"],
+    "lore": "Horned raiders whose fury burned so hot it kept their bones standing. Painted in red, they hack at anything with an axe in each fist."
+  },
+  "skeleton_lancer": {
+    "name": "Skeleton Lancer",
+    "image": "SkeletonLancer",
+    "health": 34,
+    "attack": 4,
+    "gold": 45,
+    "habitats": ["plateau", "crypt"],
+    "lore": "Old border pikemen in wide kettle hats, holding the line with a spear and a tattered red pennant long after the war was lost."
+  },
+  "skeleton_gravedigger": {
+    "name": "Skeleton Gravedigger",
+    "image": "SkeletonGravedigger",
+    "health": 32,
+    "attack": 3,
+    "gold": 50,
+    "habitats": ["crypt", "cave"],
+    "lore": "It dug every grave in the catacombs and still makes its rounds by the light of a sickly lantern, swinging a rusty shovel at intruders."
+  },
+  "malign_crocodile": {
+    "name": "Malign Crocodile",
+    "image": "MalignCrocodile",
+    "health": 48,
+    "attack": 5,
+    "gold": 60,
+    "habitats": ["swamp"],
+    "lore": "It lies still under the black water for days, red eyes barely breaking the surface, until something warm wades close enough to drag under."
+  },
+  "dark_basilisk": {
+    "name": "Basilisk of Darkness",
+    "image": "DarkBasilisk",
+    "health": 42,
+    "attack": 5,
+    "gold": 65,
+    "habitats": ["swamp"],
+    "lore": "A crowned serpent-lizard born from a toad-hatched egg in the dark. Its violet gaze does not turn flesh to stone: it hollows out the light behind your eyes."
+  },
+  "tormented_slime_green": {
+    "name": "Tormented Slime (Green)",
+    "image": "TormentedSlimeGreen",
+    "health": 34,
+    "attack": 3,
+    "gold": 40,
+    "habitats": ["swamp"],
+    "lore": "Swamp ooze that swallowed a drowned adventurer and never finished digesting him. His bones still drift inside it, and it weeps acid for both of them."
+  },
+  "tormented_slime_amber": {
+    "name": "Tormented Slime (Amber)",
+    "image": "TormentedSlimeAmber",
+    "health": 40,
+    "attack": 3,
+    "gold": 50,
+    "habitats": ["swamp"],
+    "lore": "A slow lump of living resin that hardened into crystal spikes. Beetles trapped inside it centuries ago still twitch whenever it moves."
+  },
+  "tormented_slime_purple": {
+    "name": "Tormented Slime (Purple)",
+    "image": "TormentedSlimePurple",
+    "health": 36,
+    "attack": 4,
+    "gold": 55,
+    "habitats": ["swamp"],
+    "lore": "Ooze touched by the void: three eyes that never blink, tendrils that grope at nothing, and motes of starlight that sink through it like silt."
+  },
+  "lizardman": {
+    "name": "Lizardman",
+    "image": "Lizardman",
+    "health": 38,
+    "attack": 4,
+    "gold": 50,
+    "habitats": ["swamp"],
+    "lore": "A hunched reptile warrior in a stolen leather vest. It keeps its steel-tipped spear level at all times and hisses before every thrust."
+  },
+  "scaled_serpent": {
+    "name": "Scaled Serpent",
+    "image": "ScaledSerpent",
+    "health": 55,
+    "attack": 4,
+    "gold": 55,
+    "habitats": ["swamp"],
+    "lore": "A swamp anaconda so dark blue it looks black under water. It does not bite to kill; it coils, and squeezes, and waits."
+  },
+  "tar_cobra": {
+    "name": "Tar Cobra",
+    "image": "TarCobra",
+    "health": 44,
+    "attack": 5,
+    "gold": 65,
+    "habitats": ["swamp"],
+    "lore": "A giant cobra whose scales drip with hot tar. The red marks on its hood are the last thing most travellers see before it spits."
   },
   "black_knight": {
     "name": "Black Knight",

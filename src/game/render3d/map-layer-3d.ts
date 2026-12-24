@@ -3,7 +3,7 @@ import { passiveHint } from '../../core/state'
 import { key } from '../../core/types'
 import type { Dungeon, GameState, Marker, Pos, Theme, WallSprite } from '../../core/types'
 import { MARKER_SHEET, markerAnim, markerStart } from '../render/markers'
-import { fogDistance, isFogged } from '../render/relief'
+import { FACE_H, fogDistance, isFogged, raisedFacePieces } from '../render/relief'
 import { dungeonSkin, FLOOR_SKINS, WALL_SUFFIXES, WALL_VARIANTS } from '../render/skin'
 import type { FloorSkin } from '../render/skin'
 import { propRef } from '../render/voxel-models'
@@ -167,7 +167,14 @@ export class MapLayer3D {
     const dot = src('solid_dot_n')
     for (let v = 0; v < WALL_VARIANTS; v++) {
       const wall = (suffix: string) => v * WALL_SUFFIXES.length + WALL_SUFFIXES.indexOf(suffix)
-      add(faceFrame(v), TILE - FACE_ROW, (x, y) => copy('walls', wall('_s'), x, y - FACE_ROW, FACE_ROW, TILE - FACE_ROW))
+      add(faceFrame(v), FACE_H, (x, y) => {
+        // Same composition as the 2D raise: repeat the first rows of the face, then the whole face.
+        let dy = 0
+        for (const p of raisedFacePieces()) {
+          copy('walls', wall('_s'), x, y + dy - p.srcY, p.srcY, p.srcH)
+          dy += p.srcH
+        }
+      })
       for (const ws of ROOFS) {
         const flat = ws.imageWall.replace('s', '')
         add(roofFrame(v, ws), TILE, (x, y) => {

@@ -1,12 +1,12 @@
 @font-face {
-  font-family: 'OpenSansPX';
-  src: url('/assets/font/OpenSansPXBold.ttf') format('truetype');
+  font-family: "OpenSansPX";
+  src: url("/assets/font/OpenSansPXBold.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
 }
 
 :root {
-  --ui-bg: rgba(0, 0, 0, .55);
+  --ui-bg: rgba(0, 0, 0, 0.55);
   --ui-gold: #c0a23b;
   --ui-min-btn: 56px;
   --ui-gap: 8px;
@@ -25,17 +25,33 @@
   --frame-shadow: 0 0 0 2px #000, inset 0 0 0 1px #000, inset 0 0 0 2px #2d2219;
 }
 
-html, body, #game { width: 100%; height: 100%; margin: 0; padding: 0; background: #000; overflow: hidden; }
-body { overscroll-behavior: none; }
-#game { touch-action: none; }
-#game canvas { image-rendering: pixelated; display: block; }
+html,
+body,
+#game {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: #000;
+  overflow: hidden;
+}
+body {
+  overscroll-behavior: none;
+}
+#game {
+  touch-action: none;
+}
+#game canvas {
+  image-rendering: pixelated;
+  display: block;
+}
 
 #ui {
   position: fixed;
   inset: 0;
   z-index: 10;
   pointer-events: none;
-  font-family: 'OpenSansPX', sans-serif;
+  font-family: "OpenSansPX", sans-serif;
   font-size: 16px;
   color: #fff;
   text-shadow: 0 2px 0 #000;
@@ -44,7 +60,10 @@ body { overscroll-behavior: none; }
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-#ui img { image-rendering: pixelated; -webkit-user-drag: none; }
+#ui img {
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+}
 #ui button {
   appearance: none;
   margin: 0;
@@ -66,12 +85,13 @@ body { overscroll-behavior: none; }
   position: relative;
   width: 168px;
   height: 24px;
-  background: url('/assets/ui/status_bar.png') center / 100% 100% no-repeat;
+  background: url("/assets/ui/status_bar.png") center / 100% 100% no-repeat;
   image-rendering: pixelated;
 }
 .hpbar__fill {
   height: 100%;
-  background: url('/assets/ui/red_status_bar.png') left center / 168px 24px no-repeat;
+  background: url("/assets/ui/red_status_bar.png") left center / 168px 24px
+    no-repeat;
   image-rendering: pixelated;
 }
 .hpbar__text {
@@ -94,7 +114,8 @@ body { overscroll-behavior: none; }
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--ui-gap);
-  padding: calc(var(--safe-top) + 6px) calc(var(--safe-right) + 8px) 0 calc(var(--safe-left) + 6px);
+  padding: calc(var(--safe-top) + 6px) calc(var(--safe-right) + 8px) 0
+    calc(var(--safe-left) + 6px);
 }
 /* Hero panel: pj-frame.png (623×213, heart and both frames in one piece) at 216×74, ending left of the corner map.
    Its windows, in art px: HP bar x 136–568 × y 63–101, stats x 31–587 × y 141–195. */
@@ -103,14 +124,39 @@ body { overscroll-behavior: none; }
   flex: none;
   width: 216px;
   height: 74px;
-  background: url('/assets/ui/hud/pj-frame.png') center / 100% 100% no-repeat;
+  background: url("/assets/ui/hud/pj-frame.png") center / 100% 100% no-repeat;
 }
-.hpbar--hud { position: absolute; left: 47px; top: 22px; width: 150px; height: 13px; background: none; }
-.hpbar--hud .hpbar__track { height: 100%; overflow: hidden; }
+.hpbar--hud {
+  position: absolute;
+  left: 47px;
+  top: 22px;
+  width: 150px;
+  height: 13px;
+  background: none;
+}
+.hpbar--hud .hpbar__track {
+  height: 100%;
+  overflow: hidden;
+}
 /* health-fill.png (247×51, opaque 238×41 at 4,5) sized to the 150×13 px window */
-.hpbar--hud .hpbar__fill { background: url('/assets/ui/hud/health-fill.png') -2.5px -1.6px / 156px 16.2px no-repeat; image-rendering: auto; }
-.hpbar--hud .hpbar__text { font-size: 14px; color: #f5e7cb; }
-.topbar__row { position: absolute; left: 11px; top: 49px; width: 193px; height: 19px; display: flex; white-space: nowrap; }
+.hpbar--hud .hpbar__fill {
+  background: url("/assets/ui/hud/health-fill.png") -2.5px -1.6px / 156px 16.2px
+    no-repeat;
+  image-rendering: auto;
+}
+.hpbar--hud .hpbar__text {
+  font-size: 14px;
+  color: #f5e7cb;
+}
+.topbar__row {
+  position: absolute;
+  left: 11px;
+  top: 49px;
+  width: 193px;
+  height: 19px;
+  display: flex;
+  white-space: nowrap;
+}
 .topbar__row > * {
   flex: 1 0 auto; /* share the spare width */
   display: inline-flex;
@@ -122,9 +168,37 @@ body { overscroll-behavior: none; }
   color: #f5e7cb;
 }
 /* Bronze dividers between the segments */
-.topbar__row > * + * { border-left: 2px solid #a07c48; }
+.topbar__row > * + * {
+  border-left: 2px solid #a07c48;
+}
+/* Campaign Mode: map and kills, just under the hero panel */
+.topbar__campaign {
+  position: absolute;
+  left: 14px;
+  top: calc(100% + 2px);
+  font-size: 13px;
+  color: var(--frame-gold);
+  text-shadow:
+    1px 1px 0 #000,
+    -1px 1px 0 #000,
+    1px -1px 0 #000,
+    -1px -1px 0 #000;
+  white-space: nowrap;
+}
+.desk-status__campaign {
+  color: var(--frame-gold);
+  text-shadow:
+    1px 1px 0 #000,
+    -1px 1px 0 #000,
+    1px -1px 0 #000,
+    -1px -1px 0 #000;
+}
 /* The kit art is drawn at ~4× and shown downscaled: smooth filtering, not nearest. */
-#ui .topbar__icon { width: 20px; height: 16px; image-rendering: auto; }
+#ui .topbar__icon {
+  width: 20px;
+  height: 16px;
+  image-rendering: auto;
+}
 #ui .topbar__menu {
   /* Pinned over the corner map's top-right corner, which rarely shows anything useful. */
   position: absolute;
@@ -132,9 +206,11 @@ body { overscroll-behavior: none; }
   right: calc(var(--safe-right) + 2px);
   width: 44px;
   height: 44px;
-  background: url('/assets/ui/hud/menu-button.png') center / contain no-repeat;
+  background: url("/assets/ui/hud/menu-button.png") center / contain no-repeat;
 }
-#ui .topbar__menu:active { filter: brightness(1.4); }
+#ui .topbar__menu:active {
+  filter: brightness(1.4);
+}
 
 /* ---------- Target card: the hero panel (.topbar__info) with a name row over the HP bar and the portrait instead of the heart ---------- */
 /* 216 px wide, within TARGET_CARD_RESERVE in minimap-hud.ts. */
@@ -143,12 +219,30 @@ body { overscroll-behavior: none; }
   top: calc(var(--safe-top) + 84px);
   left: calc(var(--safe-left) + 6px);
 }
-.target-card[hidden], .target-card__panel[hidden] { display: none; }
-.target-card__name { position: absolute; z-index: 1; left: 50px; top: 16px; line-height: 18px; white-space: nowrap; color: #f5e7cb; }
+.target-card[hidden],
+.target-card__panel[hidden] {
+  display: none;
+}
+.target-card__name {
+  position: absolute;
+  z-index: 1;
+  left: 50px;
+  top: 16px;
+  line-height: 18px;
+  white-space: nowrap;
+  color: #f5e7cb;
+}
 /* target-frame.png (tools/gen-target-frame.mjs): pj-frame.png 18 px taller, so the bar and the stats sit 18 px lower. */
-.target-card__panel { height: 92px; background-image: url('/assets/ui/hud/target-frame.png'); }
-.target-card__panel .hpbar--hud { top: 40px; }
-.target-card__stats { top: 67px; }
+.target-card__panel {
+  height: 92px;
+  background-image: url("/assets/ui/hud/target-frame.png");
+}
+.target-card__panel .hpbar--hud {
+  top: 40px;
+}
+.target-card__stats {
+  top: 67px;
+}
 /* Same gothic 9-slice as the skill slots (ability-slot.png, window 24–192 × 24–187), beside the name and the HP bar. */
 .target-card__frame {
   position: absolute;
@@ -159,18 +253,42 @@ body { overscroll-behavior: none; }
   height: 53px; /* down to the bottom of the HP bar's frame */
   box-sizing: border-box;
   border: 6px solid transparent;
-  border-image: url('/assets/ui/hud/ability-slot.png') 24 26 24 24 / 6px stretch;
+  border-image: url("/assets/ui/hud/ability-slot.png") 24 26 24 24 / 6px stretch;
   background: rgb(16 12 14) padding-box;
 }
-.target-card__portrait { width: 100%; height: 100%; display: block; object-fit: cover; }
-#ui .target-card__icon { width: 18px; height: 16px; object-fit: contain; image-rendering: auto; }
+.target-card__portrait {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+#ui .target-card__icon {
+  width: 18px;
+  height: 16px;
+  object-fit: contain;
+  image-rendering: auto;
+}
 /* NPCs have no stats: just the portrait with the name beside it. */
-.target-card--npc .target-card__frame { top: 0; height: 46px; }
-.target-card--npc .target-card__name { position: static; padding-left: 54px; line-height: 46px; }
+.target-card--npc .target-card__frame {
+  top: 0;
+  height: 46px;
+}
+.target-card--npc .target-card__name {
+  position: static;
+  padding-left: 54px;
+  line-height: 46px;
+}
 
 /* Props: like the NPCs, with the button under the name. */
-.target-card--prop .target-card__frame { top: 0; height: 46px; }
-.target-card--prop .target-card__name { position: static; padding-left: 54px; line-height: 20px; }
+.target-card--prop .target-card__frame {
+  top: 0;
+  height: 46px;
+}
+.target-card--prop .target-card__name {
+  position: static;
+  padding-left: 54px;
+  line-height: 20px;
+}
 #ui .target-card__interact {
   display: block;
   margin: 2px 0 0 54px;
@@ -179,20 +297,27 @@ body { overscroll-behavior: none; }
   padding: 0 6px;
   font-size: 16px;
   border: 8px solid transparent;
-  border-image: url('/assets/ui/hud/dialog-btn.png') 6 fill / 8px stretch;
+  border-image: url("/assets/ui/hud/dialog-btn.png") 6 fill / 8px stretch;
   box-sizing: border-box;
   color: #f5e7cb;
   line-height: 1;
   image-rendering: pixelated;
   cursor: pointer;
 }
-#ui .target-card__interact[hidden] { display: none; }
-#ui .target-card__interact:active { transform: translateY(2px); filter: brightness(1.3); }
+#ui .target-card__interact[hidden] {
+  display: none;
+}
+#ui .target-card__interact:active {
+  transform: translateY(2px);
+  filter: brightness(1.3);
+}
 
 /* ---------- Corner map (minimap-hud.ts): minimap-frame.png 9-slice, side from minimapHudBox ---------- */
 #ui .minimap-hud {
   position: absolute;
-  top: calc(var(--safe-top) + 6px); /* level with the HP bar; the ≡ button sits on its corner */
+  top: calc(
+    var(--safe-top) + 6px
+  ); /* level with the HP bar; the ≡ button sits on its corner */
   right: calc(var(--safe-right) + 6px);
   display: flex;
   align-items: center;
@@ -203,18 +328,24 @@ body { overscroll-behavior: none; }
   line-height: 0;
   border: 12px solid transparent;
   /* 233×234, window x 29–201 × y 33–200; corner studs live inside the slices */
-  border-image: url('/assets/ui/hud/minimap-frame.png') 33 31 33 29 / 12px stretch;
-  background: rgba(0, 0, 0, .7) padding-box;
+  border-image: url("/assets/ui/hud/minimap-frame.png") 33 31 33 29 / 12px
+    stretch;
+  background: rgba(0, 0, 0, 0.7) padding-box;
   image-rendering: auto;
 }
-#ui .minimap-hud:active { filter: brightness(1.3); }
+#ui .minimap-hud:active {
+  filter: brightness(1.3);
+}
 
 /* ---------- Toasts ---------- */
 .toasts {
   position: absolute;
   /* Right above the skills bar (2 rows × 3 columns), same left edge and width: clear of the D-pad. */
   left: calc(var(--safe-left) + var(--ui-gap));
-  bottom: calc(var(--safe-bottom) + 2 * var(--ui-gap) + 2 * var(--skill-slot) + var(--skill-gap));
+  bottom: calc(
+    var(--safe-bottom) + 2 * var(--ui-gap) + 2 * var(--skill-slot) +
+      var(--skill-gap)
+  );
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -233,29 +364,51 @@ body { overscroll-behavior: none; }
   cursor: pointer;
   animation: toast-in 120ms ease-out;
 }
-@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
-.toast--out { animation: toast-out 400ms ease-in forwards; } /* FADE_MS in toasts.ts */
-@keyframes toast-out { to { opacity: 0; } }
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.toast--out {
+  animation: toast-out 400ms ease-in forwards;
+} /* FADE_MS in toasts.ts */
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
 /* Quest log and bag buttons (tools/gen-log-button.mjs): sit where the toasts go, while there are none. */
 .hud-buttons {
   position: absolute;
   left: calc(var(--safe-left) + var(--ui-gap));
-  bottom: calc(var(--safe-bottom) + 2 * var(--ui-gap) + 2 * var(--skill-slot) + var(--skill-gap));
+  bottom: calc(
+    var(--safe-bottom) + 2 * var(--ui-gap) + 2 * var(--skill-slot) +
+      var(--skill-gap)
+  );
   display: flex;
   gap: var(--skill-gap);
   animation: toast-in 120ms ease-out;
 }
-.hud-buttons[hidden] { display: none; }
+.hud-buttons[hidden] {
+  display: none;
+}
 #ui .log-button,
 #ui .bag-button {
   width: 44px;
   height: 44px;
   background: center / contain no-repeat;
 }
-#ui .log-button { background-image: url('/assets/ui/hud/log-button.png'); }
-#ui .bag-button { background-image: url('/assets/ui/hud/bag-button.png'); }
+#ui .log-button {
+  background-image: url("/assets/ui/hud/log-button.png");
+}
+#ui .bag-button {
+  background-image: url("/assets/ui/hud/bag-button.png");
+}
 #ui .log-button:active,
-#ui .bag-button:active { filter: brightness(1.4); }
+#ui .bag-button:active {
+  filter: brightness(1.4);
+}
 
 /* ---------- Skills bar (bottom-left, left thumb) ---------- */
 .skills-bar {
@@ -273,18 +426,32 @@ body { overscroll-behavior: none; }
   padding: 0;
   box-sizing: border-box;
   border: 7px solid transparent;
-  border-image: url('/assets/ui/hud/ability-slot.png') 24 26 24 24 / 7px stretch;
+  border-image: url("/assets/ui/hud/ability-slot.png") 24 26 24 24 / 7px stretch;
   background: rgb(16 12 14 / 60%) padding-box;
   image-rendering: auto;
 }
-#ui .skill-slot--glow { border-image-source: url('/assets/ui/hud/ability-slot-selected.png'); }
-#ui .skill-slot.is-empty { opacity: .85; pointer-events: none; }
+#ui .skill-slot--glow {
+  border-image-source: url("/assets/ui/hud/ability-slot-selected.png");
+}
+#ui .skill-slot.is-empty {
+  opacity: 0.85;
+  pointer-events: none;
+}
 /* Narrow phones: keep the skills grid clear of the D-pad plate. */
 @media (max-width: 370px) {
-  :root { --skill-slot: 46px; }
+  :root {
+    --skill-slot: 46px;
+  }
 }
-.skill-slot__icon { display: block; width: 100%; height: 100%; }
-#ui .skill-slot__icon--kit { object-fit: contain; image-rendering: auto; }
+.skill-slot__icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#ui .skill-slot__icon--kit {
+  object-fit: contain;
+  image-rendering: auto;
+}
 .skill-slot__charges {
   position: absolute;
   right: 0;
@@ -292,10 +459,18 @@ body { overscroll-behavior: none; }
   font-size: 13px;
   line-height: 16px;
   color: #f5e7cb;
-  text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000;
+  text-shadow:
+    0 1px 0 #000,
+    1px 0 0 #000,
+    -1px 0 0 #000,
+    0 -1px 0 #000;
 }
-#ui .skill-slot.is-disabled .skill-slot__icon { filter: grayscale(1) brightness(.5); }
-#ui .skill-slot:not(.is-disabled):not(.is-empty):active { transform: translateY(2px); }
+#ui .skill-slot.is-disabled .skill-slot__icon {
+  filter: grayscale(1) brightness(0.5);
+}
+#ui .skill-slot:not(.is-disabled):not(.is-empty):active {
+  transform: translateY(2px);
+}
 
 /* ---------- D-pad: gothic kit dpad.png (276×272) with wedge hit zones and a round confirm button ---------- */
 .dpad {
@@ -304,15 +479,27 @@ body { overscroll-behavior: none; }
   bottom: calc(var(--safe-bottom) + 6px);
   width: 166px;
   height: 164px;
-  background: url('/assets/ui/hud/dpad.png') center / 100% 100% no-repeat;
+  background: url("/assets/ui/hud/dpad.png") center / 100% 100% no-repeat;
   image-rendering: auto;
 }
 /* Hit zones: wedges from the centre over the whole plate (rim included). */
-#ui .dpad__dir { position: absolute; inset: 0; border-radius: 50%; }
-.dpad__dir--up { clip-path: polygon(0 0, 100% 0, 50% 50%); }
-.dpad__dir--down { clip-path: polygon(0 100%, 100% 100%, 50% 50%); }
-.dpad__dir--left { clip-path: polygon(0 0, 0 100%, 50% 50%); }
-.dpad__dir--right { clip-path: polygon(100% 0, 100% 100%, 50% 50%); }
+#ui .dpad__dir {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.dpad__dir--up {
+  clip-path: polygon(0 0, 100% 0, 50% 50%);
+}
+.dpad__dir--down {
+  clip-path: polygon(0 100%, 100% 100%, 50% 50%);
+}
+.dpad__dir--left {
+  clip-path: polygon(0 0, 0 100%, 50% 50%);
+}
+.dpad__dir--right {
+  clip-path: polygon(100% 0, 100% 100%, 50% 50%);
+}
 /* Press glow over each petal of the art (decorative siblings of the wedges) */
 .dpad__petal {
   position: absolute;
@@ -321,16 +508,34 @@ body { overscroll-behavior: none; }
   translate: -50% -50%;
   pointer-events: none;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 190 120 / .55), transparent);
+  background: radial-gradient(
+    closest-side,
+    rgb(255 190 120 / 0.55),
+    transparent
+  );
   mix-blend-mode: screen;
   opacity: 0;
   transition: opacity 80ms;
 }
-.dpad__petal--up { left: 50%; top: 29%; }
-.dpad__petal--down { left: 50%; top: 70%; }
-.dpad__petal--left { left: 29%; top: 50%; }
-.dpad__petal--right { left: 71%; top: 50%; }
-#ui .dpad__dir:active + .dpad__petal { opacity: 1; }
+.dpad__petal--up {
+  left: 50%;
+  top: 29%;
+}
+.dpad__petal--down {
+  left: 50%;
+  top: 70%;
+}
+.dpad__petal--left {
+  left: 29%;
+  top: 50%;
+}
+.dpad__petal--right {
+  left: 71%;
+  top: 50%;
+}
+#ui .dpad__dir:active + .dpad__petal {
+  opacity: 1;
+}
 /* Over the plate's center ornament, inside the petal arrows; both are centered on (138, 135) of the 276×272 art. */
 #ui .dpad__center {
   position: absolute;
@@ -343,10 +548,15 @@ body { overscroll-behavior: none; }
   border-radius: 50%;
 }
 /* Invisible hit extension: 56 px → 64 px touch target, above the wedges. */
-#ui .dpad__center::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+#ui .dpad__center::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
 /* 52 px gold-rimmed disc covering the ornament: attack / talk icon, or the ornament itself enlarged when idle. */
 #ui .dpad__center::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 2px;
   box-sizing: border-box;
@@ -356,15 +566,26 @@ body { overscroll-behavior: none; }
   background: #1a1210 center / 70% 70% no-repeat;
 }
 /* The gradient hides the petals of the art around the ornament. */
-#ui .dpad__center[data-mode='none']::after {
+#ui .dpad__center[data-mode="none"]::after {
   background:
     radial-gradient(circle, transparent 17px, #1a1210 19px),
-    url('/assets/ui/hud/dpad.png') -97px -94.5px / 242px 238.5px no-repeat;
+    url("/assets/ui/hud/dpad.png") -97px -94.5px / 242px 238.5px no-repeat;
 }
-#ui .dpad__center[data-mode='attack']::after { background-image: url('/assets/ui/hud/ability-swords.png'); }
-#ui .dpad__center[data-mode='talk']::after { background-image: url('/assets/ui/dungeonUI__controlsTalk.png'); image-rendering: pixelated; background-size: 28px 28px; }
-#ui .dpad__center[data-mode='interact']::after { background-image: url('/assets/ui/cursor__pick.png'); background-size: 32px 32px; }
-#ui .dpad__center:active { filter: brightness(1.4); }
+#ui .dpad__center[data-mode="attack"]::after {
+  background-image: url("/assets/ui/hud/ability-swords.png");
+}
+#ui .dpad__center[data-mode="talk"]::after {
+  background-image: url("/assets/ui/dungeonUI__controlsTalk.png");
+  image-rendering: pixelated;
+  background-size: 28px 28px;
+}
+#ui .dpad__center[data-mode="interact"]::after {
+  background-image: url("/assets/ui/cursor__pick.png");
+  background-size: 32px 32px;
+}
+#ui .dpad__center:active {
+  filter: brightness(1.4);
+}
 
 /* ---------- Rotate notice ---------- */
 /* Toggled from LANDSCAPE_QUERY in src/ui/dom.ts (rotate-notice.ts); no media query here. */
@@ -377,17 +598,25 @@ body { overscroll-behavior: none; }
   justify-content: center;
   background: #000;
   pointer-events: auto;
-  font-family: 'OpenSansPX', sans-serif; /* mounted on <body>, outside #ui */
+  font-family: "OpenSansPX", sans-serif; /* mounted on <body>, outside #ui */
   font-size: 24px;
   color: #fff;
   user-select: none;
   -webkit-user-select: none;
 }
-.rotate-notice[hidden] { display: none; }
+.rotate-notice[hidden] {
+  display: none;
+}
 
 /* ---------- Sheets (bottom panels, src/ui/panels) ---------- */
-.toasts { z-index: 30; } /* toasts stay readable over an open sheet… */
-body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px); max-width: calc(100% - 2 * var(--ui-gap)); } /* …above it, not over its text */
+.toasts {
+  z-index: 30;
+} /* toasts stay readable over an open sheet… */
+body[data-panel="open"] .toasts {
+  bottom: auto;
+  top: calc(var(--safe-top) + 84px);
+  max-width: calc(100% - 2 * var(--ui-gap));
+} /* …above it, not over its text */
 .sheet {
   position: absolute;
   inset: 0;
@@ -395,7 +624,7 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, .45);
+  background: rgba(0, 0, 0, 0.45);
   pointer-events: auto;
   touch-action: manipulation;
 }
@@ -409,12 +638,18 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   margin-bottom: calc(var(--safe-bottom) + 8px);
   box-sizing: border-box;
   border: 22px solid transparent;
-  border-image: url('/assets/ui/hud/dialog-frame.png') 11 / 22px stretch;
-  background: #0e0c0b url('/assets/ui/hud/dialog-fill.png') top left / 128px 128px repeat padding-box;
+  border-image: url("/assets/ui/hud/dialog-frame.png") 11 / 22px stretch;
+  background: #0e0c0b url("/assets/ui/hud/dialog-fill.png") top left / 128px
+    128px repeat padding-box;
   image-rendering: pixelated;
   animation: sheet-in 140ms ease-out;
 }
-@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
 .sheet__header {
   display: flex;
   align-items: center;
@@ -422,20 +657,44 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   flex: none;
   padding: 0 4px 8px;
   border-bottom: 2px solid #b07a2c;
-  box-shadow: 0 2px 0 #4e2f10, 0 4px 0 #000;
+  box-shadow:
+    0 2px 0 #4e2f10,
+    0 4px 0 #000;
 }
-.sheet__title { flex: 1; min-width: 0; font-size: 22px; color: var(--dialog-gold); }
-.sheet__portrait, #ui .sheet__close {
+.sheet__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 22px;
+  color: var(--dialog-gold);
+}
+.sheet__portrait,
+#ui .sheet__close {
   box-sizing: border-box;
   flex: none;
   border: 10px solid transparent;
-  border-image: url('/assets/ui/hud/dialog-slot.png') 5 fill / 10px stretch;
+  border-image: url("/assets/ui/hud/dialog-slot.png") 5 fill / 10px stretch;
   image-rendering: pixelated;
 }
-.sheet__portrait { width: 68px; height: 68px; }
-.sheet__portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
-#ui .sheet__close { width: var(--ui-min-btn); height: var(--ui-min-btn); font-size: 22px; line-height: 1; color: var(--dialog-gold); }
-#ui .sheet__close:active { filter: brightness(1.5); }
+.sheet__portrait {
+  width: 68px;
+  height: 68px;
+}
+.sheet__portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#ui .sheet__close {
+  width: var(--ui-min-btn);
+  height: var(--ui-min-btn);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--dialog-gold);
+}
+#ui .sheet__close:active {
+  filter: brightness(1.5);
+}
 .sheet__body {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -443,90 +702,227 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   padding: 10px 4px 4px;
   touch-action: pan-y;
 }
-#ui .sheet__btn, #ui .dialog__option {
+#ui .sheet__btn,
+#ui .dialog__option {
   min-height: var(--ui-min-btn);
   padding: 0 8px;
   font-size: 18px;
   border: 12px solid transparent;
-  border-image: url('/assets/ui/hud/dialog-btn.png') 6 fill / 12px stretch;
+  border-image: url("/assets/ui/hud/dialog-btn.png") 6 fill / 12px stretch;
   box-sizing: border-box;
   color: var(--dialog-text);
   image-rendering: pixelated;
 }
-#ui .sheet__btn.is-secondary, #ui .dialog__option.is-secondary { border-image-source: url('/assets/ui/hud/dialog-btn-secondary.png'); }
-#ui .sheet__btn:active:not(:disabled), #ui .dialog__option:active:not(:disabled) { transform: translateY(2px); filter: brightness(1.3); }
-#ui .sheet__btn:disabled, #ui .dialog__option:disabled { filter: grayscale(.8) brightness(.55); cursor: default; }
-.sheet__actions { display: flex; gap: var(--ui-gap); margin-top: 12px; }
-.sheet__actions > * { flex: 1; }
-.menu { display: flex; flex-direction: column; gap: var(--ui-gap); }
-.menu__score { margin: 0; color: #fff; font-size: 18px; }
-.confirm__text, .item-desc { margin: 0; color: #ddd; font-size: 15px; line-height: 1.35; }
-.confirm__text { font-size: 18px; padding: 8px 0; }
+#ui .sheet__btn.is-secondary,
+#ui .dialog__option.is-secondary {
+  border-image-source: url("/assets/ui/hud/dialog-btn-secondary.png");
+}
+#ui .sheet__btn:active:not(:disabled),
+#ui .dialog__option:active:not(:disabled) {
+  transform: translateY(2px);
+  filter: brightness(1.3);
+}
+#ui .sheet__btn:disabled,
+#ui .dialog__option:disabled {
+  filter: grayscale(0.8) brightness(0.55);
+  cursor: default;
+}
+.sheet__actions {
+  display: flex;
+  gap: var(--ui-gap);
+  margin-top: 12px;
+}
+.sheet__actions > * {
+  flex: 1;
+}
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-gap);
+}
+.menu__score {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+}
+.confirm__text,
+.item-desc {
+  margin: 0;
+  color: #ddd;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.confirm__text {
+  font-size: 18px;
+  padding: 8px 0;
+}
 
-.item-head { display: flex; align-items: center; gap: 10px; }
-.item-head__icon, .skill-line__icon { width: 48px; height: 48px; flex: none; object-fit: contain; }
-.item-head__name, .skill-line__name { font-size: 18px; }
-.item-head__legend { color: #4cad55; }
+.item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.item-head__icon,
+.skill-line__icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  object-fit: contain;
+}
+.item-head__name,
+.skill-line__name {
+  font-size: 18px;
+}
+.item-head__legend {
+  color: #4cad55;
+}
 
 /* Bag */
-.bag__count { text-align: right; color: #ddd; font-size: 14px; margin-bottom: 4px; }
-.bag__grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bag__count {
+  text-align: right;
+  color: #ddd;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.bag__grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
 #ui .bag__slot {
   aspect-ratio: 1;
   min-width: 0; /* five columns must fit a 360 px screen */
   padding: 6px;
-  background: url('/assets/ui/slot.jpg') center / 100% 100% no-repeat;
+  background: url("/assets/ui/slot.jpg") center / 100% 100% no-repeat;
   image-rendering: pixelated;
 }
-#ui .bag__slot img { width: 100%; height: 100%; object-fit: contain; display: block; }
-#ui .bag__slot.is-selected { box-shadow: inset 0 0 0 3px #c89c01; }
-.bag__detail { margin-top: 12px; padding: 10px; background: rgba(0, 0, 0, .5); }
-.bag__detail .item-desc { margin-top: 8px; }
+#ui .bag__slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+#ui .bag__slot.is-selected {
+  box-shadow: inset 0 0 0 3px #c89c01;
+}
+.bag__detail {
+  margin-top: 12px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.5);
+}
+.bag__detail .item-desc {
+  margin-top: 8px;
+}
 
 /* Stats */
-.stats__class { font-size: 20px; margin-bottom: 6px; }
-.stats__row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 18px; border-bottom: 2px solid #2a1a08; }
-.stats__label { color: var(--ui-gold); }
-.stats__section { margin: 14px 0 6px; color: #aaa; font-size: 14px; text-transform: uppercase; }
-.skill-line { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
-.skill-line__charges { color: #aaa; font-size: 14px; }
+.stats__class {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+.stats__row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 18px;
+  border-bottom: 2px solid #2a1a08;
+}
+.stats__label {
+  color: var(--ui-gold);
+}
+.stats__section {
+  margin: 14px 0 6px;
+  color: #aaa;
+  font-size: 14px;
+  text-transform: uppercase;
+}
+.skill-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.skill-line__charges {
+  color: #aaa;
+  font-size: 14px;
+}
 
 /* Merchant */
-.merchant__gold { display: flex; align-items: center; gap: 4px; color: var(--ui-gold); font-size: 18px; margin-bottom: 8px; }
-.gold-icon { width: 24px; height: 24px; }
+.merchant__gold {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-gold);
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.gold-icon {
+  width: 24px;
+  height: 24px;
+}
 .merchant__row {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-areas: 'head buy' 'head price';
+  grid-template-areas: "head buy" "head price";
   align-items: center;
   gap: 6px 8px;
   padding: 8px;
   margin-bottom: 8px;
-  background: rgba(0, 0, 0, .5);
+  background: rgba(0, 0, 0, 0.5);
 }
-.merchant__row .item-head { grid-area: head; }
-.merchant__price { grid-area: price; justify-self: center; display: flex; align-items: center; gap: 4px; color: var(--ui-gold); font-size: 18px; }
-.merchant__price.is-short { color: #c55; }
-.merchant__row .sheet__btn { grid-area: buy; min-width: 96px; }
+.merchant__row .item-head {
+  grid-area: head;
+}
+.merchant__price {
+  grid-area: price;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-gold);
+  font-size: 18px;
+}
+.merchant__price.is-short {
+  color: #c55;
+}
+.merchant__row .sheet__btn {
+  grid-area: buy;
+  min-width: 96px;
+}
 
 /* Map */
-.minimap-wrap { display: flex; justify-content: center; padding: 12px; background: #000; }
-.minimap { image-rendering: pixelated; }
+.minimap-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  background: #000;
+}
+.minimap {
+  image-rendering: pixelated;
+}
 
 /* Quest log: centred window in the corner map's frame */
-.sheet--log { align-items: center; }
+.sheet--log {
+  align-items: center;
+}
 .sheet--log .sheet__panel {
   width: calc(100% - 16px);
   height: 75vh;
   max-height: 75vh;
   margin-bottom: 0;
   border: 12px solid transparent;
-  border-image: url('/assets/ui/hud/minimap-frame.png') 33 31 33 29 / 12px stretch;
-  background: rgba(0, 0, 0, .9) padding-box;
+  border-image: url("/assets/ui/hud/minimap-frame.png") 33 31 33 29 / 12px
+    stretch;
+  background: rgba(0, 0, 0, 0.9) padding-box;
   image-rendering: auto;
 }
-.sheet--log .sheet__header { padding: 4px 8px 8px; }
-.sheet--log .sheet__body { flex: 1; min-height: 0; padding: 4px 8px 8px; }
+.sheet--log .sheet__header {
+  padding: 4px 8px 8px;
+}
+.sheet--log .sheet__body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 8px;
+}
 .quest-log {
   margin: 0;
   padding: 0;
@@ -534,26 +930,59 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   font-size: 18px;
   line-height: 1.35;
 }
-.quest-log__entry { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; }
-.quest-log__entry + .quest-log__entry { border-top: 1px solid rgba(255, 255, 255, .12); }
-.quest-log__icon { width: 24px; height: 24px; flex: none; object-fit: contain; }
-.quest-log__text { min-width: 0; overflow-wrap: anywhere; }
+.quest-log__entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+}
+.quest-log__entry + .quest-log__entry {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.quest-log__icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  object-fit: contain;
+}
+.quest-log__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .quest-banner {
   margin-bottom: 8px;
   padding: 8px 10px;
   border: 1px solid var(--frame-edge);
-  background: rgba(201, 162, 74, .12);
+  background: rgba(201, 162, 74, 0.12);
   color: var(--dialog-gold);
   font-size: 16px;
   line-height: 1.3;
 }
-.quest-banner.is-done { border-color: var(--frame-gold); background: rgba(201, 162, 74, .22); }
+.quest-banner.is-done {
+  border-color: var(--frame-gold);
+  background: rgba(201, 162, 74, 0.22);
+}
 
 /* NPC dialog */
-.dialog__text { margin: 0; font-size: 18px; line-height: 1.5; color: var(--dialog-text); }
-.dialog__hl { font-weight: normal; color: var(--dialog-gold); }
-.dialog__options { display: flex; gap: var(--ui-gap); margin-top: 14px; }
-.dialog__options > * { flex: 1 1 0; min-width: 0; }
+.dialog__text {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--dialog-text);
+}
+.dialog__hl {
+  font-weight: normal;
+  color: var(--dialog-gold);
+}
+.dialog__options {
+  display: flex;
+  gap: var(--ui-gap);
+  margin-top: 14px;
+}
+.dialog__options > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
 
 /* ---------- Screens (src/ui/screens): main menu, class select, end ---------- */
 .screen {
@@ -568,12 +997,18 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
 #ui .intro-btn {
   width: min(100%, 260px);
   min-height: var(--ui-min-btn);
-  background: url('/assets/ui/intro__btn.png') center / 100% 100% no-repeat;
+  background: url("/assets/ui/intro__btn.png") center / 100% 100% no-repeat;
   image-rendering: pixelated;
   font-size: 20px;
 }
-#ui .intro-btn:active:not(:disabled) { transform: translateY(3px); opacity: .8; }
-#ui .intro-btn:disabled { opacity: .3; cursor: default; }
+#ui .intro-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  opacity: 0.8;
+}
+#ui .intro-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
 .screen__actions {
   display: flex;
   flex-direction: column;
@@ -582,64 +1017,288 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   width: 100%;
 }
 
-/* Old MainMenu.vue: the art is 32 px per cell, 7 cells wide. */
+/* Cinematic home: full-bleed backdrop, animated skull, original logo, option cards. */
 .intro {
-  --cell: calc(min(100vw, 480px) / 7);
-  left: 50%;
-  width: min(100vw, 480px);
-  transform: translateX(-50%);
-  background: #000 url('/assets/ui/intro__bg.png') top center / 100% auto repeat-y;
-}
-.intro img { position: absolute; left: 0; pointer-events: none; }
-.intro__skull { top: 0; width: 100%; height: calc(6 * var(--cell)); }
-.intro .intro__title { top: calc(var(--safe-top) + 4 * var(--cell)); left: 8px; width: calc(100% - 16px); }
-.intro__fire, .intro__hands { bottom: 0; width: 100%; height: calc(3 * var(--cell)); }
-.intro__fire { z-index: 1; }
-.intro__hands { z-index: 2; }
-.intro__menu {
-  position: absolute;
-  z-index: 3;
-  top: calc(var(--safe-top) + 5 * var(--cell));
-  left: calc(.5 * var(--cell));
-  width: calc(6 * var(--cell));
-  height: calc(5 * var(--cell));
-  padding: calc(.42 * var(--cell)) calc(.7 * var(--cell));
-  box-sizing: border-box;
+  --home-gap: 12px;
+  --home-pad: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: calc(.11 * var(--cell));
-  background: url('/assets/ui/intro__frame.png') center / 100% 100% no-repeat;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: calc(var(--safe-top) + 10px)
+    calc(var(--safe-right) + var(--home-pad)) calc(var(--safe-bottom) + 40px)
+    calc(var(--safe-left) + var(--home-pad));
+  background: #050805;
+}
+.intro img {
+  pointer-events: none;
+}
+.intro__bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  image-rendering: auto;
+}
+.intro__bg--mobile {
+  display: none;
+}
+.intro__skull {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: min(72vw, 320px);
+  height: auto;
+  margin-top: -2px;
+  image-rendering: pixelated;
+  -webkit-mask-image: radial-gradient(
+    ellipse 68% 78% at 50% 42%,
+    #000 52%,
+    transparent 76%
+  );
+  mask-image: radial-gradient(
+    ellipse 68% 78% at 50% 42%,
+    #000 52%,
+    transparent 76%
+  );
+}
+.intro .intro__title {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: min(86%, 420px);
+  height: auto;
+  margin: -6px 0 14px;
   image-rendering: pixelated;
 }
-#ui .intro__menu .intro-btn {
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 17px;
+.intro__menu {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-end;
+  gap: var(--home-gap);
+  width: 100%;
+  margin-bottom: auto;
+  padding-bottom: 8px;
+}
+#ui .home-card {
+  position: relative;
+  flex: 0 0 calc((100% - var(--home-gap)) / 2);
+  width: calc((100% - var(--home-gap)) / 2);
+  max-width: 280px;
+  aspect-ratio: 580 / 780;
+  padding: 0;
+  overflow: hidden;
+  color: #f3e2b8;
+  isolation: isolate;
+}
+#ui .home-card:focus {
+  outline: none;
+}
+#ui .home-card:focus-visible {
+  outline: 3px solid #ffe08a;
+  outline-offset: 3px;
+}
+#ui .home-card:disabled {
+  opacity: 0.45;
+  filter: saturate(0.4);
+  cursor: default;
+}
+.home-card__art-wrap {
+  position: absolute;
+  inset: 7.5% 8% 20%;
+  overflow: hidden;
+}
+.home-card__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1);
+  transition: transform 160ms ease;
+}
+.home-card__frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.home-card__frame--active {
+  opacity: 0;
+}
+.home-card__label {
+  position: absolute;
+  z-index: 3;
+  left: 8%;
+  right: 8%;
+  bottom: 5.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 18%;
+  padding: 4px 8px;
+  box-sizing: border-box;
+  color: #f6e7c1;
+  font-size: clamp(11px, 2.8vw, 15px);
+  line-height: 1.15;
+  text-align: center;
+}
+.home-card__label-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+@media (hover: hover) and (pointer: fine) {
+  #ui .home-card:hover .home-card__frame--active {
+    opacity: 1;
+  }
+  #ui .home-card:hover .home-card__art {
+    transform: scale(1.03);
+  }
+}
+#ui .home-card:focus-visible .home-card__frame--active {
+  opacity: 1;
+}
+#ui .home-card:active:not(:disabled) {
+  transform: translateY(2px);
 }
 
+.intro .intro__error {
+  position: relative;
+  z-index: 3;
+  width: min(100%, 520px);
+  margin: 8px 0 0;
+}
 .intro__version {
-  position: absolute;
+  position: fixed;
   z-index: 4;
   right: calc(var(--safe-right) + 8px);
   bottom: calc(var(--safe-bottom) + 6px);
   color: #f5e7cb;
   font-size: 14px;
-  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  text-shadow:
+    1px 1px 0 #000,
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000;
   pointer-events: none;
 }
 
+@media (max-width: 767px) {
+  .intro__bg--desktop {
+    display: none;
+  }
+  .intro__bg--mobile {
+    display: block;
+  }
+  .intro__skull {
+    width: min(82vw, 340px);
+  }
+}
+
+@media (min-width: 768px) {
+  .intro {
+    --home-gap: 16px;
+    --home-pad: 28px;
+  }
+  .intro__skull {
+    width: min(30vw, 340px);
+  }
+  .intro .intro__title {
+    width: min(46vw, 460px);
+    margin-bottom: 18px;
+  }
+  #ui .home-card {
+    flex-basis: calc((100% - 2 * var(--home-gap)) / 3);
+    width: calc((100% - 2 * var(--home-gap)) / 3);
+    max-width: 260px;
+  }
+  .home-card__label {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .intro {
+    --home-gap: 18px;
+    --home-pad: 36px;
+    justify-content: flex-start;
+  }
+  .intro__skull {
+    width: min(22vw, 340px);
+  }
+  .intro .intro__title {
+    width: min(50vw, 700px);
+  }
+  .intro__menu {
+    flex-wrap: nowrap;
+    align-items: stretch;
+    margin-top: 0;
+  }
+  #ui .home-card {
+    flex: 1 1 0;
+    width: auto;
+    max-width: none;
+  }
+  .home-card__label {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-height: 720px) and (min-width: 768px) {
+  .intro__skull {
+    width: min(20vw, 240px);
+  }
+  .intro .intro__title {
+    /* margin-bottom: 8px; */
+    width: min(32vw, 380px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-card__art {
+    transition: none;
+  }
+  #ui .home-card:hover .home-card__art {
+    transform: none;
+  }
+  #ui .home-card:active:not(:disabled) {
+    transform: none;
+  }
+}
+
 /* Save sheet (menu → Save) and load screen */
-.save { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.save {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
 .save__qr {
   width: 220px;
   height: 220px;
   image-rendering: pixelated;
   background: #fff;
 }
-.save__note { margin: 0; color: var(--ui-gold); text-align: center; }
-.save__code, .load__code {
+.save__note {
+  margin: 0;
+  color: var(--ui-gold);
+  text-align: center;
+}
+.save__code,
+.load__code {
   box-sizing: border-box;
   width: 100%;
   padding: 8px;
@@ -647,17 +1306,45 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   border: 2px solid #555;
   background: #111;
   color: #eee;
-  font: 13px/1.35 ui-monospace, Menlo, Consolas, monospace;
+  font:
+    13px/1.35 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
   word-break: break-all;
   user-select: text;
   -webkit-user-select: text;
 }
-.save .sheet__actions { width: 100%; }
-.load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; box-sizing: border-box;
-  padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px); }
-.load h1 { margin: 0; font-size: 28px; font-weight: normal; }
-.load__code { max-width: 420px; font-size: 16px; /* 16px: no iOS zoom on focus */ }
-.load__error, .intro__error, .save__error { margin: 0; min-height: 1.4em; color: #f55; text-align: center; }
+.save .sheet__actions {
+  width: 100%;
+}
+.load {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  box-sizing: border-box;
+  padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px)
+    calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px);
+}
+.load h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: normal;
+}
+.load__code {
+  max-width: 420px;
+  font-size: 16px; /* 16px: no iOS zoom on focus */
+}
+.load__error,
+.intro__error,
+.save__error {
+  margin: 0;
+  min-height: 1.4em;
+  color: #f55;
+  text-align: center;
+}
 
 /* Class select: gothic HUD kit frames (public/assets/ui/hud), same art as the in-game layout */
 .end-screen {
@@ -666,9 +1353,15 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   align-items: center;
   gap: 16px;
   box-sizing: border-box;
-  padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px);
+  padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px)
+    calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px);
 }
-.end-screen h1 { margin: 0; font-size: 28px; font-weight: normal; text-align: center; }
+.end-screen h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: normal;
+  text-align: center;
+}
 .class-select {
   display: flex;
   flex-direction: column;
@@ -677,9 +1370,14 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   gap: 14px;
   box-sizing: border-box;
   min-height: 100%;
-  padding: calc(var(--safe-top) + 14px) calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 14px);
+  padding: calc(var(--safe-top) + 14px) calc(var(--safe-right) + 14px)
+    calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 14px);
   background:
-    radial-gradient(ellipse 80% 45% at 50% 38%, rgb(110 26 23 / .28), transparent 70%),
+    radial-gradient(
+      ellipse 80% 45% at 50% 38%,
+      rgb(110 26 23 / 0.28),
+      transparent 70%
+    ),
     radial-gradient(ellipse at 50% 50%, #120c0c, #000 75%);
   color: #f5e7cb;
 }
@@ -690,7 +1388,8 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   border-style: solid;
   border-color: transparent;
   border-width: 11px 30px 12px 31px;
-  border-image: url('/assets/ui/hud/stat-panel.png') 16 40 17 42 fill / 11px 30px 12px 31px stretch;
+  border-image: url("/assets/ui/hud/stat-panel.png") 16 40 17 42 fill / 11px
+    30px 12px 31px stretch;
   font-size: 22px;
   font-weight: normal;
   color: var(--frame-gold);
@@ -710,18 +1409,30 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   padding: 12px;
   box-sizing: border-box;
   border: 12px solid transparent;
-  border-image: url('/assets/ui/hud/ability-slot.png') 24 26 24 24 / 12px stretch;
-  background: radial-gradient(circle at 50% 45%, #2a1d1a, #0d0909 75%) padding-box;
-  transition: transform 80ms, filter 80ms;
+  border-image: url("/assets/ui/hud/ability-slot.png") 24 26 24 24 / 12px
+    stretch;
+  background: radial-gradient(circle at 50% 45%, #2a1d1a, #0d0909 75%)
+    padding-box;
+  transition:
+    transform 80ms,
+    filter 80ms;
 }
 #ui .class-card.is-selected {
-  border-image-source: url('/assets/ui/hud/ability-slot-selected.png');
-  background: radial-gradient(circle at 50% 45%, #1c3a22, #0a120b 75%) padding-box;
-  filter: drop-shadow(0 0 8px rgb(80 220 110 / .45));
+  border-image-source: url("/assets/ui/hud/ability-slot-selected.png");
+  background: radial-gradient(circle at 50% 45%, #1c3a22, #0a120b 75%)
+    padding-box;
+  filter: drop-shadow(0 0 8px rgb(80 220 110 / 0.45));
 }
-#ui .class-card:active { transform: translateY(2px); }
+#ui .class-card:active {
+  transform: translateY(2px);
+}
 /* height: auto, not 100%: WebKit (iOS) resolves the percentage against the card's outer height and stretches it */
-.class-card img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.class-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
 .class-card__name {
   position: absolute;
   left: -12px;
@@ -731,7 +1442,9 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   text-align: center;
   color: #e7d7ac;
 }
-#ui .class-card.is-selected .class-card__name { color: #9ff0a8; }
+#ui .class-card.is-selected .class-card__name {
+  color: #9ff0a8;
+}
 /* Details panel: minimap-frame.png 9-slice (233×234, window 29–201 × 33–200) */
 .class-select__info {
   width: min(100%, 330px);
@@ -744,41 +1457,95 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   gap: 10px;
   padding: 8px 10px;
   border: 18px solid transparent;
-  border-image: url('/assets/ui/hud/minimap-frame.png') 33 31 33 29 / 18px stretch;
-  background: rgb(10 7 7 / .85) padding-box;
+  border-image: url("/assets/ui/hud/minimap-frame.png") 33 31 33 29 / 18px
+    stretch;
+  background: rgb(10 7 7 / 0.85) padding-box;
   text-align: center;
 }
-.class-select__info h2 { margin: 0; font-size: 22px; font-weight: normal; color: var(--frame-gold); }
-.class-select__hint { margin: 0; font-size: 14px; color: #a99a7c; }
+.class-select__info h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: normal;
+  color: var(--frame-gold);
+}
+.class-select__hint {
+  margin: 0;
+  font-size: 14px;
+  color: #a99a7c;
+}
 /* Stats in the HUD's Lv | gold | D panel */
 .class-select__stats {
   display: flex;
   border-style: solid;
   border-color: transparent;
   border-width: 7px 18px 8px 19px;
-  border-image: url('/assets/ui/hud/stat-panel.png') 16 40 17 42 fill / 7px 18px 8px 19px stretch;
+  border-image: url("/assets/ui/hud/stat-panel.png") 16 40 17 42 fill / 7px 18px
+    8px 19px stretch;
 }
-.class-select__stat { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; font-size: 14px; white-space: nowrap; }
-.class-select__stat + .class-select__stat { border-left: 2px solid #8a6a35; box-shadow: inset 1px 0 0 #000, -3px 0 0 -1px #000; }
-.class-select__stat:first-child { padding-left: 2px; }
-.class-select__stat:last-child { padding-right: 2px; }
-.class-select__stat img { width: 20px; height: 20px; }
-#ui .class-select__stat--hp img { width: 22px; height: 21px; image-rendering: auto; }
+.class-select__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.class-select__stat + .class-select__stat {
+  border-left: 2px solid #8a6a35;
+  box-shadow:
+    inset 1px 0 0 #000,
+    -3px 0 0 -1px #000;
+}
+.class-select__stat:first-child {
+  padding-left: 2px;
+}
+.class-select__stat:last-child {
+  padding-right: 2px;
+}
+.class-select__stat img {
+  width: 20px;
+  height: 20px;
+}
+#ui .class-select__stat--hp img {
+  width: 22px;
+  height: 21px;
+  image-rendering: auto;
+}
 /* Starting skills in small ability slots */
-.class-select__skills { display: flex; gap: 8px; }
+.class-select__skills {
+  display: flex;
+  gap: 8px;
+}
 .class-select__skill {
   width: 44px;
   height: 44px;
   box-sizing: border-box;
   border: 6px solid transparent;
-  border-image: url('/assets/ui/hud/ability-slot.png') 24 26 24 24 / 6px stretch;
+  border-image: url("/assets/ui/hud/ability-slot.png") 24 26 24 24 / 6px stretch;
   background: rgb(16 12 14 / 80%) padding-box;
 }
-.class-select__skill.is-glow { border-image-source: url('/assets/ui/hud/ability-slot-selected.png'); }
-.class-select__skill img { display: block; width: 100%; height: 100%; object-fit: contain; }
-#ui .class-select__skill img.is-kit { image-rendering: auto; }
-.class-select__passive { margin: 0; font-size: 14px; line-height: 1.35; color: #d8ccb2; }
-.class-select__passive-name { color: var(--frame-gold); }
+.class-select__skill.is-glow {
+  border-image-source: url("/assets/ui/hud/ability-slot-selected.png");
+}
+.class-select__skill img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#ui .class-select__skill img.is-kit {
+  image-rendering: auto;
+}
+.class-select__passive {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d8ccb2;
+}
+.class-select__passive-name {
+  color: var(--frame-gold);
+}
 /* Actions: stat-panel 9-slice buttons */
 #ui .gothic-btn {
   width: min(100%, 250px);
@@ -786,23 +1553,892 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   border-style: solid;
   border-color: transparent;
   border-width: 11px 30px 12px 31px;
-  border-image: url('/assets/ui/hud/stat-panel.png') 16 40 17 42 fill / 11px 30px 12px 31px stretch;
+  border-image: url("/assets/ui/hud/stat-panel.png") 16 40 17 42 fill / 11px
+    30px 12px 31px stretch;
   background: none;
   font-size: 18px;
   color: #e7d7ac;
 }
-#ui .gothic-btn--primary { color: var(--frame-gold); font-size: 20px; }
-#ui .gothic-btn:active:not(:disabled) { transform: translateY(2px); opacity: 1; filter: brightness(1.3); }
-#ui .gothic-btn:disabled { opacity: .45; }
-.class-select .screen__actions { gap: 8px; }
+#ui .gothic-btn--primary {
+  color: var(--frame-gold);
+  font-size: 20px;
+}
+#ui .gothic-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  opacity: 1;
+  filter: brightness(1.3);
+}
+#ui .gothic-btn:disabled {
+  opacity: 0.45;
+}
+.class-select .screen__actions {
+  gap: 8px;
+}
+/* Campaign territory select: cinematic backdrop and the chosen hero's rider stay behind the controls. */
+.map-select {
+  position: relative;
+  justify-content: flex-start;
+  background: #05060c url("/assets/campaign/background.png") center / cover
+    no-repeat;
+}
+.map-select__rider {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 0;
+  height: min(62vh, 460px);
+  width: auto;
+  pointer-events: none;
+  image-rendering: auto;
+}
+.map-select > :not(.map-select__rider) {
+  position: relative;
+  z-index: 1;
+}
+.map-select__back {
+  order: 5;
+}
+.map-select__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 330px);
+}
+.map-select__grid {
+  grid-template-columns: repeat(3, 176px);
+  gap: 12px;
+}
+#ui .map-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  aspect-ratio: auto;
+  height: auto;
+  padding: 8px 8px 10px;
+}
+#ui .map-card .map-card__scene {
+  display: block;
+  width: 100%;
+  height: 112px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#ui .map-card .class-card__name {
+  position: static;
+  margin-top: 2px;
+}
+.map-card__monsters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 4px;
+}
+#ui .map-card .map-card__monsters img {
+  width: 16px;
+  height: 16px;
+  aspect-ratio: auto;
+  image-rendering: pixelated;
+  background: #0d0909;
+}
+.map-select__monsters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.map-select__monsters img {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+  border: 1px solid #3a2c20;
+  background: #0d0909;
+}
+.map-select__route {
+  font-size: 12px;
+}
+#ui .map-card:hover {
+  filter: brightness(1.12);
+}
+#ui .map-card:focus {
+  outline: none;
+}
+#ui .map-card:focus-visible {
+  outline: 2px solid #e7d7ac;
+  outline-offset: 3px;
+}
+#ui .map-card.is-selected {
+  outline: 2px solid #9ff0a8;
+  outline-offset: 2px;
+}
+@media (max-width: 719px), (pointer: coarse) {
+  .map-select {
+    padding-left: calc(var(--safe-left) + 14px);
+  }
+  .map-select__rider {
+    height: 18vh;
+  }
+  .map-select__grid {
+    grid-template-columns: repeat(2, minmax(0, 148px));
+  }
+  #ui .map-card .map-card__scene {
+    height: 88px;
+  }
+}
+
+/* Desktop: rider | territories | detail, using the full width. Mobile keeps the stacked layout above. */
+@media (pointer: fine) and (min-width: 1100px) {
+  .map-select {
+    display: grid;
+    grid-template-columns: minmax(220px, 24%) minmax(0, 1fr) minmax(240px, 27%);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "back back back"
+      "rider grid side";
+    align-items: stretch;
+    justify-content: stretch;
+    gap: 10px 16px;
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+    padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 18px)
+      calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 12px);
+  }
+  #ui .map-select .map-select__back {
+    grid-area: back;
+    order: 0;
+    justify-self: start;
+    align-self: start;
+    z-index: 2;
+    width: max-content;
+    max-width: none;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 15px;
+    border-width: 7px 16px;
+  }
+  .map-select .class-select__title {
+    position: absolute;
+    top: calc(var(--safe-top) + 12px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    font-size: 18px;
+    padding: 0 6px;
+    border-width: 8px 22px 9px 23px;
+  }
+  .map-select__rider {
+    grid-area: rider;
+    position: relative;
+    left: auto;
+    bottom: auto;
+    align-self: end;
+    justify-self: start;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: left bottom;
+  }
+  .map-select__grid {
+    grid-area: grid;
+    align-self: center;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    margin: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    gap: clamp(8px, 1.1vw, 18px);
+  }
+  #ui .map-card {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 8px;
+  }
+  #ui .map-card .map-card__scene {
+    flex: none;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+  }
+  #ui .map-card .class-card__name {
+    flex: none;
+    font-size: clamp(13px, 1.1vw, 16px);
+  }
+  #ui .map-card .map-card__monsters {
+    flex: none;
+  }
+  #ui .map-card .map-card__monsters img {
+    width: 14px;
+    height: 14px;
+  }
+  .map-select__side {
+    grid-area: side;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  .map-select__info {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    justify-content: flex-start;
+    overflow: auto;
+  }
+  .map-select__side .gothic-btn {
+    width: 100%;
+    flex: none;
+    margin-top: auto;
+  }
+}
 
 /* Short screens (e.g. 360×640): tighter cards and panel so everything fits without scrolling */
 @media (max-height: 700px) {
-  .class-select { gap: 10px; }
-  .class-select__grid { grid-template-columns: repeat(2, 104px); gap: 28px 14px; margin-bottom: 16px; }
-  #ui .class-card { padding: 8px; } /* 104 − 24 − 16 = 64 px: exact 4× */
-  .class-select__info { min-height: 150px; gap: 6px; }
-  #ui .gothic-btn { min-height: 46px; }
+  .class-select:not(.hero-select) {
+    gap: 10px;
+  }
+  .class-select:not(.hero-select) .class-select__grid {
+    grid-template-columns: repeat(2, 104px);
+    gap: 28px 14px;
+    margin-bottom: 16px;
+  }
+  #ui .class-select:not(.hero-select) .class-card {
+    padding: 8px;
+  } /* 104 − 24 − 16 = 64 px: exact 4× */
+  .class-select:not(.hero-select) .class-select__info {
+    min-height: 150px;
+    gap: 6px;
+  }
+  #ui .class-select:not(.hero-select) .gothic-btn {
+    min-height: 46px;
+  }
+}
+
+/* ---------- Class select redesign (.hero-select): desktop-first cinematic layout + real Phaser preview ---------- */
+.class-select.hero-select {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  gap: 0;
+  background: #050a07;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.hero-select::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(3, 8, 6, 0.56) 0%,
+    rgba(3, 8, 6, 0.42) 45%,
+    rgba(3, 8, 6, 0.62) 100%
+  );
+}
+.hero-select__bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 18% bottom;
+  pointer-events: none;
+  image-rendering: auto;
+}
+.hero-select__shell {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto;
+  grid-template-areas:
+    "back    title"
+    "cards   cards"
+    "stage   stage"
+    "panel   panel"
+    "actions actions";
+  align-items: start;
+  gap: 12px;
+  padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 14px)
+    calc(var(--safe-bottom) + 18px) calc(var(--safe-left) + 14px);
+}
+
+/* Back & Title */
+#ui .hero-select__back {
+  grid-area: back;
+  justify-self: start;
+  align-self: center;
+  width: max-content;
+  max-width: none;
+  min-width: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-width: 8px 18px 9px 19px;
+  font-size: 15px;
+  color: #f3e4c2;
+}
+#ui .hero-select__back::before {
+  content: "‹";
+  font-size: 20px;
+  line-height: 1;
+  color: var(--frame-gold);
+}
+.hero-select__title {
+  grid-area: title;
+  justify-self: center;
+  align-self: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 2px 8px;
+  border-width: 9px 22px 10px 23px;
+  font-size: clamp(16px, 4.4vw, 24px);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Cinematic hero illustration stage */
+.hero-select__stage {
+  grid-area: stage;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+.hero-select__stage.is-empty {
+  display: none;
+}
+#ui .hero-select__art {
+  display: block;
+  width: auto;
+  max-width: min(100%, 240px);
+  height: clamp(135px, 24vh, 195px);
+  object-fit: contain;
+  object-position: center bottom;
+  image-rendering: auto;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.72));
+}
+.hero-select__art.is-entering {
+  animation: hero-art-in 180ms ease-out;
+}
+@keyframes hero-art-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 4-class selector (mobile 2×2, tablet/desktop single row) */
+.hero-select__cards {
+  grid-area: cards;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+}
+#ui .hero-select__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  aspect-ratio: auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 98px;
+  padding: 8px 6px 6px;
+  border-width: 10px;
+  border-image: url("/assets/ui/hud/ability-slot.png") 24 26 24 24 / 10px
+    stretch;
+  background: radial-gradient(circle at 50% 42%, #241d19, #0c0a09 78%)
+    padding-box;
+}
+#ui .hero-select__card img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#ui .hero-select__card .class-card__name {
+  position: static;
+  font-size: 14px;
+  line-height: 1.15;
+  color: #ebe0c2;
+}
+#ui .hero-select__card.is-selected {
+  border-image-source: url("/assets/ui/hud/ability-slot-selected.png");
+  background: radial-gradient(circle at 50% 42%, #193822, #09120b 78%)
+    padding-box;
+  filter: drop-shadow(0 0 10px rgb(80 220 110 / 0.45));
+}
+#ui .hero-select__card.is-selected .class-card__name {
+  color: #a6f5b0;
+}
+
+/* High-contrast gold focus-visible distinct from green selection */
+#ui .hero-select__card:focus,
+#ui .hero-select__back:focus,
+#ui .hero-select__start:focus,
+#ui .hero-select__skill-btn:focus,
+#ui .hero-select__demo-btn:focus {
+  outline: none;
+}
+#ui .hero-select__card:focus-visible,
+#ui .hero-select__back:focus-visible,
+#ui .hero-select__start:focus-visible,
+#ui .hero-select__skill-btn:focus-visible,
+#ui .hero-select__demo-btn:focus-visible {
+  outline: 3px solid #ffe08a;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  #ui .hero-select__card:hover:not(.is-selected),
+  #ui .hero-select__back:hover,
+  #ui .hero-select__start:hover:not(:disabled),
+  #ui .hero-select__skill-btn:hover,
+  #ui .hero-select__demo-btn:hover:not(:disabled) {
+    filter: brightness(1.16);
+  }
+}
+
+/* Details + Live Phaser Preview Panel */
+.hero-select__panel {
+  grid-area: panel;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 10px;
+  border-width: 16px;
+  border-image: url("/assets/ui/hud/minimap-frame.png") 33 31 33 29 / 16px
+    stretch;
+  background: linear-gradient(180deg, rgb(14 11 10 / 0.92), rgb(9 8 8 / 0.95))
+    padding-box;
+  text-align: center;
+}
+.hero-select__details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+.hero-select__details h2 {
+  margin: 0;
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: normal;
+  color: var(--frame-gold);
+}
+.hero-select__details .class-select__stats {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.hero-select__details .class-select__skills {
+  gap: 10px;
+}
+#ui .hero-select__skill-btn {
+  width: 52px;
+  height: 52px;
+  padding: 2px;
+  border-width: 6px;
+  border-image: url("/assets/ui/hud/ability-slot.png") 24 26 24 24 / 6px
+    stretch;
+  background: rgb(16 12 14 / 85%) padding-box;
+  transition: transform 80ms ease, filter 80ms ease;
+}
+#ui .hero-select__skill-btn.is-selected {
+  border-image-source: url("/assets/ui/hud/ability-slot-selected.png");
+  background: radial-gradient(circle at 50% 50%, #1d3c25, #0a120b 82%)
+    padding-box;
+  filter: drop-shadow(0 0 6px rgb(80 220 110 / 0.4));
+}
+#ui .hero-select__skill-btn:active {
+  transform: translateY(2px);
+}
+.hero-select__skill-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #d9ceb4;
+  max-width: 44ch;
+}
+.hero-select__skill-name {
+  color: #9ff0a8;
+}
+.hero-select__skill-note {
+  color: #f0b86c;
+}
+.hero-select__details .class-select__passive {
+  max-width: 44ch;
+  font-size: 14px;
+  line-height: 1.38;
+  color: #e2d6bc;
+}
+
+.hero-select__divider {
+  flex: none;
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(138, 106, 53, 0.65) 18%,
+    rgba(138, 106, 53, 0.65) 82%,
+    transparent
+  );
+}
+
+/* Isolated Phaser Arena Preview */
+.hero-select__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hero-select__canvas-host {
+  position: relative;
+  width: 100%;
+  height: clamp(168px, 44vw, 220px);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: radial-gradient(
+    ellipse 72% 65% at 50% 56%,
+    rgba(30, 44, 34, 0.34),
+    rgba(5, 7, 6, 0.15) 78%,
+    transparent
+  );
+  cursor: pointer;
+}
+.hero-select__canvas-host canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  image-rendering: pixelated;
+}
+.hero-select__demo-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+#ui .hero-select__demo-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  box-sizing: border-box;
+  border: 2px solid #6a5640;
+  background: linear-gradient(#231b16, #110d0b);
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 1px 0 rgba(255, 226, 168, 0.14);
+  color: #f3e4c2;
+  font-size: 15px;
+  line-height: 1.1;
+  transition: transform 80ms ease, filter 80ms ease;
+}
+#ui .hero-select__demo-btn.is-active {
+  border-color: #68d478;
+  background: linear-gradient(#1f3c25, #0d1a10);
+  color: #b4f7bd;
+}
+#ui .hero-select__demo-btn.is-busy {
+  border-color: var(--frame-gold);
+  color: var(--frame-gold);
+}
+#ui .hero-select__demo-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+#ui .hero-select__demo-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.hero-select__demo-status {
+  margin: 0;
+  min-height: 1.35em;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #cbb994;
+  text-align: center;
+}
+
+/* Actions (Start Game) */
+.hero-select__actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+#ui .hero-select__start {
+  width: min(100%, 320px);
+  min-height: 54px;
+  font-size: 20px;
+}
+
+/* Portrait Tablet (768px – 959px): 4 cards in 1 row, reduced illustration beside details+arena */
+@media (min-width: 768px) {
+  .hero-select__shell {
+    grid-template-columns: minmax(200px, 32%) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "back    title"
+      "cards   cards"
+      "stage   panel"
+      "actions actions";
+    gap: 16px 20px;
+    padding: calc(var(--safe-top) + 20px) calc(var(--safe-right) + 24px)
+      calc(var(--safe-bottom) + 22px) calc(var(--safe-left) + 24px);
+  }
+  .hero-select__title {
+    font-size: clamp(20px, 2.6vw, 28px);
+    padding: 4px 18px;
+    border-width: 11px 30px 12px 31px;
+  }
+  .hero-select__stage.is-empty {
+    display: flex;
+  }
+  .hero-select__stage {
+    align-self: stretch;
+    padding-bottom: 12px;
+  }
+  #ui .hero-select__art {
+    max-width: 100%;
+    height: 100%;
+    max-height: min(48vh, 460px);
+  }
+  .hero-select__cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  #ui .hero-select__card {
+    min-height: 120px;
+    padding: 12px 8px 10px;
+    border-width: 12px;
+    border-image: url("/assets/ui/hud/ability-slot.png") 24 26 24 24 / 12px
+      stretch;
+  }
+  #ui .hero-select__card img {
+    width: 68px;
+    height: 68px;
+  }
+  #ui .hero-select__card .class-card__name {
+    font-size: 16px;
+  }
+  .hero-select__canvas-host {
+    height: clamp(190px, 24vh, 240px);
+  }
+  .hero-select__actions {
+    justify-content: flex-end;
+  }
+  #ui .hero-select__start {
+    width: clamp(230px, 28vw, 300px);
+  }
+}
+
+/* Landscape Tablet / Small Desktop (960px – 1199px): full 2-column cinematic composition */
+@media (min-width: 960px) {
+  .hero-select::after {
+    background: linear-gradient(
+      90deg,
+      rgba(4, 10, 7, 0.08) 0%,
+      rgba(4, 10, 7, 0.14) 30%,
+      rgba(4, 9, 7, 0.42) 52%,
+      rgba(4, 9, 7, 0.56) 100%
+    );
+  }
+  .hero-select__shell {
+    grid-template-columns: minmax(260px, 32%) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "back   title"
+      "stage  cards"
+      "stage  panel"
+      "stage  actions";
+    align-items: stretch;
+    gap: 16px 22px;
+    padding: calc(var(--safe-top) + 22px) calc(var(--safe-right) + 28px)
+      calc(var(--safe-bottom) + 22px) calc(var(--safe-left) + 24px);
+  }
+  .hero-select__stage {
+    padding-bottom: clamp(18px, 6vh, 64px);
+  }
+  #ui .hero-select__art {
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    max-height: min(76vh, 720px);
+  }
+  .hero-select__panel {
+    padding: 14px 16px;
+    border-width: 18px;
+    border-image: url("/assets/ui/hud/minimap-frame.png") 33 31 33 29 / 18px
+      stretch;
+  }
+}
+
+/* Dual-arena split inside the details/preview panel (matches DUAL_ARENA_QUERY = 1120px) */
+@media (min-width: 1120px) {
+  .hero-select__panel {
+    display: grid;
+    grid-template-columns: minmax(250px, 0.92fr) 2px minmax(360px, 1.25fr);
+    align-items: stretch;
+    gap: 16px;
+  }
+  .hero-select__divider {
+    width: 2px;
+    height: auto;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      rgba(138, 106, 53, 0.68) 16%,
+      rgba(138, 106, 53, 0.68) 84%,
+      transparent
+    );
+  }
+  .hero-select__canvas-host {
+    flex: 1 1 auto;
+    min-height: 185px;
+    height: clamp(185px, 25vh, 265px);
+  }
+  #ui .hero-select__demo-btn {
+    border: 0;
+    background: rgba(16, 13, 11, 0.72);
+    box-shadow: inset 0 0 0 1px rgba(138, 106, 53, 0.55);
+    font-size: 16px;
+  }
+  #ui .hero-select__demo-btn.is-busy {
+    box-shadow: inset 0 0 0 2px var(--frame-gold);
+  }
+}
+
+/* Wide Desktop (1200px+, 1280×720, 1440×900, 1920×1080): generous cinema proportions */
+@media (min-width: 1200px) {
+  .hero-select__shell {
+    grid-template-columns: minmax(340px, 35%) minmax(0, 1fr);
+    gap: clamp(16px, 2vh, 24px) clamp(20px, 2.2vw, 34px);
+    padding: clamp(22px, 2.8vh, 42px) clamp(28px, 2.8vw, 48px)
+      clamp(22px, 2.8vh, 42px) clamp(24px, 2.4vw, 42px);
+  }
+  #ui .hero-select__back {
+    padding: 0 14px;
+    font-size: 17px;
+  }
+  .hero-select__title {
+    font-size: clamp(22px, 1.9vw, 30px);
+    padding: 4px 28px;
+  }
+  .hero-select__cards {
+    gap: clamp(14px, 1.4vw, 22px);
+  }
+  #ui .hero-select__card {
+    min-height: clamp(128px, 17vh, 176px);
+    gap: 10px;
+    padding: 12px 10px 10px;
+  }
+  #ui .hero-select__card img {
+    width: clamp(68px, 6.2vw, 96px);
+    height: clamp(68px, 6.2vw, 96px);
+  }
+  #ui .hero-select__card .class-card__name {
+    font-size: clamp(16px, 1.25vw, 20px);
+  }
+  .hero-select__details h2 {
+    font-size: clamp(24px, 2vw, 32px);
+  }
+  #ui .hero-select__skill-btn {
+    width: 58px;
+    height: 58px;
+  }
+  .hero-select__stage {
+    padding-bottom: clamp(20px, 6.8vh, 80px);
+  }
+  #ui .hero-select__art {
+    max-width: min(100%, 540px);
+    max-height: min(78vh, 780px);
+  }
+  #ui .hero-select__start {
+    width: clamp(250px, 22vw, 330px);
+    min-height: 58px;
+    font-size: clamp(20px, 1.45vw, 24px);
+  }
+}
+
+/* Short wide desktop viewports (e.g. 1280×720): tighten vertical spacing so everything fits comfortably */
+@media (min-width: 1120px) and (max-height: 760px) {
+  .hero-select__shell {
+    gap: 12px 22px;
+    padding: 16px 26px 16px 22px;
+  }
+  #ui .hero-select__card {
+    min-height: 114px;
+    gap: 6px;
+    padding: 8px;
+  }
+  #ui .hero-select__card img {
+    width: 64px;
+    height: 64px;
+  }
+  .hero-select__panel {
+    padding: 10px 12px;
+  }
+  .hero-select__canvas-host {
+    min-height: 158px;
+    height: 175px;
+  }
+  .hero-select__stage {
+    padding-bottom: 24px;
+  }
+  #ui .hero-select__start {
+    min-height: 50px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-select__art.is-entering {
+    animation: none;
+  }
+  #ui .hero-select__card,
+  #ui .hero-select__skill-btn,
+  #ui .hero-select__demo-btn {
+    transition: none;
+  }
+  #ui .hero-select__card:active,
+  #ui .hero-select__skill-btn:active,
+  #ui .hero-select__demo-btn:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* Death: a red flush that closes to black while the end screen waits (duration set in death-fade.ts). */
@@ -815,23 +2451,54 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   animation: death-flush ease-out both;
 }
 .death-fade::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   background: #000;
   animation: death-black ease-in both;
   animation-duration: inherit;
 }
-@keyframes death-flush { from { opacity: 0; } 35%, to { opacity: 1; } }
-@keyframes death-black { from, 25% { opacity: 0; } 90%, to { opacity: 1; } }
-.end-screen.is-dead > * { animation: end-screen-in 500ms ease-out both; }
-@keyframes end-screen-in { from { opacity: 0; } }
+@keyframes death-flush {
+  from {
+    opacity: 0;
+  }
+  35%,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes death-black {
+  from,
+  25% {
+    opacity: 0;
+  }
+  90%,
+  to {
+    opacity: 1;
+  }
+}
+.end-screen.is-dead > * {
+  animation: end-screen-in 500ms ease-out both;
+}
+@keyframes end-screen-in {
+  from {
+    opacity: 0;
+  }
+}
 
 /* Old GameOver.vue */
-.end-screen { justify-content: center; }
-.end-screen h1 { font-size: 40px; }
-.end-screen.is-dead h1 { color: #d33; }
-.end-screen.is-won h1 { color: var(--ui-gold); }
+.end-screen {
+  justify-content: center;
+}
+.end-screen h1 {
+  font-size: 40px;
+}
+.end-screen.is-dead h1 {
+  color: #d33;
+}
+.end-screen.is-won h1 {
+  color: var(--ui-gold);
+}
 .end-screen__summary {
   display: grid;
   grid-template-columns: auto auto;
@@ -839,12 +2506,21 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   margin: 0;
   font-size: 20px;
 }
-.end-screen__row { display: contents; }
-.end-screen__summary dt { color: #ddd; }
-.end-screen__summary dd { margin: 0; text-align: right; }
+.end-screen__row {
+  display: contents;
+}
+.end-screen__summary dt {
+  color: #ddd;
+}
+.end-screen__summary dd {
+  margin: 0;
+  text-align: right;
+}
 
 /* ---------- Desktop HUD (pointer: fine). Portrait rules above stay as they are. ---------- */
-.desk-hud { display: none; }
+.desk-hud {
+  display: none;
+}
 
 @media (pointer: fine) {
   #ui {
@@ -857,13 +2533,17 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     --rail-w: calc(var(--slot) + var(--slot) * 0.54);
   }
 
-  .desk-hud { display: contents; }
+  .desk-hud {
+    display: contents;
+  }
 
   /* The portrait cluster stays mounted (same state) and is only hidden here. */
   .topbar > .topbar__info,
   #ui .topbar__menu,
   .skills-bar,
-  .dpad { display: none; }
+  .dpad {
+    display: none;
+  }
 
   .desk-status {
     position: absolute;
@@ -878,14 +2558,30 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     gap: 8px;
     /* Px from this plate's width. A percentage would be a fraction of the viewport. */
     padding: 0 calc(var(--status-w) * 0.16) 0 calc(var(--status-w) * 0.18);
-    background: url('/assets/ui/hud/desktop/status-plate.png') center / 100% 100% no-repeat;
+    background: url("/assets/ui/hud/desktop/status-plate.png") center / 100%
+      100% no-repeat;
     image-rendering: pixelated;
     color: #f5e7cb;
     font-size: calc(var(--status-w) * 0.1);
     pointer-events: none;
   }
-  .desk-status__gold { display: inline-flex; align-items: center; gap: calc(var(--status-w) * 0.04); }
-  #ui .desk-status__gold img { width: calc(var(--status-w) * 0.14); height: auto; }
+  .desk-status__campaign {
+    position: absolute;
+    top: 100%;
+    left: calc(var(--status-w) * 0.06);
+    margin-top: 4px;
+    font-size: calc(var(--status-w) * 0.1);
+    white-space: nowrap;
+  }
+  .desk-status__gold {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--status-w) * 0.04);
+  }
+  #ui .desk-status__gold img {
+    width: calc(var(--status-w) * 0.14);
+    height: auto;
+  }
 
   #ui .desk-menu {
     position: absolute;
@@ -893,9 +2589,14 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     width: calc(var(--minimap-w, 160px) * 0.28);
     height: calc(var(--minimap-w, 160px) * 0.28);
     /* Sits in the top-right corner of the minimap frame, as in the reference. */
-    top: calc(var(--safe-top) + var(--hud-margin) + var(--minimap-w, 160px) * 0.015);
-    right: calc(var(--safe-right) + var(--hud-margin) + var(--minimap-w, 160px) * 0.015);
-    background: url('/assets/ui/hud/desktop/button-menu.png') center / 100% 100% no-repeat;
+    top: calc(
+      var(--safe-top) + var(--hud-margin) + var(--minimap-w, 160px) * 0.015
+    );
+    right: calc(
+      var(--safe-right) + var(--hud-margin) + var(--minimap-w, 160px) * 0.015
+    );
+    background: url("/assets/ui/hud/desktop/button-menu.png") center / 100% 100%
+      no-repeat;
     image-rendering: pixelated;
   }
   .desk-menu .desk-keycap {
@@ -916,14 +2617,23 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     width: calc(var(--minimap-w, 160px) * 0.16);
     height: calc(var(--minimap-w, 160px) * 0.16);
     font-size: calc(var(--minimap-w, 160px) * 0.09);
-    top: calc(var(--safe-top) + var(--hud-margin) + var(--minimap-h, 160px) - var(--minimap-w, 160px) * 0.2);
-    right: calc(var(--safe-right) + var(--hud-margin) + var(--minimap-w, 160px) * 0.045);
+    top: calc(
+      var(--safe-top) + var(--hud-margin) + var(--minimap-h, 160px) -
+        var(--minimap-w, 160px) * 0.2
+    );
+    right: calc(
+      var(--safe-right) + var(--hud-margin) + var(--minimap-w, 160px) * 0.045
+    );
     pointer-events: none;
   }
   #ui .desk-menu:hover,
-  #ui .desk-bag:hover { filter: brightness(1.12); }
+  #ui .desk-bag:hover {
+    filter: brightness(1.12);
+  }
   #ui .desk-menu:active,
-  #ui .desk-bag:active { filter: brightness(1.28); }
+  #ui .desk-bag:active {
+    filter: brightness(1.28);
+  }
 
   #ui .minimap-hud {
     z-index: 1;
@@ -934,18 +2644,21 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     border-image: none;
     background-color: transparent;
     background-image:
-      linear-gradient(rgb(0 0 0 / .55), rgb(0 0 0 / .55)),
-      url('/assets/ui/hud/desktop/minimap-frame.png');
+      linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55)),
+      url("/assets/ui/hud/desktop/minimap-frame.png");
     background-repeat: no-repeat;
-    background-size: auto, 100% 100%;
+    background-size:
+      auto,
+      100% 100%;
     background-origin: content-box, border-box;
     background-clip: content-box, border-box;
     image-rendering: pixelated;
   }
 
   .target-card {
-    top: calc(var(--safe-top) + var(--hud-margin) + (var(--status-w) * 116 / 380) + 8px);
-    left: calc(var(--safe-left) + var(--hud-margin));
+    top: calc(var(--safe-top) + var(--hud-margin));
+    left: 50%;
+    transform: translateX(-50%);
   }
 
   .toasts,
@@ -955,13 +2668,20 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     margin-inline: auto;
     bottom: calc(var(--safe-bottom) + var(--hud-margin));
   }
-  .hud-buttons { width: max-content; }
+  .hud-buttons {
+    width: max-content;
+  }
   .toasts {
     align-items: center;
-    max-width: min(420px, calc(100vw - var(--vitals-w) - var(--rail-w) - 4 * var(--hud-margin)));
+    max-width: min(
+      420px,
+      calc(100vw - var(--vitals-w) - var(--rail-w) - 4 * var(--hud-margin))
+    );
   }
 
-  .desk-combat { display: contents; }
+  .desk-combat {
+    display: contents;
+  }
 
   .desk-vitals {
     position: absolute;
@@ -980,7 +2700,8 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     width: 100%;
     aspect-ratio: 565 / 140;
     flex: none;
-    background: url('/assets/ui/hud/desktop/hp-frame.png') center / 100% 100% no-repeat;
+    background: url("/assets/ui/hud/desktop/hp-frame.png") center / 100% 100%
+      no-repeat;
     image-rendering: pixelated;
   }
   /* Dark well of hp-frame.png, measured off the art so the fill stays inside the bronze. */
@@ -995,7 +2716,8 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   .desk-hp__fill {
     position: absolute;
     inset: 0;
-    background: url('/assets/ui/hud/desktop/hp-fill.png') left center / 100% auto no-repeat;
+    background: url("/assets/ui/hud/desktop/hp-fill.png") left center / 100%
+      auto no-repeat;
     image-rendering: pixelated;
   }
   .desk-hp__heart {
@@ -1031,12 +2753,17 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     padding: 0 calc(var(--slot) * 0.12);
   }
   .desk-xp__level,
-  .desk-xp__text { font-size: calc(var(--slot) * 0.3); line-height: 1; white-space: nowrap; }
+  .desk-xp__text {
+    font-size: calc(var(--slot) * 0.3);
+    line-height: 1;
+    white-space: nowrap;
+  }
   .desk-xp__frame {
     position: relative;
     flex: 1;
     height: calc(var(--slot) * 0.28);
-    background: url('/assets/ui/hud/desktop/xp-frame.png') center / 100% 100% no-repeat;
+    background: url("/assets/ui/hud/desktop/xp-frame.png") center / 100% 100%
+      no-repeat;
     image-rendering: pixelated;
   }
   .desk-xp__track {
@@ -1046,7 +2773,11 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     width: 88%;
     height: 36%;
   }
-  .desk-xp__fill { height: 100%; width: 0; background: #d7a441; }
+  .desk-xp__fill {
+    height: 100%;
+    width: 0;
+    background: #d7a441;
+  }
 
   .desk-plate {
     position: absolute;
@@ -1072,16 +2803,28 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     width: var(--slot);
     height: var(--slot);
     flex: none;
-    background: url('/assets/ui/hud/desktop/slot-default.png') center / 100% 100% no-repeat;
+    background: url("/assets/ui/hud/desktop/slot-default.png") center / 100%
+      100% no-repeat;
     image-rendering: pixelated;
   }
-  #ui .desk-slot.is-disabled { background-image: url('/assets/ui/hud/desktop/slot-disabled.png'); }
-  #ui .desk-slot.is-selected,
-  #ui .desk-slot:not(.is-disabled):not(.is-empty):is(:hover, :focus-visible, :active) {
-    background-image: url('/assets/ui/hud/desktop/slot-selected.png');
+  #ui .desk-slot.is-disabled {
+    background-image: url("/assets/ui/hud/desktop/slot-disabled.png");
   }
-  #ui .desk-slot.is-empty { pointer-events: none; }
-  #ui .desk-slot:focus { outline: none; }
+  #ui .desk-slot.is-selected,
+  #ui
+    .desk-slot:not(.is-disabled):not(.is-empty):is(
+      :hover,
+      :focus-visible,
+      :active
+    ) {
+    background-image: url("/assets/ui/hud/desktop/slot-selected.png");
+  }
+  #ui .desk-slot.is-empty {
+    pointer-events: none;
+  }
+  #ui .desk-slot:focus {
+    outline: none;
+  }
   .desk-slot__icon {
     position: absolute;
     left: 18%;
@@ -1091,8 +2834,12 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     object-fit: contain;
     pointer-events: none;
   }
-  #ui .desk-slot__icon.skill-slot__icon--kit { image-rendering: auto; }
-  #ui .desk-slot.is-disabled .desk-slot__icon { filter: grayscale(1) brightness(.55); }
+  #ui .desk-slot__icon.skill-slot__icon--kit {
+    image-rendering: auto;
+  }
+  #ui .desk-slot.is-disabled .desk-slot__icon {
+    filter: grayscale(1) brightness(0.55);
+  }
   .desk-slot__charges {
     position: absolute;
     z-index: 1;
@@ -1102,7 +2849,11 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     line-height: 1;
     color: #f5e7cb;
     pointer-events: none;
-    text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000;
+    text-shadow:
+      0 1px 0 #000,
+      1px 0 0 #000,
+      -1px 0 0 #000,
+      0 -1px 0 #000;
   }
   .desk-keycap {
     position: absolute;
@@ -1114,7 +2865,8 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     translate: -50% 0;
     display: grid;
     place-items: center;
-    background: url('/assets/ui/hud/desktop/keycap.png') center / 100% 100% no-repeat;
+    background: url("/assets/ui/hud/desktop/keycap.png") center / 100% 100%
+      no-repeat;
     image-rendering: pixelated;
     color: #f6ead2;
     font-size: calc(var(--slot) * 0.26);
@@ -1143,7 +2895,8 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     position: relative;
     width: var(--slot);
     height: var(--slot);
-    background: url('/assets/ui/hud/desktop/slot-default.png') center / 100% 100% no-repeat;
+    background: url("/assets/ui/hud/desktop/slot-default.png") center / 100%
+      100% no-repeat;
     image-rendering: pixelated;
   }
   .desk-bag__icon {
@@ -1157,7 +2910,6 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   }
 }
 
-
 /* ---------- Bestiary screen (monster library + animation reviewer) ---------- */
 .bestiary {
   display: flex;
@@ -1166,9 +2918,14 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   gap: 10px;
   box-sizing: border-box;
   min-height: 100%;
-  padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 12px);
+  padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 12px)
+    calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 12px);
   background:
-    radial-gradient(ellipse 80% 45% at 50% 25%, rgb(110 26 23 / .26), transparent 70%),
+    radial-gradient(
+      ellipse 80% 45% at 50% 25%,
+      rgb(110 26 23 / 0.26),
+      transparent 70%
+    ),
     radial-gradient(ellipse at 50% 50%, #140e0d, #000 78%);
   color: #f5e7cb;
 }
@@ -1179,7 +2936,10 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   gap: 12px;
   flex-wrap: wrap;
 }
-.bestiary__count { font-size: 13px; color: #bfa561; }
+.bestiary__count {
+  font-size: 13px;
+  color: #bfa561;
+}
 
 .bestiary__filters {
   display: flex;
@@ -1188,7 +2948,8 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   gap: 6px;
   max-width: 820px;
 }
-#ui .bestiary__filter, #ui .bestiary__pill {
+#ui .bestiary__filter,
+#ui .bestiary__pill {
   padding: 5px 10px;
   border: 2px solid var(--frame-edge);
   background: linear-gradient(#241c17, #120d0a);
@@ -1197,12 +2958,16 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   line-height: 1.1;
   box-shadow: 0 0 0 1px #000;
 }
-#ui .bestiary__filter.is-active, #ui .bestiary__pill.is-active {
+#ui .bestiary__filter.is-active,
+#ui .bestiary__pill.is-active {
   border-color: var(--frame-gold);
   background: linear-gradient(#4a231c, #24100d);
   color: #fff3d1;
 }
-#ui .bestiary__pill:disabled { opacity: .35; cursor: default; }
+#ui .bestiary__pill:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 
 .bestiary__layout {
   width: min(100%, 840px);
@@ -1219,7 +2984,7 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   overflow-y: auto;
   padding: 8px;
   border: 2px solid var(--frame-edge);
-  background: rgba(12, 9, 7, .82);
+  background: rgba(12, 9, 7, 0.82);
   box-shadow: var(--frame-shadow);
 }
 #ui .bestiary__card {
@@ -1235,15 +3000,24 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   line-height: 1.15;
   text-align: center;
 }
-#ui .bestiary__card.is-boss { border-color: #6b4228; }
+#ui .bestiary__card.is-boss {
+  border-color: #6b4228;
+}
 #ui .bestiary__card.is-selected {
   border-color: #6bd67a;
   background: radial-gradient(circle at 50% 35%, #1c3a22, #0a120b 80%);
   color: #b4f5bc;
-  box-shadow: 0 0 8px rgb(80 220 110 / .35);
+  box-shadow: 0 0 8px rgb(80 220 110 / 0.35);
 }
-.bestiary__card-img { width: 42px; height: 42px; object-fit: cover; border: 1px solid #000; }
-.bestiary__card-name { overflow-wrap: anywhere; }
+.bestiary__card-img {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border: 1px solid #000;
+}
+.bestiary__card-name {
+  overflow-wrap: anywhere;
+}
 
 .bestiary__detail {
   box-sizing: border-box;
@@ -1252,43 +3026,100 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   gap: 10px;
   padding: 12px;
   border: 14px solid transparent;
-  border-image: url('/assets/ui/hud/minimap-frame.png') 33 31 33 29 / 14px stretch;
-  background: linear-gradient(180deg, rgb(28 20 18 / .94), rgb(13 10 9 / .97)) padding-box;
+  border-image: url("/assets/ui/hud/minimap-frame.png") 33 31 33 29 / 14px
+    stretch;
+  background: linear-gradient(180deg, rgb(28 20 18 / 0.94), rgb(13 10 9 / 0.97))
+    padding-box;
 }
-.bestiary__head { display: flex; align-items: center; gap: 12px; }
+.bestiary__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .bestiary__portrait-frame {
   flex: none;
   width: 68px;
   height: 68px;
   box-sizing: border-box;
   border: 7px solid transparent;
-  border-image: url('/assets/ui/hud/ability-slot.png') 24 26 24 24 / 7px stretch;
+  border-image: url("/assets/ui/hud/ability-slot.png") 24 26 24 24 / 7px stretch;
   background: #100c0e padding-box;
 }
-.bestiary__portrait { width: 100%; height: 100%; display: block; object-fit: cover; }
-.bestiary__identity { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
-.bestiary__name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.bestiary__name { margin: 0; font-size: 21px; font-weight: normal; color: var(--frame-gold); }
+.bestiary__portrait {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.bestiary__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.bestiary__name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bestiary__name {
+  margin: 0;
+  font-size: 21px;
+  font-weight: normal;
+  color: var(--frame-gold);
+}
 .bestiary__boss-badge {
   padding: 2px 7px;
   border: 1px solid #c97236;
-  background: rgba(156, 36, 20, .45);
+  background: rgba(156, 36, 20, 0.45);
   color: #ffd38c;
   font-size: 11px;
 }
-.bestiary__habitats { display: flex; flex-wrap: wrap; gap: 5px; }
+.bestiary__habitats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
 .habitat-tag {
   padding: 2px 8px;
   border: 1px solid var(--frame-edge);
   font-size: 11px;
-  letter-spacing: .03em;
+  letter-spacing: 0.03em;
 }
-.habitat-tag--cave { background: #33251d; border-color: #8c6a4a; color: #e8cfa8; }
-.habitat-tag--crypt { background: #1e2236; border-color: #6b76a0; color: #c8d4ff; }
-.habitat-tag--plateau { background: #1c3018; border-color: #5b8744; color: #c6ebb0; }
-.habitat-tag--inferno { background: #3b1410; border-color: #b84b26; color: #ffc299; }
+.habitat-tag--cave {
+  background: #33251d;
+  border-color: #8c6a4a;
+  color: #e8cfa8;
+}
+.habitat-tag--crypt {
+  background: #1e2236;
+  border-color: #6b76a0;
+  color: #c8d4ff;
+}
+.habitat-tag--plateau {
+  background: #1c3018;
+  border-color: #5b8744;
+  color: #c6ebb0;
+}
+.habitat-tag--inferno {
+  background: #3b1410;
+  border-color: #b84b26;
+  color: #ffc299;
+}
+.habitat-tag--swamp {
+  background: #1a2318;
+  border-color: #5e7a3a;
+  color: #c8dca0;
+}
 
-.bestiary__stats { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+.bestiary__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 14px;
+}
 
 .bestiary__stage-wrap {
   display: flex;
@@ -1304,14 +3135,37 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   padding: 8px 12px 6px;
   border: 2px solid #4a3c2c;
   background:
-    repeating-conic-gradient(rgba(255, 255, 255, .03) 0% 25%, transparent 0% 50%) 50% / 16px 16px,
+    repeating-conic-gradient(
+        rgba(255, 255, 255, 0.03) 0% 25%,
+        transparent 0% 50%
+      )
+      50% / 16px 16px,
     radial-gradient(circle at 50% 60%, #261e1b, #0c0908 80%);
 }
-.bestiary__canvas { display: block; width: 144px; height: 144px; image-rendering: pixelated; }
-.bestiary__meta { font-size: 11px; color: #bfa561; letter-spacing: .02em; }
+.bestiary__canvas {
+  display: block;
+  width: 144px;
+  height: 144px;
+  image-rendering: pixelated;
+}
+.bestiary__meta {
+  font-size: 11px;
+  color: #bfa561;
+  letter-spacing: 0.02em;
+}
 
-.bestiary__controls { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.bestiary__ctrl-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.bestiary__controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.bestiary__ctrl-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
 
 .bestiary__strip {
   display: grid;
@@ -1325,23 +3179,33 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
   gap: 2px;
   padding: 4px;
   border: 1px solid #3f3225;
-  background: rgba(16, 12, 10, .85);
+  background: rgba(16, 12, 10, 0.85);
   color: #bfa561;
   font-size: 11px;
 }
-#ui .bestiary__mini.is-active { border-color: var(--frame-gold); color: #fff3d1; }
-.bestiary__mini-canvas { display: block; width: 56px; height: 56px; image-rendering: pixelated; }
+#ui .bestiary__mini.is-active {
+  border-color: var(--frame-gold);
+  color: #fff3d1;
+}
+.bestiary__mini-canvas {
+  display: block;
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+}
 
 .bestiary__lore {
   margin: 0;
   padding: 8px 10px;
   border-left: 3px solid var(--frame-gold);
-  background: rgba(0, 0, 0, .35);
+  background: rgba(0, 0, 0, 0.35);
   color: var(--dialog-text);
   font-size: 14px;
   line-height: 1.45;
 }
-.bestiary__footer { margin-top: 2px; }
+.bestiary__footer {
+  margin-top: 2px;
+}
 
 @media (min-width: 720px) {
   .bestiary__layout {
@@ -1349,13 +3213,19 @@ body[data-panel='open'] .toasts { bottom: auto; top: calc(var(--safe-top) + 84px
     grid-template-columns: 270px 1fr;
     align-items: start;
   }
-  .bestiary__roster { max-height: 520px; }
+  .bestiary__roster {
+    max-height: 520px;
+  }
   .bestiary__stage-wrap {
     flex-direction: row;
     justify-content: center;
     align-items: center;
     gap: 16px;
   }
-  .bestiary__controls { align-items: flex-start; }
-  .bestiary__ctrl-row { justify-content: flex-start; }
+  .bestiary__controls {
+    align-items: flex-start;
+  }
+  .bestiary__ctrl-row {
+    justify-content: flex-start;
+  }
 }

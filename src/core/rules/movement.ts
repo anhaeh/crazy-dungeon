@@ -3,6 +3,7 @@ import { isVillage } from '../dungeon/village'
 import { enterAdventureFloor, enterDungeon, enterVillage, revealAround } from '../state'
 import { key } from '../types'
 import type { Dir, GameEvent, GameState, LogKind, Pos, Rng } from '../types'
+import { campaignAdvance, campaignCleared } from './campaign'
 import { attack } from './combat'
 import { inventoryFull } from './inventory'
 import { talk } from './npcs'
@@ -90,14 +91,17 @@ export function move(s: GameState, dir: Dir, rng: Rng): GameEvent[] {
     }
   }
   if (same(to, s.dungeon.portal)) {
-    if (s.adventure) {
-      const next = isVillage(s.dungeon) ? 1 : s.dungeon.number + 1
-      events.push(...enterAdventureFloor(s, next, 'fromAbove', rng))
+    if (isVillage(s.dungeon)) {
+      events.push(...campaignAdvance(s), ...enterAdventureFloor(s, 1, 'fromAbove', rng))
+    } else if (campaignCleared(s)) {
+      events.push(...enterVillage(s, rng.seed(), true))
+    } else if (s.adventure) {
+      events.push(...enterAdventureFloor(s, s.dungeon.number + 1, 'fromAbove', rng))
     } else {
       events.push(...enterDungeon(s, s.dungeon.number + 1, rng.seed()))
     }
   } else if (s.adventure && s.dungeon.backPortal && same(to, s.dungeon.backPortal)) {
-    if (s.dungeon.number === 1) events.push(...enterVillage(s, rng.seed(), true))
+    if (s.dungeon.number === 1 || campaignCleared(s)) events.push(...enterVillage(s, rng.seed(), true))
     else events.push(...enterAdventureFloor(s, s.dungeon.number - 1, 'fromBelow', rng))
   }
   return events

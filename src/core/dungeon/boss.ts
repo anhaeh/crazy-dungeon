@@ -11,7 +11,8 @@ export function generateBossRoom(i: GenInput): Dungeon {
   const rng = createRng(i.seed)
   const bossId = 'boss_' + i.area
   const habitats = i.themed ? (monsters[bossId]?.habitats as DungeonTheme[] | undefined) : undefined
-  const theme = rng.pick(habitats?.length ? habitats : THEMES)
+  const rolled = rng.pick(habitats?.length ? habitats : THEMES)
+  const theme = i.theme ?? rolled
   const tiles: Tile[][] = [
     [1, 1, 1, 1, 1],
     [1, 'P', 0, 0, 1],

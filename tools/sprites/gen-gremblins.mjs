@@ -1,8 +1,8 @@
-// Generates 5 new goblin monster variants (making 7 goblin types total alongside Goblin and GoblinMarauder):
-//   GoblinMage, GoblinRogue, GoblinArcher, GoblinShaman, GoblinBrute
+// Generates the 5 gremblins, the goblins' crooked cousins:
+//   GremblinMage, GremblinRogue, GremblinArcher, GremblinShaman, GremblinBrute
 // For each: <Image>.gif (5-frame idle), <Image>_turn.png (left/right/up), <Image>_attack.png (4 dirs x 3 frames),
 // <Image>_death.gif (8-frame death), and portraits/<Image>.png (24x24).
-//   node tools/sprites/gen-goblins.mjs     then `npm run assets`
+//   node tools/sprites/gen-gremblins.mjs     then `npm run assets`
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { isMain, ROOT, sharp } from './env.mjs'
@@ -36,9 +36,9 @@ const GOBLIN_SKIN = {
   w: '6e4622', // wood/leather light
 }
 
-const GOBLINS = {
-  /** Goblin Mage: tattered pointed purple wizard hat, arcane robe, glowing violet-magenta staff. */
-  GoblinMage: {
+const GREMBLINS = {
+  /** Gremblin Mage: tattered pointed purple wizard hat, arcane robe, glowing violet-magenta staff. */
+  GremblinMage: {
     seed: 101,
     accent: 'arcane',
     colors: {
@@ -105,8 +105,8 @@ const GOBLINS = {
     portrait: { bg: [24, 14, 34], hat: [72, 38, 128], trim: [224, 178, 64], rim: [195, 110, 255], style: 'hat' },
   },
 
-  /** Goblin Rogue: dark charcoal hood & crimson face wrap, stealth leather, twin venom-tipped daggers. */
-  GoblinRogue: {
+  /** Gremblin Rogue: dark charcoal hood & crimson face wrap, stealth leather, twin venom-tipped daggers. */
+  GremblinRogue: {
     seed: 202,
     accent: 'venom',
     colors: {
@@ -172,8 +172,8 @@ const GOBLINS = {
     portrait: { bg: [18, 16, 22], hat: [42, 44, 54], trim: [128, 34, 44], rim: [86, 220, 72], style: 'hood' },
   },
 
-  /** Goblin Archer: forest scout cap with red feather, leather quiver & shortbow. */
-  GoblinArcher: {
+  /** Gremblin Archer: forest scout cap with red feather, leather quiver & shortbow. */
+  GremblinArcher: {
     seed: 303,
     accent: 'arrow',
     colors: {
@@ -240,8 +240,8 @@ const GOBLINS = {
     portrait: { bg: [20, 26, 16], hat: [58, 86, 38], trim: [210, 62, 46], rim: [185, 148, 88], style: 'cap' },
   },
 
-  /** Goblin Shaman: bone skull headdress with feathers, hide cloak, glowing emerald spirit totem. */
-  GoblinShaman: {
+  /** Gremblin Shaman: bone skull headdress with feathers, hide cloak, glowing emerald spirit totem. */
+  GremblinShaman: {
     seed: 404,
     accent: 'spirit',
     colors: {
@@ -309,8 +309,8 @@ const GOBLINS = {
     portrait: { bg: [16, 26, 20], hat: [196, 188, 166], trim: [224, 160, 42], rim: [86, 240, 155], style: 'skull' },
   },
 
-  /** Goblin Brute: hulking brawler with horned iron helm, spiked pauldron, war belt and massive studded club. */
-  GoblinBrute: {
+  /** Gremblin Brute: hulking brawler with horned iron helm, spiked pauldron, war belt and massive studded club. */
+  GremblinBrute: {
     seed: 505,
     accent: 'smash',
     colors: {
@@ -641,7 +641,7 @@ if (isMain(import.meta.url)) {
   const dir = join(ROOT, 'public/assets/monsters')
   mkdirSync(join(dir, 'portraits'), { recursive: true })
 
-  for (const [id, g] of Object.entries(GOBLINS)) {
+  for (const [id, g] of Object.entries(GREMBLINS)) {
     // 1. 5-frame idle GIF
     const idleFrames = [0, 1, 2, 3, 4].map((f) => renderGrid(g, g.front, f, f === 3))
     await sharp(Buffer.concat(idleFrames.map(gridToBuf)), { raw: { width: N, height: N * 5, channels: 4, pageHeight: N } })

@@ -4,7 +4,7 @@ import { PIXEL_FONT } from '../scenes/BootScene'
 import { FLOAT_MS, HIT_FLASH, RATTLE } from '../render/fx'
 import { computeZoom, TILE } from '../zoom'
 import type { View3D } from './entity-layer-3d'
-import { cameraOffset, STRETCH } from './geometry'
+import { STRETCH } from './geometry'
 import { Pending } from './pending'
 
 const SELECT_KEY = 'world3d:select'
@@ -61,13 +61,15 @@ export class Fx3D {
   }
 
   /** Rising label over a point of the floor. */
-  floatText(at: { x: number; z: number }, text: string, color: string, big = false, ms = FLOAT_MS): void {
-    const px = computeZoom(this.scene.scale.width)
+  floatText(at: { x: number; z: number }, text: string, color: string, big = false, ms = FLOAT_MS, scale?: number): void {
+    const px = scale ?? computeZoom(this.scene.scale.width)
     const p = this.world.camera.project(at.x, STRETCH, at.z)
+    const x = this.world.x + p.x
+    const y = this.world.y + p.y
     const label = this.scene.add
-      .text(p.x, p.y, text, { fontFamily: PIXEL_FONT, fontSize: `${(big ? 14 : 10) * px}px`, color, stroke: '#000000', strokeThickness: 2 * px })
+      .text(x, y, text, { fontFamily: PIXEL_FONT, fontSize: `${(big ? 14 : 10) * px}px`, color, stroke: '#000000', strokeThickness: 2 * px })
       .setOrigin(0.5, 1).setDepth(3)
-    void this.tween(label, { y: p.y - FLOAT_RISE * px, alpha: 0, duration: ms, ease: 'Quad.easeOut' }).then(() => label.destroy())
+    void this.tween(label, { y: y - FLOAT_RISE * px, alpha: 0, duration: ms, ease: 'Quad.easeOut' }).then(() => label.destroy())
   }
 
   /** Plays `monsters/<image>_death` when it exists, fades the view out and removes it. */
@@ -119,11 +121,12 @@ export class Fx3D {
 
   private follow(white: Phaser.GameObjects.Billboard3D, { body }: View3D): void {
     // A hair closer along the line of sight: in front of the sprite, at the same place on screen.
-    const off = cameraOffset(this.world.width, this.world.height)
-    const step = 0.03 / Math.hypot(off.y, off.z)
+    const cam = this.world.camera
+    const [dx, dy, dz] = [cam.x - body.x, cam.y - body.y, cam.z - body.z]
+    const step = 0.03 / (Math.hypot(dx, dy, dz) || 1)
     // The sheet too: a killing blow switches the sprite to its death animation mid-flash.
     white.setTexture(this.silhouette(body.texture), body.frame.name).setSizeToFrame(body.unitsPerPixel).setScale(1, STRETCH, 1)
-      .setPosition(body.x, body.y + off.y * step, body.z + off.z * step).setVisible(body.visible)
+      .setPosition(body.x + dx * step, body.y + dy * step, body.z + dz * step).setVisible(body.visible)
   }
 
   /** A copy of a spritesheet with every opaque pixel white and the same frames. */

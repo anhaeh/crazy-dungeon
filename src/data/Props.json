@@ -33,6 +33,15 @@
     { "id": "shards", "name": "Obsidian shards", "tall": false },
     { "id": "pod", "name": "Infernal pod", "tall": false }
   ],
+  "swamp": [
+    { "id": "dead_tree", "name": "Drowned cypress", "tall": true },
+    { "id": "totem", "name": "Bone totem", "tall": true },
+    { "id": "cattails", "name": "Cattails", "tall": false },
+    { "id": "rotten_log", "name": "Rotten log", "tall": false },
+    { "id": "cypress_knees", "name": "Cypress knees", "tall": false },
+    { "id": "cauldron", "name": "Hag's cauldron", "tall": false },
+    { "id": "sunken_bones", "name": "Sunken bones", "tall": false }
+  ],
   "village": [
     { "id": "oak_tree", "name": "Oak tree", "tall": true },
     { "id": "pine_tree", "name": "Pine tree", "tall": true },

@@ -8,14 +8,13 @@ import { createHeroPose, dirTo } from '../render/hero-pose'
 import type { Animated, HeroPose } from '../render/hero-pose'
 import { MonsterPose } from '../render/monster-pose'
 import { isFogged } from '../render/relief'
-import { itemKey, PIXEL_FONT } from '../scenes/BootScene'
-import { computeZoom, TILE } from '../zoom'
+import { itemKey } from '../scenes/BootScene'
+import { TILE } from '../zoom'
 import { Chest3D } from './chest-3d'
 import { PITCH, STRETCH, WALL_H } from './geometry'
 
 const BLOB_KEY = 'world3d:blob'
 const BLOB_Y = 0.02
-const LEVEL_PX = 8
 const BAR_PX = 2
 /** Items and dying monsters stand a hair further back, so whoever shares their cell covers them. */
 const BEHIND = -0.02
@@ -30,7 +29,6 @@ const BAR_Y = 0.04 // over the selection outline
 export interface View3D {
   body: Phaser.GameObjects.Billboard3D
   shadow: Phaser.GameObjects.Mesh3D
-  level?: Phaser.GameObjects.Text
   monster?: MonsterState
   bar?: HealthBar
   /** Monsters only. */
@@ -40,7 +38,7 @@ export interface View3D {
 /** What is left and what is lost, side by side. They stand in the world so whoever is in front covers them. */
 interface HealthBar { left: Phaser.GameObjects.Billboard3D; lost: Phaser.GameObjects.Billboard3D; y: number }
 
-/** Upright sprites with a blob shadow for the hero, monsters, NPCs and floor items, plus their 2D labels. */
+/** Upright sprites with a blob shadow for the hero, monsters, NPCs and floor items, plus the monsters' health bars. */
 export class EntityLayer3D {
   hero!: View3D
   heroPose!: HeroPose
@@ -63,7 +61,6 @@ export class EntityLayer3D {
 
   /** Expects an empty world: the scene clears it, as it also holds the map. */
   build(s: GameState): void {
-    for (const v of this.monsters.values()) v.level?.destroy()
     for (const m of [this.monsters, this.npcs, this.chests, this.items]) m.clear()
     this.heroLocked = false
     const heroKey = `heroes/${s.player.classId}`
@@ -121,20 +118,12 @@ export class EntityLayer3D {
     this.prune(this.items, seenItems)
   }
 
-  /** Every frame, once the camera has moved: the hero's shadow, the light of the chests, the health bars and the level labels. */
+  /** Every frame, once the camera has moved: the hero's shadow, the light of the chests, and the health bars. */
   updateOverlay(): void {
     const { body, shadow } = this.hero
     shadow.setPosition(body.x, BLOB_Y, body.z)
     for (const chest of this.chests.values()) chest.update(this.scene.time.now)
-    const px = computeZoom(this.scene.scale.width)
-    for (const v of this.monsters.values()) {
-      this.updateBar(v)
-      const level = v.level!.setVisible(v.body.visible)
-      if (!v.body.visible) continue
-      const foot = this.world.camera.project(v.body.x, 0, v.body.z + BAR_Z)
-      if (level.style.fontSize !== `${LEVEL_PX * px}px`) level.setFontSize(LEVEL_PX * px)
-      level.setPosition(foot.x - (TILE * px) / 2, foot.y - TILE * px)
-    }
+    for (const v of this.monsters.values()) this.updateBar(v)
   }
 
   private updateBar({ body, bar, monster }: View3D): void {
@@ -165,7 +154,7 @@ export class EntityLayer3D {
     const v = this.monsters.get(id)
     this.monsters.delete(id)
     if (!v) return undefined
-    this.removeLabels(v)
+    this.removeBar(v)
     v.body.z += BEHIND
     return v
   }
@@ -180,16 +169,15 @@ export class EntityLayer3D {
 
   /** Safe to call after a rebuild has already destroyed the view. */
   remove(v: View3D): void {
-    this.removeLabels(v)
+    this.removeBar(v)
     v.body.destroy()
     v.shadow.destroy()
   }
 
-  private removeLabels(v: View3D): void {
-    v.level?.destroy()
+  private removeBar(v: View3D): void {
     v.bar?.left.destroy()
     v.bar?.lost.destroy()
-    v.level = v.bar = undefined
+    v.bar = undefined
   }
 
   private create(texture: string, animated = true): View3D {
@@ -203,14 +191,11 @@ export class EntityLayer3D {
   }
 
   private createMonster(m: MonsterState): View3D {
-    const level = this.scene.add.text(0, 0, String(m.level), {
-      fontFamily: PIXEL_FONT, fontSize: `${LEVEL_PX}px`, color: '#bfa561', backgroundColor: '#000000eb', padding: { x: 3, y: 0 },
-    }).setDepth(2)
     const part = (color: number) => this.world.addBillboard(0, 0, 0, '__WHITE').setOrigin(0, 1).setLighting(false).setTint(color).setVisible(false)
     const bar = { left: part(0x960000), lost: part(0x000000), y: BAR_Y }
     const texture = `monsters/${monsters[m.kind].image}`
     const view = this.create(texture)
-    return { ...view, level, monster: m, bar, pose: new MonsterPose(this.scene.anims, view.body as unknown as Animated, texture) }
+    return { ...view, monster: m, bar, pose: new MonsterPose(this.scene.anims, view.body as unknown as Animated, texture) }
   }
 
   private place(v: View3D, { r, c }: Pos, visible: boolean, dz = 0): void {

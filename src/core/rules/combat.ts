@@ -2,6 +2,7 @@ import { heroes, monsters, skills } from '../../data'
 import { stats } from '../stats'
 import { key } from '../types'
 import type { GameEvent, GameState, MonsterState, PlayerState, Rng } from '../types'
+import { campaignKill } from './campaign'
 import { questKill } from './quest'
 
 /** Experience the player gains per monster killed, whatever its kind or level. */
@@ -80,13 +81,13 @@ export function attack(s: GameState, rng: Rng, o: { multiplier: number; ranged: 
     )
     p.exp += MONSTER_EXP
     if (p.exp >= p.nextLevelExp) events.push(...levelUp(p))
-    events.push(...questKill(s))
+    events.push(...questKill(s), ...campaignKill(s))
     const k = key(monster.pos)
     if (dropsItem(p, rng) && !(k in s.dungeon.items)) {
       s.dungeon.items[k] = 'potion'
       events.push({ type: 'itemDropped', itemId: 'potion', pos: { ...monster.pos }, monsterId: monster.id })
     }
-    if (s.dungeon.bossId === 'boss_7') {
+    if (s.dungeon.bossId === 'boss_7' && s.mode !== 'campaign') {
       s.phase = 'won'
       events.push({ type: 'victory' })
     }

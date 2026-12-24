@@ -20,6 +20,7 @@ export const HABITAT_LABELS: Record<DungeonTheme, string> = {
   crypt: 'Crypt',
   plateau: 'Plateau',
   inferno: 'Inferno',
+  swamp: 'Swamp',
 }
 
 const FILTERS: readonly { id: BestiaryFilter; label: string }[] = [
@@ -28,6 +29,7 @@ const FILTERS: readonly { id: BestiaryFilter; label: string }[] = [
   { id: 'crypt', label: 'Crypt' },
   { id: 'plateau', label: 'Plateau' },
   { id: 'inferno', label: 'Inferno' },
+  { id: 'swamp', label: 'Swamp' },
   { id: 'boss', label: 'Bosses' },
 ]
 
@@ -64,9 +66,16 @@ export interface SpriteSpec {
   row: number
 }
 
-/** Resolves the exact sheet URL, frame size, row and timing for a monster pose. */
+/** Earlier sprites no longer used in the game, kept to compare in the bestiary: monster id → its old versions. */
+export const SPRITE_VERSIONS: Record<string, readonly { label: string; image: string }[]> = Object.fromEntries(
+  ['malign_crocodile', 'dark_basilisk', 'tormented_slime_green', 'tormented_slime_amber', 'tormented_slime_purple', 'lizardman', 'scaled_serpent', 'tar_cobra']
+    .filter((id) => monsters[id])
+    .map((id) => [id, ['V1', 'V2'].map((v) => ({ label: v, image: `${monsters[id].image}${v}` }))]),
+)
+
+/** Resolves the exact sheet URL, frame size, row and timing for a monster pose. `timing`: image whose attack timings to use. */
 export function spriteSpec(
-  image: string, action: BestiaryAction, dir: Dir, manifest: Record<string, SheetInfo>,
+  image: string, action: BestiaryAction, dir: Dir, manifest: Record<string, SheetInfo>, timing = image,
 ): SpriteSpec | null {
   const base = manifest[`monsters/${image}`]
   if (!base) return null
@@ -76,7 +85,7 @@ export function spriteSpec(
     return { url: `/${d.url}`, frameWidth: d.frameWidth, frameHeight: d.frameHeight, frames: d.frames, durations: d.durations, vertical: true, row: 0 }
   }
   if (action === 'attack') {
-    const atk = MONSTER_ATTACKS.find((a) => a.image === image)
+    const atk = MONSTER_ATTACKS.find((a) => a.image === timing)
     if (!atk) return null
     const { frameWidth, frameHeight } = monsterAttackFrame(base)
     return {
@@ -179,7 +188,11 @@ export function showBestiary(root: HTMLElement, opts: BestiaryOptions): HTMLElem
   const frameReadout = h('span', { class: 'bestiary__meta' })
   const dirCanvases = new Map<Dir, HTMLCanvasElement>()
 
-  const currentSpec = () => spriteSpec(monsters[selectedId].image, action, action === 'death' ? 'down' : dir, manifest)
+  /** Index in `SPRITE_VERSIONS[selectedId]`, or -1 for the sprite the game uses. */
+  let version = -1
+  const imageOf = () => SPRITE_VERSIONS[selectedId]?.[version]?.image ?? monsters[selectedId].image
+  const poseSpec = (a: BestiaryAction, d: Dir) => spriteSpec(imageOf(), a, d, manifest, monsters[selectedId].image)
+  const currentSpec = () => poseSpec(action, action === 'death' ? 'down' : dir)
 
   const paintStage = () => {
     const spec = currentSpec()
@@ -198,7 +211,7 @@ export function showBestiary(root: HTMLElement, opts: BestiaryOptions): HTMLElem
     for (const d of DIRS) {
       const mini = dirCanvases.get(d.id)
       if (!mini) continue
-      const msSpec = spriteSpec(monsters[selectedId].image, poseAction, d.id, manifest)
+      const msSpec = poseSpec(poseAction, d.id)
       if (!msSpec) continue
       const miniImg = loadImage(msSpec.url, paintStage)
       drawFrame(mini, msSpec, f % msSpec.frames, miniImg, false)
@@ -234,6 +247,17 @@ export function showBestiary(root: HTMLElement, opts: BestiaryOptions): HTMLElem
         title: d.label,
       }, `${d.arrow} ${d.label}`) as HTMLButtonElement
       b.addEventListener('click', () => { dir = d.id; renderDetail(); resetAnim() })
+      return b
+    })
+
+    const versions = SPRITE_VERSIONS[selectedId] ?? []
+    const versionBtns = [{ label: 'Current', at: -1 }, ...versions.map((v, at) => ({ label: `${v.label} (unused)`, at }))].map((v) => {
+      const b = h('button', {
+        class: `bestiary__pill${version === v.at ? ' is-active' : ''}`,
+        type: 'button',
+        'data-version': String(v.at),
+      }, v.label) as HTMLButtonElement
+      b.addEventListener('click', () => { version = v.at; renderDetail(); resetAnim() })
       return b
     })
 
@@ -277,7 +301,7 @@ export function showBestiary(root: HTMLElement, opts: BestiaryOptions): HTMLElem
     detailEl.replaceChildren(
       h('div', { class: 'bestiary__head' },
         h('div', { class: 'bestiary__portrait-frame' },
-          h('img', { class: 'bestiary__portrait', src: `/assets/monsters/portraits/${def.image}.png`, alt: def.name }),
+          h('img', { class: 'bestiary__portrait', src: `/assets/monsters/portraits/${imageOf()}.png`, alt: def.name }),
         ),
         h('div', { class: 'bestiary__identity' },
           h('div', { class: 'bestiary__name-row' },
@@ -301,6 +325,7 @@ export function showBestiary(root: HTMLElement, opts: BestiaryOptions): HTMLElem
           h('div', { class: 'bestiary__ctrl-row' }, ...actionBtns),
           h('div', { class: 'bestiary__ctrl-row' }, ...dirBtns),
           h('div', { class: 'bestiary__ctrl-row' }, pauseBtn, stepBtn),
+          versions.length > 0 && h('div', { class: 'bestiary__ctrl-row' }, ...versionBtns),
         ),
       ),
       strip,
@@ -312,7 +337,7 @@ export function showBestiary(root: HTMLElement, opts: BestiaryOptions): HTMLElem
   const renderRoster = () => {
     const list = filterMonsters(filter)
     count.textContent = `${list.length} ${list.length === 1 ? 'creature' : 'creatures'}`
-    if (!list.some(([id]) => id === selectedId) && list.length) selectedId = list[0][0]
+    if (!list.some(([id]) => id === selectedId) && list.length) { selectedId = list[0][0]; version = -1 }
 
     filtersEl.replaceChildren(...FILTERS.map((f) => {
       const b = h('button', {
@@ -338,6 +363,7 @@ export function showBestiary(root: HTMLElement, opts: BestiaryOptions): HTMLElem
       ) as HTMLButtonElement
       card.addEventListener('click', () => {
         selectedId = id
+        version = -1
         for (const c of rosterEl.children) c.classList.toggle('is-selected', (c as HTMLElement).dataset.monster === id)
         renderDetail()
         resetAnim()

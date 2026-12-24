@@ -7,7 +7,7 @@ import { TILE } from '../zoom'
 /** How many px walls rise above their tile, over the cell to the north. */
 export const WALL_H = 6
 /** Source row where the roof (with its drawn rim) ends and the front begins in south-facing wall tiles. */
-const FRONT_ROW = 12
+export const FRONT_ROW = 12
 
 export const DEPTH = { fog: 0, map: 1, shadow: 3, select: 4, entity: 10, marker: 11 } as const
 
@@ -30,6 +30,17 @@ export function wallPieces(southFace: boolean): WallPiece[] {
     cap,
     { dy: -WALL_H, srcY: WALL_H, srcH: FRONT_ROW, cap: false },
     { dy: 0, srcY: FRONT_ROW, srcH: TILE - FRONT_ROW, cap: false },
+  ]
+}
+
+/** Pixel height of the raised front: the original face plus the rows repeated to grow. */
+export const FACE_H = TILE - FRONT_ROW + WALL_H
+
+/** Slices of a south-facing tile that make the raised front, top to bottom: repeated rows, then the whole face. */
+export function raisedFacePieces(): { srcY: number; srcH: number }[] {
+  return [
+    { srcY: FRONT_ROW, srcH: WALL_H },
+    { srcY: FRONT_ROW, srcH: TILE - FRONT_ROW },
   ]
 }
 

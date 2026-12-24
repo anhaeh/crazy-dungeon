@@ -1,11 +1,13 @@
 import { heroes, skills } from '../data'
 import { generateDungeon } from './dungeon/generate'
 import { CAVE_RETURN, generateVillage, isVillage } from './dungeon/village'
-import { snapshot } from './save'
+import { campaignOrder, campaignTheme } from './rules/campaign'
+import { MAX_AREA, snapshot } from './save'
 import { key } from './types'
-import type { Dungeon, GameEvent, GameMode, GameState, Marker, PlayerState, Pos, Rng, SaveData } from './types'
+import type { CampaignMap, Dungeon, GameEvent, GameMode, GameState, Marker, PlayerState, Pos, Rng, SaveData } from './types'
 
-export function newGame(classId: string, rng: Rng, mode: GameMode = 'classic'): GameState {
+/** `map`: the first territory of a Campaign (ignored in the other modes). */
+export function newGame(classId: string, rng: Rng, mode: GameMode = 'classic', map: CampaignMap = 'village'): GameState {
   const hero = heroes[classId]
   if (!hero) throw new Error(`Unknown class: ${classId}`)
   const player: PlayerState = {
@@ -16,9 +18,10 @@ export function newGame(classId: string, rng: Rng, mode: GameMode = 'classic'): 
     skills: hero.skills.map((id) => ({ id, charges: skills[id].points })),
     inventory: [],
   }
-  if (mode === 'adventure') {
-    const s = blankState(player, 'adventure')
+  if (mode !== 'classic') {
+    const s = blankState(player, mode)
     s.adventure = { floors: {}, quest: null, questsDone: 0 }
+    if (mode === 'campaign') s.adventure.campaign = { order: campaignOrder(map), index: 0, kills: 0, cleared: false }
     enterVillage(s, rng.seed())
     return s
   }
@@ -144,11 +147,12 @@ export function enterAdventureFloor(s: GameState, number: number, arrival: 'from
   } else {
     const d = generateDungeon({
       number, area: p.area, playerLevel: p.level, learnedSkills: p.skills.map((k) => k.id), seed: rng.seed(), themed: true,
+      theme: campaignTheme(s),
     })
     d.backPortal = pickWallStairs(d)
     d.tiles[d.backPortal.r][d.backPortal.c] = 'U'
     s.dungeon = d
-    if (number % 6 === 0) p.area += 1
+    if (number % 6 === 0) p.area = Math.min(MAX_AREA, p.area + 1)
     s.discovered = new Set()
     s.searched = new Map()
     s.fogEnabled = true

@@ -21,7 +21,7 @@ export const mottle = (pal, base, seed = 0, spread = 0.2) => (x, y, z) => {
   return pal[clamp(base + (g > 1 - spread ? 1 : g < spread ? -1 : 0), pal.length - 1)]
 }
 
-export function model(size = SIZE) {
+export function model(size = SIZE, layers = LAYERS) {
   const cells = new Map()
   const at = (x, y, z) => `${x},${y},${z}`
   const m = {
@@ -29,7 +29,7 @@ export function model(size = SIZE) {
     has: (x, y, z) => cells.has(at(x, y, z)),
     /** `paint`: a colour, or a function of the voxel that returns one (or nothing to leave it). */
     set(x, y, z, paint) {
-      if (x < 0 || y < 0 || z < 0 || x >= size || z >= size || y >= LAYERS) return m
+      if (x < 0 || y < 0 || z < 0 || x >= size || z >= size || y >= layers) return m
       const c = typeof paint === 'function' ? paint(x, y, z) : paint
       if (c) cells.set(at(x, y, z), c)
       return m
@@ -37,7 +37,7 @@ export function model(size = SIZE) {
     cut: (x, y, z) => { cells.delete(at(x, y, z)); return m },
     /** Fills every voxel that passes `test`. */
     fill(test, paint) {
-      for (let y = 0; y < LAYERS; y++) for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) if (test(x, y, z)) m.set(x, y, z, paint)
+      for (let y = 0; y < layers; y++) for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) if (test(x, y, z)) m.set(x, y, z, paint)
       return m
     },
     /** Repaints the voxels already there. */

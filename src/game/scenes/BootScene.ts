@@ -17,7 +17,7 @@ export interface SheetInfo {
   frames: number; frameRate: number; durations: number[]
 }
 
-export const THEMES = ['cave', 'crypt', 'plateau', 'inferno', 'village'] as const
+export const THEMES = ['cave', 'crypt', 'plateau', 'inferno', 'swamp', 'village'] as const
 /** Tiles in frames of `TILE` px; see `render/skin.ts` for which frame is what. */
 const THEME_SHEETS = ['floors', 'walls', 'motifs']
 const THEME_IMAGES = ['props', 'solid_dot_n', 'solid_diagonal_e', 'solid_diagonal_w', 'solid_diagonal_ne', 'solid_diagonal_nw']

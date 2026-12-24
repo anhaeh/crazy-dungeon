@@ -1,6 +1,7 @@
 import type { Bus } from '../bridge/bus'
 import type { Controller } from '../bridge/controller'
 import { VILLAGE } from '../core/dungeon/village'
+import { CAMPAIGN_KILLS, MAP_NAMES } from '../core/rules/campaign'
 import { stats } from '../core/stats'
 import type { GameState } from '../core/types'
 import { h, onTap } from './dom'
@@ -9,6 +10,12 @@ export interface HudOptions { onMenu(): void }
 
 /** Short label for the current floor: `Village` on the Adventure Mode hub, `D1`.. in the dungeon. */
 export const floorLabel = (dungeon: number): string => (dungeon === VILLAGE ? 'Village' : `D${dungeon}`)
+
+/** Campaign Mode: the current map and its kills, `Swamp 47/100`; empty in the other modes. */
+export function campaignProgress(s: GameState): string {
+  const c = s.adventure?.campaign
+  return c ? `${MAP_NAMES[c.order[c.index]]} ${c.kills}/${CAMPAIGN_KILLS}` : ''
+}
 
 /** Numbers the portrait HUD and the desktop HUD both paint. One formula, two layouts. */
 export interface PlayerVitals {
@@ -21,6 +28,8 @@ export interface PlayerVitals {
   expPct: number
   gold: number
   dungeon: number
+  /** `campaignProgress`, shown under the status panel. */
+  campaign: string
 }
 
 export function playerVitals(s: GameState): PlayerVitals {
@@ -38,6 +47,7 @@ export function playerVitals(s: GameState): PlayerVitals {
     expPct: nextExp > 0 ? Math.min(1, s.player.exp / nextExp) : 0,
     gold: s.player.gold,
     dungeon: s.dungeon.number,
+    campaign: campaignProgress(s),
   }
 }
 
@@ -51,6 +61,7 @@ export function mountHud(root: HTMLElement, ctrl: Controller, bus: Bus, opts: Hu
   const exp = h('span', { class: 'topbar__exp' })
   const gold = h('span', { class: 'topbar__gold' })
   const dungeon = h('span', { class: 'topbar__dungeon' })
+  const campaign = h('span', { class: 'topbar__campaign' })
   const menu = h('button', { class: 'topbar__menu ui-control', type: 'button', 'aria-label': 'Menu' })
   onTap(menu, () => opts.onMenu())
 
@@ -63,6 +74,7 @@ export function mountHud(root: HTMLElement, ctrl: Controller, bus: Bus, opts: Hu
         h('span', { class: 'topbar__goldwrap' }, h('img', { class: 'topbar__icon', src: 'assets/ui/hud/gold-coins.png', alt: '' }), gold),
         dungeon,
       ),
+      campaign,
     ),
     menu,
   )
@@ -75,6 +87,8 @@ export function mountHud(root: HTMLElement, ctrl: Controller, bus: Bus, opts: Hu
     exp.textContent = `Exp ${v.exp}/${v.nextExp}`
     gold.textContent = String(v.gold)
     dungeon.textContent = floorLabel(v.dungeon)
+    campaign.textContent = v.campaign
+    campaign.hidden = !v.campaign
   }
   bus.on('stateChanged', refresh)
   refresh()

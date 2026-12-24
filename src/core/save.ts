@@ -9,6 +9,8 @@ export const SAVE_VERSION = 1
 const MAX_SKILLS = 6
 /** boss_7 (dungeon 42) ends the run, so no save is ever taken past it. */
 export const LAST_DUNGEON = 42
+/** The last area: its boss is boss_7, and there is none after it. */
+export const MAX_AREA = 7
 /** Far above what 42 dungeons of kills can reach (level L needs 5·L(L-1)/2 kills in total). */
 export const MAX_LEVEL = 100
 /** Area in which dungeon `n` is generated: +1 after each boss room (every 6th), starting at 1. */

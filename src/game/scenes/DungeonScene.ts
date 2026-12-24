@@ -51,7 +51,7 @@ export class DungeonScene extends Phaser.Scene {
     this.map = new MapLayer(this)
     this.entities = new EntityLayer(this)
     this.selection = this.add.graphics().setDepth(DEPTH.select)
-    this.cameras.main.setZoom(computeZoom(this.scale.width)) // before building: labels are drawn at this zoom
+    this.cameras.main.setZoom(computeZoom(this.scale.width))
     this.rebuild()
 
     const refresh = () => this.refresh()
@@ -77,7 +77,6 @@ export class DungeonScene extends Phaser.Scene {
       const zoom = computeZoom(size.width)
       if (zoom === this.cameras.main.zoom) return
       this.cameras.main.setZoom(zoom)
-      this.entities.setTextResolution(zoom)
     }
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
